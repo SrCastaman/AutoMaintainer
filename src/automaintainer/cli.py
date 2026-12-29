@@ -1,4 +1,5 @@
 import os
+import subprocess
 from contextlib import closing
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import typer
 
 from .domain import ExecutionState, Issue
 from .ollama import Ollama, Settings
+from .patches import Change, preview
 from .workflow import Store, execute
 
 app = typer.Typer(pretty_exceptions_enable=False)
@@ -24,7 +26,7 @@ def database(root: Path | None = None) -> Store:
     return Store(path)
 
 
-def run(issue: Path, root: Path | None, limit: int) -> None:
+def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> ExecutionState:
     try:
         with issue.open("rb") as stream:
             content = stream.read(limit + 1)
@@ -53,9 +55,38 @@ def run(issue: Path, root: Path | None, limit: int) -> None:
                 raise typer.BadParameter("Invalid model, timeout or token rate") from None
             state.model_name = model
         result = execute(request, store, root, provider, state=state)
-    typer.echo(result.model_dump_json(indent=2))
+    if emit or result.status != "COMPLETED":
+        typer.echo(result.model_dump_json(indent=2))
     if result.status in ("FAILED", "TIMEOUT"):
         raise typer.Exit(1)
+    return result
+
+
+@app.command()
+def patch(
+    issue: Path = typer.Option(...),
+    repo: Path = typer.Option(...),
+    allow: str = typer.Option(...),
+    proposal: Path | None = None,
+) -> None:
+    """Preview a single authorized edit in a disposable Git branch."""
+    state = run(issue, repo, 65536, emit=False)
+    if state.status != "COMPLETED":
+        raise typer.Exit(1)
+    try:
+        change = None
+        if proposal:
+            with proposal.open("rb") as stream:
+                data = stream.read(16385)
+            if len(data) > 16384:
+                raise ValueError("Oversized proposal")
+            change = Change.model_validate_json(data)
+        result = preview(state, allow, change)
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        raise typer.BadParameter(
+            f"Patch rejected ({type(error).__name__}). Check proposal, allowed path and Git."
+        ) from None
+    typer.echo(result.model_dump_json(indent=2))
 
 
 @app.command()

@@ -2,7 +2,24 @@
 
 Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until you remove the database. Keep secrets out of issues and protect both the database and JSON output.
 
-Read-only issue triage and planning for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
+Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
+
+## Patch preview (Git required)
+
+After installation, run from the project root with the database and system temporary folder outside the sample.
+
+```powershell
+$p = .\.venv\Scripts\automaintainer patch --issue examples/issues/bug.json --repo examples/sample_repository --allow calculator.py | ConvertFrom-Json
+$p.diff
+```
+
+The CLI creates a fresh plan, then authorizes one exact primary Python path. The deterministic Developer recognizes the sample subtraction bug. Ollama, if enabled, only analyzes the issue. For other edits pass `--proposal edit.json` with a literal replacement such as
+
+```json
+{"path":"calculator.py","before":"left + right","after":"left - right"}
+```
+
+Use UTF-8 and LF within snippets. Limits are 16 KiB for proposal JSON, 64,000 bytes for the source, 20 lines and 2,048 characters per side, and 16,000 bytes for the Git diff. The old snippet must occur exactly once. Only simple ASCII paths are supported. Git uses a temporary unborn branch with a staged, LF-normalized baseline. The preview restores and discards the workspace. Save stdout for review. The execution ID refers to planning only. A successful plan can precede a rejected patch. No remote, commits, target execution or persistent edits are involved.
 
 ```powershell
 python -m venv .venv
