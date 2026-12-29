@@ -52,7 +52,13 @@ def database(root: Path | None = None) -> Store:
 
 
 def run(
-    issue: Path, root: Path | None, limit: int, emit: bool = True, *, offline: bool = False
+    issue: Path,
+    root: Path | None,
+    limit: int,
+    emit: bool = True,
+    *,
+    offline: bool = False,
+    hybrid: bool = False,
 ) -> ExecutionState:
     try:
         with issue.open("rb") as stream:
@@ -81,7 +87,7 @@ def run(
             except ValueError:
                 raise typer.BadParameter("Invalid model, timeout or token rate") from None
             state.model_name = model
-        result = execute(request, store, root, provider, state=state)
+        result = execute(request, store, root, provider, state=state, hybrid=hybrid)
     if emit or result.status != "COMPLETED":
         typer.echo(result.model_dump_json(indent=2))
     if result.status in ("FAILED", "TIMEOUT"):
@@ -223,10 +229,57 @@ def analyze(
 def plan(
     issue: Path = typer.Option(...),
     repo: Path = typer.Option(...),
+    hybrid: bool = False,
     max_bytes: int = typer.Option(65536, min=1, max=1000000),
 ) -> None:
     authorize(repo, 1)
-    run(issue, repo, max_bytes)
+    run(issue, repo, max_bytes, hybrid=hybrid)
+
+
+@app.command()
+def retrieve(
+    repo: Path = typer.Option(...),
+    query: str = typer.Option(...),
+    mode: str = "hybrid",
+    kind: str | None = None,
+) -> None:
+    """Synchronize the Python index and rank matching symbols."""
+    import json
+
+    from .retrieval import Index, cache_path
+
+    authorize(repo, 1)
+    if (
+        mode not in {"lexical", "semantic", "hybrid"}
+        or kind not in {None, "function", "class"}
+        or not query.strip()
+    ):
+        raise typer.BadParameter(
+            "Choose lexical, semantic or hybrid and optionally function or class"
+        )
+    try:
+        index = Index(repo, cache_path())
+        stats = index.sync(lexical_only=mode == "lexical")
+        hits = index.search(query, mode, kind)
+    except (OSError, ValueError, RuntimeError) as error:
+        raise typer.BadParameter(str(error)) from None
+    typer.echo(json.dumps({"index": stats, "hits": [h.model_dump() for h in hits]}, indent=2))
+
+
+@app.command()
+def evaluate(repo: Path = typer.Option(...), cases: Path = typer.Option(...)) -> None:
+    """Compare file and symbol retrieval on labeled queries."""
+    import json
+
+    from .retrieval import Index, cache_path, evaluate_cases
+
+    authorize(repo, 1)
+    try:
+        index = Index(repo, cache_path())
+        index.sync()
+        typer.echo(json.dumps(evaluate_cases(index, cases), indent=2))
+    except (OSError, ValueError, RuntimeError) as error:
+        raise typer.BadParameter(str(error)) from None
 
 
 @app.command()

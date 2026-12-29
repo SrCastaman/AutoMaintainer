@@ -184,7 +184,44 @@ revision.onchange();
 $pr.comments | Format-Table path,line,side,body</pre>
 <p>El webhook admite <code>/agent review</code> en una PR para usuarios autorizados. Los comentarios se devuelven en JSON y se guardan en SQLite. El servicio no escribe en GitHub. Para ensayar una actualización de rama, añade <code>--update-existing</code> al comando de la fase 9.</p>
 </section>
-<section><small>08 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 10.</p>
+<section id="busqueda"><small>08 / FASE 11 · RECUPERACIÓN DE CONTEXTO</small>
+<h2>¿Cómo encontrar una resta sin escribir «subtract»?</h2>
+<p>La consulta <em>Compute the difference between numbers</em> no comparte palabras útiles con la función <code>subtract</code>. El modelo local all-minilm transforma la consulta y el código en listas de números llamadas <em>embeddings</em>. Comparar su orientación permite encontrar fragmentos relacionados aunque usen palabras distintas.</p>
+<article>
+<div><b>01 → Tree-sitter</b>Separa el código Python en clases, métodos y funciones. Conservamos la ruta, las líneas y las importaciones para saber de dónde procede cada resultado.</div>
+<div><b>02 → Ollama</b>Genera un vector por símbolo. Al repetir la búsqueda se revisan los archivos y solo se calculan vectores para fragmentos nuevos o modificados.</div>
+<div><b>03 → ChromaDB</b>Guarda vectores y metadatos en una colección por ruta de repositorio y modelo. Al sincronizar se retiran los símbolos que desaparecieron.</div>
+<div><b>04 → Plan</b>La búsqueda híbrida combina coincidencias de palabras y similitud semántica. Con --hybrid el planificador usa las rutas y símbolos recuperados.</div>
+</article>
+<h3>Explora cinco búsquedas reales</h3>
+<p>Selecciona una consulta para comparar el primer resultado con el archivo esperado. Los datos se midieron en el ejemplo local de cinco archivos. Este visor no ejecuta Ollama.</p>
+<label for="consultaRag">Consulta </label>
+<select id="consultaRag" style="font:inherit;padding:8px;max-width:100%">
+<option>Compute the difference between numbers</option><option>Arrange people alphabetically</option><option>Convert temperature to Fahrenheit</option><option>Apply a percentage discount</option><option>circle_area</option>
+</select>
+<output id="resultadoRag" aria-live="polite"></output>
+<script>
+const consultaRag=document.getElementById('consultaRag');
+const archivosRag=['maths.py','ordering.py','temperature.py','pricing.py','geometry.py'];
+consultaRag.onchange=()=>{
+ const i=consultaRag.selectedIndex, archivo=archivosRag[i];
+ document.getElementById('resultadoRag').textContent='Esperado: '+archivo+' · Original y léxica: '+(i<2?'sin coincidencias':archivo)+' · Semántica e híbrida: '+archivo;
+};
+consultaRag.onchange();
+</script>
+<div style="overflow:auto"><table style="width:100%;text-align:left;border-spacing:12px">
+<thead><tr><th>Método</th><th>Aciertos en primer lugar</th><th>Recall@3</th><th>MRR</th></tr></thead>
+<tbody><tr><th>Original por archivo</th><td>3/5</td><td>60 %</td><td>0,60</td></tr>
+<tr><th>Léxica por símbolo</th><td>3/5</td><td>60 %</td><td>0,60</td></tr>
+<tr><th>Semántica</th><td>5/5</td><td>100 %</td><td>1,00</td></tr>
+<tr><th>Híbrida</th><td>5/5</td><td>100 %</td><td>1,00</td></tr></tbody></table></div>
+<p><strong>Recall@3</strong> indica cuántas consultas encontraron su archivo entre los tres primeros. <strong>MRR</strong> premia encontrarlo pronto. El primer puesto aporta 1, el segundo 0,5 y un archivo ausente aporta 0. La muestra es pequeña y no distingue entre las dos mejores opciones. La planificación predeterminada conserva la búsqueda original.</p>
+<pre>.\.venv\Scripts\automaintainer evaluate --repo examples/retrieval --cases examples/queries.json
+.\.venv\Scripts\automaintainer retrieve --repo examples/sample_repository --query "Compute the difference between numbers"
+.\.venv\Scripts\automaintainer plan --hybrid --issue examples/issues/bug.json --repo examples/sample_repository</pre>
+<p>La búsqueda avanzada requiere Ollama con all-minilm. Usa solo repositorios de confianza sin secretos. En la segunda ejecución, <code>embedded: 0</code> indica que se reutilizaron los vectores del código. La consulta sí necesita su propio vector.</p>
+</section>
+<section><small>09 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 11.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -196,11 +233,11 @@ $pr.comments | Format-Table path,line,side,body</pre>
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
-<details ><summary><b>11</b>Recuperación avanzada <i>Prevista</i></summary><p>Combinar búsqueda por palabras y por significado para aportar fragmentos relevantes al modelo.</p></details>
+<details open><summary><b>11</b>Recuperación avanzada <i>En revisión</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
 <details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>09 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>10 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

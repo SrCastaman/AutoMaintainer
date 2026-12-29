@@ -1,0 +1,7 @@
+[
+  {"query":"Compute the difference between numbers","expected":"maths.py"},
+  {"query":"Arrange people alphabetically","expected":"ordering.py"},
+  {"query":"Convert temperature to Fahrenheit","expected":"temperature.py"},
+  {"query":"Apply a percentage discount","expected":"pricing.py"},
+  {"query":"circle_area","expected":"geometry.py"}
+]

@@ -51,6 +51,8 @@ class Provider(Protocol):
 
 
 class Evidence(Model):
+    line_range: tuple[int, int] | None = None
+    relevance: float | None = None
     path: str
     symbols: list[str]
     matches: list[str]

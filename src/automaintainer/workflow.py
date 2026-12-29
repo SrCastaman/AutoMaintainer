@@ -55,6 +55,7 @@ def execute(
     provider: Provider | None = None,
     seconds: float = 1200,
     state: ExecutionState | None = None,
+    hybrid: bool = False,
 ) -> ExecutionState:
     initial = state or ExecutionState()
     initial.provider = type(provider or FakeProvider()).__name__
@@ -91,7 +92,12 @@ def execute(
                 }[run.analysis.decision]
             elif stage == "RESEARCHING_CODEBASE":
                 assert root is not None
-                run.repository, run.evidence = research(issue, root)
+                if hybrid:
+                    from .retrieval import hybrid_research
+
+                    run.repository, run.evidence = hybrid_research(issue, root)
+                else:
+                    run.repository, run.evidence = research(issue, root)
                 result = "EVALUATING_FEASIBILITY"
             elif stage == "EVALUATING_FEASIBILITY":
                 result = "PLANNING" if targets(run.evidence) else "BLOCKED"

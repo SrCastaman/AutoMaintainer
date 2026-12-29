@@ -1,5 +1,6 @@
 import os
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 from .domain import Evidence, Issue, Plan, Repository
@@ -68,6 +69,33 @@ def research(issue: Issue, root: Path, budget: int = 250000) -> tuple[Repository
         "add",
     }
     results = []
+    for rel, content in sources(root, budget):
+        path = rel
+        symbols = re.findall(
+            r"^\s*(?:async +)?(?:def|class|function) +(\w+)", content, re.MULTILINE
+        )
+        words = set(re.findall(r"\w+", content.lower()))
+        hits = terms & (words | {path.stem.lower()})
+        if hits:
+            score = (
+                len(hits)
+                + 5 * len(terms & {s.lower() for s in symbols})
+                + 3 * (path.stem.lower() in terms)
+            )
+            results.append(
+                Evidence(
+                    path=rel.as_posix(),
+                    symbols=symbols[:20],
+                    matches=sorted(hits)[:15],
+                    score=score,
+                )
+            )
+    return Repository(root=root, revision=revision(root)), sorted(
+        results, key=lambda e: (-e.score, e.path)
+    )[:8]
+
+
+def sources(root: Path, budget: int, python_only: bool = False) -> Iterator[tuple[Path, str]]:
     count = 0
     for folder, dirs, files in os.walk(root, onerror=raise_walk_error):
         base = Path(folder)
@@ -83,6 +111,7 @@ def research(issue: Issue, root: Path, budget: int = 250000) -> tuple[Repository
             path = base / name
             if (
                 name.startswith(".")
+                or (python_only and path.suffix != ".py")
                 or path.suffix.lower() not in {".py", ".md", ".js", ".ts", ".toml", ".txt"}
                 or re.search("secret|credential|password|token|private", name, re.IGNORECASE)
                 or not safe(path)
@@ -93,28 +122,7 @@ def research(issue: Issue, root: Path, budget: int = 250000) -> tuple[Repository
             if not content:
                 continue
             budget -= len(content.encode())
-            symbols = re.findall(
-                r"^\s*(?:async +)?(?:def|class|function) +(\w+)", content, re.MULTILINE
-            )
-            words = set(re.findall(r"\w+", content.lower()))
-            hits = terms & (words | {path.stem.lower()})
-            if hits:
-                score = (
-                    len(hits)
-                    + 5 * len(terms & {s.lower() for s in symbols})
-                    + 3 * (path.stem.lower() in terms)
-                )
-                results.append(
-                    Evidence(
-                        path=rel.as_posix(),
-                        symbols=symbols[:20],
-                        matches=sorted(hits)[:15],
-                        score=score,
-                    )
-                )
-    return Repository(root=root, revision=revision(root)), sorted(
-        results, key=lambda e: (-e.score, e.path)
-    )[:8]
+            yield rel, content
 
 
 def targets(items: list[Evidence]) -> list[Evidence]:

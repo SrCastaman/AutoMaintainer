@@ -4,6 +4,24 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Python retrieval (opt-in)
+
+Use the project lockfile to install ChromaDB, Tree-sitter and the Python grammar. For semantic search install Ollama and run `ollama pull all-minilm` once. The embedding model is independent of AM_OLLAMA_MODEL. No remote embedding API is used.
+
+```powershell
+.\.venv\Scripts\automaintainer retrieve --repo examples/sample_repository --query "Compute the difference between numbers"
+.\.venv\Scripts\automaintainer evaluate --repo examples/retrieval --cases examples/queries.json
+.\.venv\Scripts\automaintainer plan --hybrid --issue examples/issues/bug.json --repo examples/sample_repository
+```
+
+Use --mode lexical for symbol matching without model calls, semantic for vector similarity or hybrid (retrieve default) for both. Filter with --kind function or --kind class. Normal planning remains lexical. Hybrid planning prioritizes hits scoring at least 0.12 then fills remaining slots from the original scan. The planner consumes paths and symbol names. Evidence includes line ranges and relevance, not generated explanations or raw code.
+
+Each sync rescans at most 2,000 directories and 250,000 source bytes, skipping files over 64,000 bytes. It parses valid Python, with a 1,500-symbol cap. Only new or changed path/symbol/content keys need embeddings. Metadata updates cover line shifts, top-level imports and loose Git HEAD changes. Changed content is detected even without Git. Deleted or excluded chunks leave the active index. Embeddings use the symbol name and first 1,800 characters, subject to model truncation. Hybrid ranking combines 55% lexical overlap, 45% cosine similarity from up to 40 neighbors and a 0.03 boost for matching imported modules. Scores are ranking signals, not probabilities.
+
+AM_INDEX selects a private external cache (default ~/.automaintainer-index). Collections are scoped to resolved root and model namespace. Use a fresh cache when replacing the embedding model or reusing a directory for another project. Use one writer per cache. The scanner follows SECURITY.md exclusions, not full gitignore rules. Treat vectors, metadata and local Ollama inputs as sensitive. Never index untrusted or credential-bearing projects.
+
+Evaluation expects JSON records with query and expected relative file path. Rank 0 means missing from the first eight hits. Hit@1, recall@3 and mean reciprocal rank use distinct paths. On the five bundled examples baseline and symbol lexical each scored 3/5 first hits, semantic and hybrid each scored 5/5. This tiny demonstration does not establish general superiority.
+
 ## Pull request review
 
 ```powershell
