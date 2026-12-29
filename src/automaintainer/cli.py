@@ -8,10 +8,32 @@ import typer
 from .domain import ExecutionState, Issue
 from .ollama import Ollama, Settings
 from .patches import Change, preview
+from .policy import Decision, Policy, load_policy, security_review
 from .qa import verify
+from .review import review
 from .workflow import Store, execute
 
 app = typer.Typer(pretty_exceptions_enable=False)
+
+
+def authorize(repo: Path, level: int, path: str | None = None) -> Policy:
+    try:
+        policy = load_policy(repo)
+    except (ValueError, OSError):
+        raise typer.BadParameter(
+            "Invalid or untrusted .automaintainer.yml or AM_MAX_LEVEL"
+        ) from None
+    gate = Decision(status="REJECTED", reason="Autonomy level too low")
+    if policy.autonomy_level >= level:
+        if path is None:
+            return policy
+        gate = security_review(policy, path)
+        if gate.status == "REJECTED" and level == 1:
+            raise typer.BadParameter("Patch rejected by path policy")
+        if gate.status == "APPROVED":
+            return policy
+    typer.echo(gate.model_dump_json(indent=2))
+    raise typer.Exit(1)
 
 
 def database(root: Path | None = None) -> Store:
@@ -64,6 +86,28 @@ def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> Execut
 
 
 @app.command()
+def review_patch(
+    issue: Path = typer.Option(...),
+    repo: Path = typer.Option(...),
+    proposal: Path | None = None,
+    attempts: int = typer.Option(2, min=1, max=2),
+) -> None:
+    """Run trusted QA and review the final diff without publishing."""
+    authorize(repo, 2, "calculator.py")
+    state = run(issue, repo, 65536, emit=False)
+    if state.status != "COMPLETED":
+        raise typer.Exit(1)
+    try:
+        report = verify(state, load_change(proposal), attempts)
+        result = review(state, report, authorize(repo, 2, "calculator.py"))
+    except (ValueError, OSError):
+        raise typer.BadParameter("Invalid review input") from None
+    typer.echo(result.model_dump_json(indent=2))
+    if result.decision.status != "APPROVED":
+        raise typer.Exit(1)
+
+
+@app.command()
 def qa(
     issue: Path = typer.Option(...),
     repo: Path = typer.Option(...),
@@ -71,6 +115,7 @@ def qa(
     attempts: int = typer.Option(2, min=1, max=2),
 ) -> None:
     """Run fixed checks on trusted calculator variants only."""
+    authorize(repo, 2, "calculator.py")
     state = run(issue, repo, 65536, emit=False)
     if state.status != "COMPLETED":
         raise typer.Exit(1)
@@ -101,6 +146,7 @@ def patch(
     proposal: Path | None = None,
 ) -> None:
     """Preview a single authorized edit in a disposable Git branch."""
+    authorize(repo, 1, allow)
     state = run(issue, repo, 65536, emit=False)
     if state.status != "COMPLETED":
         raise typer.Exit(1)
@@ -127,6 +173,7 @@ def plan(
     repo: Path = typer.Option(...),
     max_bytes: int = typer.Option(65536, min=1, max=1000000),
 ) -> None:
+    authorize(repo, 1)
     run(issue, repo, max_bytes)
 
 

@@ -42,7 +42,47 @@ $p.diff</pre>
 $qa.attempts.result
 $qa.attempts[-1].patch.diff</pre>
 <p>Prueba a añadir <code>--attempts 1</code> antes de la tubería. Verás <code>CODE_FAILED</code>. El ejecutor admite únicamente versiones concretas de la calculadora. No ejecuta archivos de pruebas del repositorio ni programas arbitrarios.</p></section>
-<section><small>04 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 6.</p>
+<section id="politica"><small>04 / FASE 7 · REVISIÓN Y PERMISOS</small>
+<h2>¿Quién autoriza el cambio?</h2>
+<p>El modelo interpreta la incidencia. Las reglas de Python deciden qué operaciones se permiten. Antes de probar el parche, el programa comprueba el nivel de autonomía y la ruta. Al terminar, dos revisores deterministas examinan el resultado.</p>
+<article>
+<div><b>0 / Observador</b>Analiza el JSON de la incidencia con analyze. Las órdenes que crean planes, parches o pruebas se detienen.</div>
+<div><b>1 / Asesor</b>Investiga y planifica. Genera una sugerencia en memoria sin crear una rama ni ejecutar pruebas.</div>
+<div><b>2 / Desarrollador</b>Puede crear una rama temporal y ejecutar las comprobaciones de la calculadora. La publicación y la fusión siguen desactivadas.</div>
+</article>
+<h3>Simula una solicitud de revisión</h3>
+<p>Esta simulación reproduce las decisiones de <code>review-patch</code> para el ejemplo. No cambia la configuración del equipo.</p>
+<style>#politica label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}#politica select{font:inherit;padding:9px;border:1px solid #75938b;border-radius:8px;color:#163437;background:white;max-width:100%}</style>
+<label>Nivel<select id="nivel"><option>0 · Observador</option><option>1 · Asesor</option><option selected>2 · Desarrollador</option></select></label>
+<label>Ruta<select id="ruta"><option>Permitida</option><option>Sensible</option><option>Prohibida</option></select></label>
+<label>Resultado<select id="pruebas"><option>4 de 4 correctas</option><option>Una prueba falla</option><option>Parche alterado</option></select></label>
+<output id="dictamen" aria-live="polite"></output>
+<script>
+function dictaminar(){
+ const nivel=document.getElementById('nivel').selectedIndex;
+ const ruta=document.getElementById('ruta').selectedIndex;
+ const pruebas=document.getElementById('pruebas').selectedIndex;
+ document.getElementById('dictamen').textContent=
+ nivel!==2?'REJECTED · La revisión ejecuta pruebas y requiere nivel 2.':
+ ruta===2?'REJECTED · La política prohíbe modificar esta ruta.':
+ ruta===1?'WAITING_FOR_APPROVAL · El flujo se detiene antes de crear el parche. Se requiere revisión humana.':
+ pruebas===1?'REJECTED · QA detectó un fallo sin resolver.':
+ pruebas===2?'REJECTED · La diferencia final no coincide con la corrección comprobada.':
+ 'APPROVED · La revisión local acepta la corrección. La publicación sigue bloqueada.';
+}
+document.querySelectorAll('#politica select').forEach(control=>control.onchange=dictaminar);
+dictaminar();
+</script>
+<h3>Qué revisa cada módulo</h3>
+<p><code>review.py</code> compara la incidencia, el plan, los resultados y la diferencia exacta con la corrección esperada. <code>policy.py</code> aplica los permisos y busca indicios de secretos. Si una ruta está a la vez prohibida y marcada como sensible, prevalece la prohibición.</p>
+<p>El límite global <code>AM_MAX_LEVEL</code> puede reducir el nivel del repositorio. Si existe <code>.automaintainer.yml</code>, su huella SHA-256 debe coincidir con la aprobada por el operador. Una edición del archivo invalida esa confianza.</p>
+<pre>$r = .\.venv\Scripts\automaintainer review-patch --issue examples/issues/bug.json --repo examples/sample_repository | ConvertFrom-Json
+$r.code
+$r.security
+$r.decision</pre>
+<p>Una aprobación local mantiene <code>publication_allowed = false</code>. El estado de espera termina la ejecución. Aún no hay un mecanismo para conceder permisos desde la interfaz.</p>
+</section>
+<section><small>05 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 7.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -50,7 +90,7 @@ $qa.attempts[-1].patch.diff</pre>
 <details><summary><b>04</b>Modelo local <i>Verificada</i></summary><p>Ollama recibe la incidencia por HTTP local. Qwen devuelve un análisis que Pydantic valida. Los archivos del proyecto se investigan después mediante código Python.</p></details>
 <details open><summary><b>05</b>Cambios aislados <i>Verificada</i></summary><p>patches.py limita la edición a un archivo Python y 20 líneas por lado. Devuelve una diferencia de Git sin publicar ni ejecutar código.</p></details>
 <details open><summary><b>06</b>Pruebas y corrección <i>Verificada</i></summary><p>qa.py compara el resultado original y los intentos, registra regresiones y distingue errores de cálculo de problemas del ejecutor.</p></details>
-<details ><summary><b>07</b>Revisión y permisos <i>Prevista</i></summary><p>Revisar el cambio por separado y exigir autorización según el riesgo.</p></details>
+<details open><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
 <details ><summary><b>08</b>Lectura de GitHub <i>Prevista</i></summary><p>Validar eventos entrantes y convertirlos al mismo formato que los ejemplos locales.</p></details>
 <details ><summary><b>09</b>Publicación <i>Prevista</i></summary><p>Crear ramas y solicitudes de cambio solo cuando la política autorice publicar.</p></details>
 <details ><summary><b>10</b>Revisión de PR <i>Prevista</i></summary><p>Analizar diferencias y responder a comentarios sin duplicar operaciones.</p></details>
@@ -59,6 +99,6 @@ $qa.attempts[-1].patch.diff</pre>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>05 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>06 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

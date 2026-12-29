@@ -10,6 +10,7 @@ from typing import Literal
 
 from .domain import ExecutionState, Model
 from .patches import Change, Preview, preview, rewrite
+from .policy import load_policy, security_review
 from .research import read
 
 BASE = "def subtract(left: int, right: int) -> int:\n    return left + right\n"
@@ -92,6 +93,9 @@ def verify(run: ExecutionState, first: Change | None = None, limit: int = 2) -> 
     ):
         raise ValueError("Expected completed calculator plan")
     root = run.repository.root
+    policy = load_policy(root)
+    if policy.autonomy_level != 2 or security_review(policy, "calculator.py").status != "APPROVED":
+        raise ValueError("Testing not authorized")
     if Path(gettempdir()).resolve().is_relative_to(root.resolve()):
         raise ValueError("Temporary directory must be outside target")
     if read(root, Path("calculator.py"), 64000).replace("\r\n", "\n") != BASE:

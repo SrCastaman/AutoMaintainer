@@ -1,0 +1,8 @@
+version: 1
+autonomy_level: 1
+dry_run: true
+security:
+  forbidden_paths:
+    - "**/private/**"
+  require_approval:
+    - "**/payments/**"

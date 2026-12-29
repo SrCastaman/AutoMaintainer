@@ -4,6 +4,36 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Local policy and final review
+
+```powershell
+$r = .\.venv\Scripts\automaintainer review-patch --issue examples/issues/bug.json --repo examples/sample_repository | ConvertFrom-Json
+$r.decision
+```
+
+The command runs fresh planning and QA, then verifies the final calculator diff, execution identity, baseline, requirements and regression results separately from path and credential checks. APPROVED means local acceptance only. REJECTED and WAITING_FOR_APPROVAL stop execution. No command grants approval or enables publication. Save stdout for review evidence. SQLite stores only the planning run.
+
+The optional repository file is `.automaintainer.yml`. See [.automaintainer.example.yml](.automaintainer.example.yml). Only the following fields are supported. Unknown fields, duplicate keys, aliases and invalid types fail closed.
+
+| Field | Meaning |
+|---|---|
+| version | Required integer 1 |
+| autonomy_level | Required integer 0 (issue analysis), 1 (also plan and in-memory patch), or 2 (also temporary Git preview, QA and review) |
+| dry_run | Defaults to true. False is rejected. |
+| security.forbidden_paths | Additional blocked patterns, default empty |
+| security.require_approval | Additional patterns that stop for human review, default empty |
+
+Use forward-slash relative paths. Matching is case-insensitive Python fnmatch, so * crosses directory boundaries. A leading **/ also matches the root. A prohibition overrides approval. Built-in restrictions cannot be removed.
+
+For each target, obtain the file digest from a separately reviewed trusted revision with identical bytes, including line endings. Never use a candidate checkout to approve itself. Set AM_POLICY_SHA256 externally before running repository commands. Missing, changed or unpinned policy files are rejected when either side of the pin is present. For example, with a trusted export outside the checkout:
+
+```powershell
+$env:AM_POLICY_SHA256 = (Get-FileHash -Algorithm SHA256 C:\trusted\sample\.automaintainer.yml).Hash
+$env:AM_MAX_LEVEL = '1'
+```
+
+The effective level is the lower of AM_MAX_LEVEL and repository level. For compatibility with explicit local commands, the ceiling and the unconfigured local sample default to 2 with dry-run enforced. Set AM_MAX_LEVEL to 0 for observation. The standalone analyze command reads issue JSON without a repository. Test and review commands remain limited to the calculator. Credential detection is heuristic.
+
 ## Controlled QA (Git required)
 
 Run the fixed arithmetic checks on the bundled fixture after installation.

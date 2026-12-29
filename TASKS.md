@@ -6,4 +6,6 @@ COMPLETED AM-013 Phase 6 controlled test execution
 COMPLETED AM-012 Independent phase 5 review
 COMPLETED AM-011 Phase 4 independent review
 COMPLETED AM-014 Independent phase 6 review
-READY AM-015 Phase 7 policy review
+COMPLETED AM-015 Phase 7 policy review
+COMPLETED AM-016 Independent phase 7 review
+BACKLOG AM-017 GitHub read integration

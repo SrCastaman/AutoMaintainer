@@ -4,12 +4,14 @@ import ast
 import os
 import re
 import subprocess
+from difflib import unified_diff
 from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 
 from pydantic import Field
 
 from .domain import ExecutionState, Model
+from .policy import load_policy, security_review
 from .research import safe, targets
 
 
@@ -21,9 +23,21 @@ class Change(Model):
 
 class Preview(Model):
     execution_id: str
-    branch: str
+    branch: str | None
     change: Change
     diff: str
+
+
+def canonical(path: str, source: str, updated: str) -> str:
+    lines = unified_diff(
+        source.splitlines(True), updated.splitlines(True), fromfile="a/" + path, tofile="b/" + path
+    )
+    return "".join(
+        line if line.endswith("\n") else line + "\n\\ No newline at end of file\n" for line in lines
+    )
+
+
+BENCHMARK = "Reproduce: subtract(5, 2) returns 7 but should return 3 in calculator.py."
 
 
 def developer(run: ExecutionState, source: str) -> Change:
@@ -32,8 +46,7 @@ def developer(run: ExecutionState, source: str) -> Change:
         or run.analysis.classification != "bug"
         or not run.plan
         or run.plan.files[0] != "calculator.py"
-        or "subtract(5, 2)" not in run.plan.steps[0].lower()
-        or "should return 3" not in run.plan.steps[0].lower()
+        or run.plan.steps[:1] != [BENCHMARK]
     ):
         raise ValueError("No automatic fix available. Provide a structured proposal.")
     functions = [
@@ -114,6 +127,9 @@ def preview(
     ):
         raise ValueError("Only the authorized planned Python source is allowed")
     root = run.repository.root.resolve(strict=True)
+    policy = load_policy(root)
+    if policy.autonomy_level < 1 or security_review(policy, allowed).status != "APPROVED":
+        raise ValueError("Policy denied change")
     if Path(gettempdir()).resolve().is_relative_to(root):
         raise ValueError("Temporary directory must be outside target")
     path = root
@@ -132,6 +148,15 @@ def preview(
         raise ValueError("Source changed since baseline")
     change = proposal or developer(run, source)
     updated = rewrite(source, change)
+    expected = canonical(allowed, source, updated)
+    if (
+        not expected
+        or len(expected.encode()) > 16000
+        or security_review(policy, allowed, expected).status != "APPROVED"
+    ):
+        raise ValueError("Rejected diff")
+    if policy.autonomy_level == 1:
+        return Preview(execution_id=run.id, branch=None, change=change, diff=expected)
     branch = "automaintainer/" + run.id
     with TemporaryDirectory(prefix="automaintainer-") as directory:
         workspace = Path(directory)
@@ -144,7 +169,11 @@ def preview(
             copy.write_bytes(updated.encode())
             git(workspace, "diff", "--check")
             diff = git(workspace, "diff", "--no-ext-diff", "--no-color", "--", allowed)
-            if not diff or len(diff.encode()) > 16000:
+            if (
+                not diff
+                or len(diff.encode()) > 16000
+                or "\n".join(diff.split("\n")[2:]) != expected
+            ):
                 raise ValueError("Empty or oversized diff")
             return Preview(
                 execution_id=run.id,
