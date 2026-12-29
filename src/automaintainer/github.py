@@ -156,6 +156,9 @@ class GitHub:
             ],
         )
         review = inspect_pr(snapshot)
+        review.base = data["base"]["sha"]
+        if not isinstance(review.base, str) or not review.base:
+            raise InvalidIssue
         latest = self.request(f"{base}/pulls/{number}", token)
         if (
             latest["head"]["sha"] != snapshot.head

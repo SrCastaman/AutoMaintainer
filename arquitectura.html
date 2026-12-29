@@ -172,8 +172,8 @@ const revision=document.getElementById('revision');
 const estadosRevision=[
 'Solo lectura · Se señala la suma de la línea 2. El código de la persona que contribuye sigue intacto.',
 'Línea 1 · El revisor sugiere añadir una prueba de regresión. Detectar líneas en archivos de pruebas no garantiza cobertura.',
-'DUPLICATE · SQLite ya contiene una revisión para el mismo número de PR y commit. Se evita repetir comentarios.',
-'CANCELLED · La revisión anterior se descarta. El evento synchronize permite revisar la nueva versión.',
+'DUPLICATE · SQLite ya contiene una revisión para la misma PR, base y versión propuesta. Se evita repetir comentarios.',
+'CANCELLED · La revisión anterior se descarta. El evento synchronize permite revisar la nueva versión. Un cambio de base también permite una revisión nueva.',
 'Ensayo local · Con nivel 2 y autorización explícita, se verifica la resta y se actualiza una rama temporal si sigue en el commit esperado.'
 ];
 revision.onchange=()=>document.getElementById('estadoRevision').textContent=estadosRevision[revision.selectedIndex];
@@ -195,7 +195,7 @@ $pr.comments | Format-Table path,line,side,body</pre>
 <details open><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
-<details open><summary><b>10</b>Revisión de PR <i>En revisión</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
+<details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
 <details ><summary><b>11</b>Recuperación avanzada <i>Prevista</i></summary><p>Combinar búsqueda por palabras y por significado para aportar fragmentos relevantes al modelo.</p></details>
 <details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>

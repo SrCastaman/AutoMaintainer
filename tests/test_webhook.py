@@ -98,7 +98,7 @@ def hook(tmp_path, key):
                 "changed_files": 1,
                 "state": "open",
                 "head": {"sha": mode.get("sha", "a" * 40), "ref": "feature", "repo": {"id": 99}},
-                "base": {"sha": "b" * 40},
+                "base": {"sha": mode.get("base", "b" * 40)},
                 "title": "Bug",
                 "body": mode.get("body", "subtract should return three instead of seven"),
             },
@@ -141,7 +141,7 @@ def test_signed(hook, event):
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
+@pytest.mark.parametrize("action", ["opened", "synchronize", "reopened", "edited"])
 def test_pr(hook, event, action):
     post, calls, mode = hook
     event.update(action=action, pull_request=event.pop("issue"))
@@ -151,6 +151,9 @@ def test_pr(hook, event, action):
     assert calls[-1].endswith("/pulls/7")
     event["nonce"] = 1
     assert post(event, "pull_request").json()["status"] == "DUPLICATE"
+    mode["base"] = "d" * 40
+    event["nonce"] = 3
+    assert post(event, "pull_request").json()["review"]["base"] == mode["base"]
     mode["sha"] = "c" * 40
     event["nonce"] = 2
     assert post(event, "pull_request").json()["status"] == "CANCELLED"

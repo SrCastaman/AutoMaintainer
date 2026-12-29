@@ -28,6 +28,21 @@ def test_offsets() -> None:
         added(file)
 
 
+def test_deletion_cannot_rewind_added_lines() -> None:
+    pr = Snapshot.model_validate_json(sample.read_bytes())
+    file = FileChange(
+        filename="a.py",
+        patch="@@ -1 +1 @@\n-old\n+except:\n@@ -2 +0,0 @@\n-drop\n@@ -3 +1 @@\n-old\n+except:",
+        additions=2,
+        deletions=3,
+    )
+    pr.files = [file]
+    result = inspect_pr(pr)
+    assert result.skipped == ["a.py"] and not result.comments
+    file.patch = "@@ -1 +0,0 @@\n-drop\n@@ -2,2 +1,2 @@\n-old\n+one\n-old\n+two"
+    assert added(file) == [(1, "one"), (2, "two")]
+
+
 def test_external_and_internal() -> None:
     pr = Snapshot.model_validate_json(sample.read_bytes())
     pr.branch = "automaintainer/issue-7"

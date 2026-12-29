@@ -63,7 +63,7 @@ def target(event: str, data: dict[str, Any], config: Settings) -> tuple[int, boo
             return None
         item = data["issue"]
         pull = False
-    elif event == "pull_request" and action in {"opened", "synchronize", "reopened"}:
+    elif event == "pull_request" and action in {"opened", "synchronize", "reopened", "edited"}:
         item = data["pull_request"]
         pull = True
     else:
@@ -124,11 +124,11 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
             result = analyst(issue, FakeProvider())
             if review:
                 db.execute(
-                    "CREATE TABLE IF NOT EXISTS pr_reviews(number INTEGER, head TEXT, report TEXT, PRIMARY KEY(number,head))"
+                    "CREATE TABLE IF NOT EXISTS pr_comparisons(number INTEGER, base TEXT NOT NULL, head TEXT, report TEXT, PRIMARY KEY(number,base,head))"
                 )
                 if not db.execute(
-                    "INSERT OR IGNORE INTO pr_reviews VALUES(?,?,?)",
-                    (number, review.head, review.model_dump_json()),
+                    "INSERT OR IGNORE INTO pr_comparisons VALUES(?,?,?,?)",
+                    (number, review.base, review.head, review.model_dump_json()),
                 ).rowcount:
                     db.execute("UPDATE deliveries SET decision='DUPLICATE' WHERE id=?", (delivery,))
                     return {"status": "DUPLICATE"}

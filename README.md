@@ -1,4 +1,4 @@
-# AutoMaintainer
+﻿# AutoMaintainer
 
 Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until you remove the database. Keep secrets out of issues and protect both the database and JSON output.
 
@@ -11,7 +11,7 @@ $pr = .\.venv\Scripts\automaintainer pr-review --snapshot examples/github/pr.jso
 $pr.comments | Format-Table path,line,side,body
 ```
 
-The CLI accepts a saved JSON snapshot up to 1 MiB. The signed webhook retrieves up to 100 changed files, checks head and base again after analysis and discards obsolete results. Larger PRs are rejected. SQLite stores review drafts once per PR number and head commit in the dedicated repository database. A new synchronize delivery can review a new head. This is cooperative cancellation, not background job termination.
+The CLI accepts a saved JSON snapshot up to 1 MiB. The signed webhook retrieves up to 100 changed files, checks head and base again after analysis and discards obsolete results. Larger PRs are rejected. SQLite stores review drafts once per PR number, base commit and head commit in the dedicated repository database. A new synchronize delivery can review a new head. This is cooperative cancellation, not background job termination.
 
 The deterministic rules inspect added Python lines for bare except clauses and the sample subtraction error. They suggest regression coverage if no Python test additions are detected anywhere in the PR. This heuristic does not measure test coverage. Missing, malformed and oversized Python patches are listed in skipped. Inline comments are local JSON drafts only. There is no checkout or execution of PR code.
 
@@ -31,7 +31,7 @@ The fixture represents a simulated collaborator (ID 33) issuing /agent fix on de
 
 Run `.\.venv\Scripts\python -m pytest tests/test_webhook.py -q` offline. Tests sign examples/github/event.json, exercise FastAPI in process and verify RS256 app JWTs with a disposable key. HTTPX mocks installation grants, authorization and retrieval. No hosted installation has been verified.
 
-Supported events include issues opened/edited (opt-in), issues labeled with the trigger, pull requests opened/synchronized/reopened, and issue or PR comments containing exactly `/agent analyze`. PR comments also accept `/agent review`. Other agent commands are denied. Only humans with verified write/admin permission can trigger analysis. The app requests read-only Issues, Pull requests and Metadata for one repository. The webhook never invokes Git, Ollama, testing, publication or merge. The only outbound POST exchanges an app JWT for an installation token.
+Supported events include issues opened/edited (opt-in), issues labeled with the trigger, pull requests opened/synchronized/reopened/edited, and issue or PR comments containing exactly `/agent analyze`. PR comments also accept `/agent review`. Other agent commands are denied. Only humans with verified write/admin permission can trigger analysis. The app requests read-only Issues, Pull requests and Metadata for one repository. The webhook never invokes Git, Ollama, testing, publication or merge. The only outbound POST exchanges an app JWT for an installation token.
 
 ### Optional live validation
 

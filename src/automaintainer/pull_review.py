@@ -34,6 +34,7 @@ class Comment(Model):
 
 class Findings(Model):
     head: str
+    base: str | None = None
     comments: list[Comment] = []
     skipped: list[str] = []
     review_only: Literal[True] = True
@@ -53,7 +54,10 @@ def added(file: FileChange) -> list[tuple[int, str]]:
             old = int(match[1] or "1")
             start = int(match[2])
             new = int(match[3] or "1")
-            if new and (start < 1 or start < position):
+            # Empty ranges refer to the line before the next insertion point.
+            if not new:
+                start += 1
+            if start < 1 or start < position:
                 raise ValueError
             position = start
             started = True
