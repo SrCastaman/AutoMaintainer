@@ -1,4 +1,3 @@
 # Local milestone
-Phases 0-3 VERIFIED on Windows Python 3.14.10. Phase 4 PARTIALLY_VERIFIED. Next AM-007 live validation when a local model is available. Docker engine unavailable.
-AM-005 independent review identified path normalization and SQLite placement defects. AM-008 fixed both plus retry state and traversal errors. Added cancellation, link and path regression tests. Junction detection simulated, hard links exercised on disk.
-18 tests passed, 95% coverage. Ruff lint and format, strict MyPy passed. Bug plan completed with calculator.py and test_calculator.py. CLI analysis, SQLite snapshots, bounded LangGraph and lexical planning only. See SECURITY.md and DECISIONS.md. Ollama tests use HTTP mocks. No repository editing or publication.
+Phases 0-3 VERIFIED. Phase 4 VERIFIED after AM-011 review. Windows 11, Python 3.14.10. AM-007 completed on Ollama 0.40.26 with qwen2.5:7b (845dbda0ea48), 100% GPU, context 4096. Bug plan completed in one attempt with 236 tokens. No target code executed.
+21 tests passed including opt-in live test. Ruff and MyPy passed. Offline runs skip one live test. HTML interaction logic tested with Node, no browser rendering check. See README for opt-in settings. Docker engine previously unavailable. Next AM-009 isolated patch design.

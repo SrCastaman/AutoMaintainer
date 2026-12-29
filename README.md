@@ -21,4 +21,18 @@ On Linux use .venv/bin/ instead of .venv\Scripts\ and export AM_DB. The default 
 
 The example subtracts incorrectly. Running `python -m pytest examples/sample_repository` deliberately fails until the sample is fixed. The planner never executes sample code.
 
-The default classifier uses English keyword rules. Confidence is illustrative. Set AM_OLLAMA_MODEL only to opt into sending issue data to a trusted local Ollama server on port 11434. Unset it for offline use. The adapter has mock coverage only. No automatic downloads. See SECURITY.md.
+## Local model (optional)
+
+The default classifier uses English keyword rules. Confidence is illustrative. The CLI never downloads models. Install Ollama and pull the model once with `ollama pull qwen2.5:7b`. Only enable inference with a trusted server on 127.0.0.1:11434. The adapter sends the issue including comments and reproduction data. Repository research stays local in Python. See SECURITY.md.
+
+```powershell
+$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+.\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository
+$env:AM_LIVE = "1"
+.\.venv\Scripts\pytest tests/test_live.py
+Remove-Item Env:AM_LIVE, Env:AM_OLLAMA_MODEL
+```
+
+AM_TIMEOUT sets the HTTP timeout in seconds (default 90, maximum 120). AM_RATE_PER_MILLION estimates cost per million combined tokens in your chosen currency. Zero means no configured charge and excludes electricity. Model output is schema-checked but can be inaccurate. Requests matching sensitive keywords stop before inference. This filter can miss sensitive data. The provider field identifies the configured provider even when bypassed. The local adapter caps input at 12,000 serialized characters, requests a 4,096-token context and limits output to 768 tokens. Character count cannot guarantee that long prompts fit.
+
+Open [the Spanish architecture guide](arquitectura.html) locally to explore the workflow.

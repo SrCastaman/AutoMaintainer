@@ -67,6 +67,7 @@ class Plan(Model):
 
 
 class ExecutionState(Model):
+    model_name: str | None = None
     usage: dict[str, int | float] = {}
     provider: str = "FakeProvider"
     id: str = Field(default_factory=lambda: uuid4().hex)

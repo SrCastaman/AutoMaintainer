@@ -37,7 +37,21 @@ def run(issue: Path, root: Path | None, limit: int) -> None:
     with closing(database(root)) as store:
         typer.echo(state.id, err=True)
         model = os.getenv("AM_OLLAMA_MODEL")
-        provider = Ollama(Settings(model=model)) if model else None
+        provider = None
+        if model:
+            try:
+                provider = Ollama(
+                    Settings.model_validate(
+                        {
+                            "model": model,
+                            "timeout": os.getenv("AM_TIMEOUT", "90"),
+                            "rate_per_million": os.getenv("AM_RATE_PER_MILLION", "0"),
+                        }
+                    )
+                )
+            except ValueError:
+                raise typer.BadParameter("Invalid model, timeout or token rate") from None
+            state.model_name = model
         result = execute(request, store, root, provider, state=state)
     typer.echo(result.model_dump_json(indent=2))
     if result.status in ("FAILED", "TIMEOUT"):

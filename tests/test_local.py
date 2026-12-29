@@ -57,6 +57,10 @@ class Broken:
 
 
 def test_limits(store: Store) -> None:
+    class PreviouslyUsed(FakeProvider):
+        usage = {"tokens": 100}
+
+    assert execute(issue("approval"), store, provider=PreviouslyUsed()).usage == {}
     request = issue("bug")
     result = execute(request, store, provider=Broken())
     assert result.attempts == 3 and result.status == "FAILED"

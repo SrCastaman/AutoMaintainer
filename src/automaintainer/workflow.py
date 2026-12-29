@@ -63,7 +63,6 @@ def execute(
     graph = StateGraph(Shared)
 
     def transition(run: ExecutionState, status: str) -> Shared:
-        run.usage = getattr(provider, "usage", {})
         run.status = status
         run.history.append(status)
         store.save(run)
@@ -79,7 +78,10 @@ def execute(
         try:
             if stage in ("ANALYZING_ISSUE", "RETRYING"):
                 run.attempts += 1
-                run.analysis = analyst(issue, provider or FakeProvider())
+                try:
+                    run.analysis = analyst(issue, provider or FakeProvider())
+                finally:
+                    run.usage = {} if sensitive(issue) else getattr(provider, "usage", {})
                 run.failure = None
                 result = {
                     "reject": "REJECTED",

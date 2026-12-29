@@ -37,3 +37,30 @@ def test_bad_response(code: int, error: type[Exception]) -> None:
     )
     with pytest.raises(error):
         provider.analyze(request_data)
+
+
+def test_timeout_and_context_limit() -> None:
+    def timeout(request: httpx.Request) -> httpx.Response:
+        assert request.extensions["timeout"]["read"] == 15
+        raise httpx.ReadTimeout("local model busy")
+
+    transport = httpx.MockTransport(timeout)
+    with pytest.raises(TimeoutError):
+        Ollama(Settings(model="test", timeout=15), transport).analyze(request_data)
+    with pytest.raises(ValueError, match="Context limit"):
+        Ollama(Settings(model="test", max_chars=1), transport).analyze(request_data)
+
+
+def test_schema_rejection() -> None:
+    response = httpx.Response(
+        200,
+        json={
+            "message": {"content": '{"decision":"publish"}'},
+            "prompt_eval_count": 8,
+            "eval_count": 4,
+        },
+    )
+    provider = Ollama(Settings(model="test"), httpx.MockTransport(lambda _: response))
+    with pytest.raises(ValueError):
+        provider.analyze(request_data)
+    assert provider.usage["tokens"] == 12
