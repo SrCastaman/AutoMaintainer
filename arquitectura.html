@@ -106,8 +106,8 @@ const respuestas=[
 '200 · IGNORED · Se evita que un bot active al sistema en bucle.',
 '403 · Se exige permiso de escritura o administración al usuario, aunque la aplicación solo lea.',
 '503 · Se indica cuánto esperar. La entrega puede reenviarse y no queda marcada como completada.',
-'200 · ANALYZED · Se lee la descripción de la solicitud, sin ejecutar el código de la rama.',
-'403 · El único comando admitido es /agent analyze. No se genera ningún parche.'
+'200 · ANALYZED · Se revisan la descripción y las líneas modificadas, sin ejecutar el código de la rama.',
+'403 · Solo se admiten /agent analyze y, en PR, /agent review. No se genera ningún parche.'
 ];
 entrega.onchange=()=>document.getElementById('respuesta').textContent=respuestas[entrega.selectedIndex];
 entrega.onchange();
@@ -155,7 +155,36 @@ $borrador.comments
 $borrador.publication_allowed</pre>
 <p>El último valor debe ser <code>False</code>. El borrador no tiene URL pública. El envío remoto, los comentarios reales y la creación de una solicitud de cambio en GitHub siguen pendientes de autorización.</p>
 </section>
-<section><small>07 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 9.</p>
+<section id="revision-pr"><small>07 / FASE 10 · REVISIÓN DE PR</small>
+<h2>¿En qué línea está el error?</h2>
+<p>Una solicitud de cambio o PR propone integrar una rama en otra. El revisor consulta los cambios sin ejecutar el código. Cada bloque del diff indica dónde empieza la numeración en ambas versiones.</p>
+<pre>calculator.py     @@ -0,0 +1,2 @@
+<span style="color:#99efb1">1  + def subtract(left: int, right: int) -&gt; int:
+2  +     return left + right</span></pre>
+<p>La línea 2 suma en una función llamada <code>subtract</code>. El comentario se asocia a <code>calculator.py</code>, línea 2, lado <code>RIGHT</code> (versión propuesta). Las eliminaciones no avanzan el contador de la versión nueva. Si falta el bloque o no cuadran sus recuentos se omite para evitar referencias incorrectas.</p>
+<label for="revision">Simular una revisión </label>
+<select id="revision" style="font:inherit;padding:8px;max-width:100%">
+<option>Contribución externa</option><option>Sin pruebas añadidas</option><option>Versión repetida</option><option>Nuevo commit durante la revisión</option><option>Corrección local autorizada</option>
+</select>
+<output id="estadoRevision" aria-live="polite"></output>
+<script>
+const revision=document.getElementById('revision');
+const estadosRevision=[
+'Solo lectura · Se señala la suma de la línea 2. El código de la persona que contribuye sigue intacto.',
+'Línea 1 · El revisor sugiere añadir una prueba de regresión. Detectar líneas en archivos de pruebas no garantiza cobertura.',
+'DUPLICATE · SQLite ya contiene una revisión para el mismo número de PR y commit. Se evita repetir comentarios.',
+'CANCELLED · La revisión anterior se descarta. El evento synchronize permite revisar la nueva versión.',
+'Ensayo local · Con nivel 2 y autorización explícita, se verifica la resta y se actualiza una rama temporal si sigue en el commit esperado.'
+];
+revision.onchange=()=>document.getElementById('estadoRevision').textContent=estadosRevision[revision.selectedIndex];
+revision.onchange();
+</script>
+<h3>Revisar el ejemplo sin conexión</h3>
+<pre>$pr = .\.venv\Scripts\automaintainer pr-review --snapshot examples/github/pr.json | ConvertFrom-Json
+$pr.comments | Format-Table path,line,side,body</pre>
+<p>El webhook admite <code>/agent review</code> en una PR para usuarios autorizados. Los comentarios se devuelven en JSON y se guardan en SQLite. El servicio no escribe en GitHub. Para ensayar una actualización de rama, añade <code>--update-existing</code> al comando de la fase 9.</p>
+</section>
+<section><small>08 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 10.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -166,12 +195,12 @@ $borrador.publication_allowed</pre>
 <details open><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
-<details ><summary><b>10</b>Revisión de PR <i>Prevista</i></summary><p>Analizar diferencias y responder a comentarios sin duplicar operaciones.</p></details>
+<details open><summary><b>10</b>Revisión de PR <i>En revisión</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
 <details ><summary><b>11</b>Recuperación avanzada <i>Prevista</i></summary><p>Combinar búsqueda por palabras y por significado para aportar fragmentos relevantes al modelo.</p></details>
 <details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>08 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>09 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

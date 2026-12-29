@@ -4,6 +4,19 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Pull request review
+
+```powershell
+$pr = .\.venv\Scripts\automaintainer pr-review --snapshot examples/github/pr.json | ConvertFrom-Json
+$pr.comments | Format-Table path,line,side,body
+```
+
+The CLI accepts a saved JSON snapshot up to 1 MiB. The signed webhook retrieves up to 100 changed files, checks head and base again after analysis and discards obsolete results. Larger PRs are rejected. SQLite stores review drafts once per PR number and head commit in the dedicated repository database. A new synchronize delivery can review a new head. This is cooperative cancellation, not background job termination.
+
+The deterministic rules inspect added Python lines for bare except clauses and the sample subtraction error. They suggest regression coverage if no Python test additions are detected anywhere in the PR. This heuristic does not measure test coverage. Missing, malformed and oversized Python patches are listed in skipped. Inline comments are local JSON drafts only. There is no checkout or execution of PR code.
+
+Append `--update-existing` to the rehearsal below to exercise an authorized fast-forward on a disposable pre-existing branch. Only the internal issue-7 fixture can receive the deterministic correction after policy, review, QA and stale-head checks. External snapshots and all webhook reviews remain read-only.
+
 ## Offline publication rehearsal
 
 ```powershell
@@ -18,7 +31,7 @@ The fixture represents a simulated collaborator (ID 33) issuing /agent fix on de
 
 Run `.\.venv\Scripts\python -m pytest tests/test_webhook.py -q` offline. Tests sign examples/github/event.json, exercise FastAPI in process and verify RS256 app JWTs with a disposable key. HTTPX mocks installation grants, authorization and retrieval. No hosted installation has been verified.
 
-Supported events include issues opened/edited (opt-in), issues labeled with the trigger, pull requests opened/synchronized/reopened, and issue or PR comments containing exactly `/agent analyze`. Other agent commands are denied. Only humans with verified write/admin permission can trigger analysis. The app requests read-only Issues, Pull requests and Metadata for one repository. Even fork PRs are title/body data only. It never invokes Git, Ollama, testing, publication or merge. The only outbound POST exchanges an app JWT for an installation token.
+Supported events include issues opened/edited (opt-in), issues labeled with the trigger, pull requests opened/synchronized/reopened, and issue or PR comments containing exactly `/agent analyze`. PR comments also accept `/agent review`. Other agent commands are denied. Only humans with verified write/admin permission can trigger analysis. The app requests read-only Issues, Pull requests and Metadata for one repository. The webhook never invokes Git, Ollama, testing, publication or merge. The only outbound POST exchanges an app JWT for an installation token.
 
 ### Optional live validation
 

@@ -1,0 +1,14 @@
+{
+  "number": 7,
+  "head": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "branch": "contributor/feature",
+  "external": true,
+  "files": [
+    {
+      "filename": "calculator.py",
+      "patch": "@@ -0,0 +1,2 @@\n+def subtract(left: int, right: int) -> int:\n+    return left + right",
+      "additions": 2,
+      "deletions": 0
+    }
+  ]
+}

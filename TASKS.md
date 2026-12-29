@@ -13,4 +13,6 @@ COMPLETED AM-018 Independent phase 8 review
 BLOCKED AM-019 Live GitHub App validation requires owner-managed installation and endpoint
 COMPLETED AM-020 Offline publication rehearsal
 COMPLETED AM-021 Independent phase 9 offline review
-BLOCKED AM-022 Remote publication requires explicit owner authorization and scoped target
+BLOCKED AM-022 Autonomous publication requires scoped App credentials and automation policy
+IN_REVIEW AM-023 Phase 10 PR review and local update rehearsal
+IN_PROGRESS AM-024 Independent phase 10 review

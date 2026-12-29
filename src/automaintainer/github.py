@@ -10,6 +10,7 @@ import jwt
 from pydantic import Field, SecretStr
 
 from .domain import Issue, Model
+from .pull_review import FileChange, Findings, Snapshot, inspect_pr
 
 
 class Settings(Model):
@@ -43,6 +44,12 @@ class GitHub:
         self.transport = transport
 
     def request(self, path: str, token: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        data = self._json(path, token, body)
+        if not isinstance(data, dict):
+            raise Unavailable
+        return data
+
+    def _json(self, path: str, token: str, body: dict[str, Any] | None = None) -> Any:
         with httpx.Client(
             base_url="https://api.github.com",
             transport=self.transport,
@@ -74,10 +81,7 @@ class GitHub:
             raise Denied
         if not response.is_success:
             raise Unavailable
-        data = response.json()
-        if not isinstance(data, dict):
-            raise Unavailable
-        return data
+        return response.json()
 
     def authenticate(self) -> str:
         config = self.config
@@ -105,7 +109,9 @@ class GitHub:
             raise Denied
         return token
 
-    def retrieve(self, actor: str, actor_id: int, number: int, pull: bool) -> Issue:
+    def retrieve(
+        self, actor: str, actor_id: int, number: int, pull: bool
+    ) -> tuple[Issue, Findings | None]:
         token = self.authenticate()
         base = f"/repos/{self.config.repository}"
         repo = self.request(base, token)
@@ -124,6 +130,41 @@ class GitHub:
         if data.get("number") != number or (not pull and "pull_request" in data):
             raise Denied
         try:
-            return Issue(title=data["title"], body=data.get("body") or "No description provided.")
+            issue = Issue(title=data["title"], body=data.get("body") or "No description provided.")
         except ValueError as exc:
             raise InvalidIssue from exc
+        if not pull:
+            return issue, None
+        head = data["head"]
+        rows = self._json(f"{base}/pulls/{number}/files?per_page=100", token)
+        if not isinstance(rows, list) or len(rows) != data["changed_files"] or len(rows) > 100:
+            raise InvalidIssue
+        snapshot = Snapshot(
+            number=number,
+            head=head["sha"],
+            branch=head["ref"],
+            external=(head.get("repo") or {}).get("id") != self.config.repository_id
+            or head["ref"] == repo["default_branch"],
+            files=[
+                FileChange(
+                    filename=f["filename"],
+                    patch=f.get("patch"),
+                    additions=f["additions"],
+                    deletions=f["deletions"],
+                )
+                for f in rows
+            ],
+        )
+        review = inspect_pr(snapshot)
+        latest = self.request(f"{base}/pulls/{number}", token)
+        if (
+            latest["head"]["sha"] != snapshot.head
+            or latest["base"]["sha"] != data["base"]["sha"]
+            or latest["state"] != "open"
+        ):
+            raise Superseded
+        return issue, review
+
+
+class Superseded(Exception):
+    pass

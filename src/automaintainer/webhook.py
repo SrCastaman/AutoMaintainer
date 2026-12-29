@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .analysis import FakeProvider, analyst
-from .github import Denied, GitHub, InvalidIssue, Settings, Unavailable
+from .github import Denied, GitHub, InvalidIssue, Settings, Superseded, Unavailable
 
 
 class Identity(BaseModel):
@@ -49,7 +49,9 @@ def target(event: str, data: dict[str, Any], config: Settings) -> tuple[int, boo
         command = comment["body"].strip()
         if not command.startswith("/agent"):
             return None
-        if command != "/agent analyze":
+        if command != "/agent analyze" and not (
+            command == "/agent review" and "pull_request" in data["issue"]
+        ):
             raise Denied
         item = data["issue"]
         pull = "pull_request" in item
@@ -87,6 +89,12 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
         if sender.type != "User" or sender.login.lower().endswith("[bot]"):
             return {"status": "IGNORED"}
         selected = target(event, data, config)
+        if (
+            selected
+            and event == "pull_request"
+            and not isinstance(data["pull_request"]["head"]["sha"], str)
+        ):
+            raise ValueError
     except (ValueError, TypeError, KeyError, AttributeError, RecursionError, IndexError):
         raise HTTPException(400, "Invalid event") from None
     if not selected:
@@ -101,13 +109,29 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
             "SELECT 1 FROM deliveries WHERE id=? OR digest=?", (delivery, digest)
         ).fetchone():
             return {"status": "DUPLICATE"}
-        issue = api.retrieve(sender.login, sender.id, number, pull)
+        issue, review = api.retrieve(sender.login, sender.id, number, pull)
+        if (
+            review
+            and event == "pull_request"
+            and data["pull_request"]["head"]["sha"] != review.head
+        ):
+            raise Superseded
         with db:
             if not db.execute(
                 "INSERT OR IGNORE INTO deliveries(id,digest) VALUES(?,?)", (delivery, digest)
             ).rowcount:
                 return {"status": "DUPLICATE"}
             result = analyst(issue, FakeProvider())
+            if review:
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS pr_reviews(number INTEGER, head TEXT, report TEXT, PRIMARY KEY(number,head))"
+                )
+                if not db.execute(
+                    "INSERT OR IGNORE INTO pr_reviews VALUES(?,?,?)",
+                    (number, review.head, review.model_dump_json()),
+                ).rowcount:
+                    db.execute("UPDATE deliveries SET decision='DUPLICATE' WHERE id=?", (delivery,))
+                    return {"status": "DUPLICATE"}
             db.execute("UPDATE deliveries SET decision=? WHERE id=?", (result.decision, delivery))
         return {
             "status": "ANALYZED",
@@ -117,6 +141,7 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
             "decision": result.decision,
             "dry_run": True,
             "publication_allowed": False,
+            "review": review.model_dump() if review else None,
         }
 
 
@@ -150,6 +175,8 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
             return await run_in_threadpool(process, api, event, delivery, bytes(body))
         except Denied:
             raise HTTPException(403, "Unauthorized") from None
+        except Superseded:
+            return {"status": "CANCELLED"}
         except InvalidIssue:
             raise HTTPException(422, "Unsupported issue title or body") from None
         except Unavailable as exc:

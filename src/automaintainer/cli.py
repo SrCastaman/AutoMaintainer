@@ -9,6 +9,7 @@ from .domain import ExecutionState, Issue
 from .ollama import Ollama, Settings
 from .patches import Change, preview
 from .policy import Decision, Policy, load_policy, security_review
+from .pull_review import Snapshot, inspect_pr
 from .qa import verify
 from .rehearsal import LocalSession, Trigger
 from .review import review
@@ -89,10 +90,25 @@ def run(
 
 
 @app.command()
+def pr_review(snapshot: Path = typer.Option(...)) -> None:
+    """Review a saved PR snapshot without executing or posting anything."""
+    try:
+        with snapshot.open("rb") as stream:
+            data = stream.read(1048577)
+        if len(data) > 1048576:
+            raise ValueError
+        result = inspect_pr(Snapshot.model_validate_json(data))
+    except (ValueError, OSError):
+        raise typer.BadParameter("Invalid PR snapshot") from None
+    typer.echo(result.model_dump_json(indent=2))
+
+
+@app.command()
 def rehearse(
     issue: Path = typer.Option(...),
     repo: Path = typer.Option(...),
     trigger: Path = typer.Option(...),
+    update_existing: bool = False,
     proposal: Path | None = None,
     attempts: int = typer.Option(2, min=1, max=2),
 ) -> None:
@@ -113,7 +129,9 @@ def rehearse(
             typer.echo(report.model_dump_json(indent=2))
             raise typer.Exit(1)
         with LocalSession() as session:
-            draft = session.simulate(command, state, report)
+            if update_existing:
+                session.seed_review_branch()
+            draft = session.simulate(command, state, report, update_existing=update_existing)
         typer.echo(draft.model_dump_json(indent=2))
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         raise typer.BadParameter(f"Local rehearsal rejected ({type(error).__name__})") from None

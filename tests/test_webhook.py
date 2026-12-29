@@ -73,7 +73,21 @@ def hook(tmp_path, key):
         if mode.get("offline"):
             raise httpx.ConnectError("unavailable")
         if path == "/repos/demo/sample":
-            return httpx.Response(200, json={"id": 22})
+            return httpx.Response(200, json={"id": 22, "default_branch": "main"})
+        if path.endswith("/pulls/7/files"):
+            if mode.get("moving"):
+                mode["sha"] = "c" * 40
+            return httpx.Response(
+                200,
+                json=[
+                    {
+                        "filename": "a.py",
+                        "patch": "@@ -0,0 +1 @@\n+except:",
+                        "additions": 1,
+                        "deletions": 0,
+                    }
+                ],
+            )
         if path.endswith("/collaborators/dev/permission"):
             return httpx.Response(200, json={"permission": mode["permission"], "user": {"id": 33}})
         assert path in {"/repos/demo/sample/issues/7", "/repos/demo/sample/pulls/7"}
@@ -81,6 +95,10 @@ def hook(tmp_path, key):
             200,
             json={
                 "number": 7,
+                "changed_files": 1,
+                "state": "open",
+                "head": {"sha": mode.get("sha", "a" * 40), "ref": "feature", "repo": {"id": 99}},
+                "base": {"sha": "b" * 40},
                 "title": "Bug",
                 "body": mode.get("body", "subtract should return three instead of seven"),
             },
@@ -125,10 +143,31 @@ def test_signed(hook, event):
 
 @pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
 def test_pr(hook, event, action):
-    post, calls, _ = hook
+    post, calls, mode = hook
     event.update(action=action, pull_request=event.pop("issue"))
-    assert post(event, "pull_request").json()["kind"] == "pull_request"
+    event["pull_request"]["head"] = {"sha": "a" * 40}
+    response = post(event, "pull_request").json()
+    assert response["kind"] == "pull_request" and response["review"]["comments"][0]["line"] == 1
     assert calls[-1].endswith("/pulls/7")
+    event["nonce"] = 1
+    assert post(event, "pull_request").json()["status"] == "DUPLICATE"
+    mode["sha"] = "c" * 40
+    event["nonce"] = 2
+    assert post(event, "pull_request").json()["status"] == "CANCELLED"
+    event["pull_request"]["head"]["sha"] = mode["sha"]
+    assert post(event, "pull_request").json()["review"]["head"] == mode["sha"]
+
+
+def test_review_command_and_concurrent_push(hook, event):
+    post, _, mode = hook
+    event.update(action="created", comment={"user": {"id": 33}, "body": "/agent review"})
+    assert post(event, "issue_comment").status_code == 403
+    event["issue"]["pull_request"] = {}
+    mode["moving"] = True
+    assert post(event, "issue_comment").json()["status"] == "CANCELLED"
+    result = post(event, "issue_comment").json()
+    assert result["review"]["head"] == "c" * 40
+    assert result["review"]["review_only"]
 
 
 def test_commands(hook, event):

@@ -9,6 +9,7 @@ from pydantic import Field
 from .domain import ExecutionState, Model
 from .patches import git
 from .policy import load_policy
+from .pull_review import FileChange, Snapshot, inspect_pr
 from .qa import BASE, FIX, Report
 from .research import read
 from .review import review
@@ -32,6 +33,7 @@ class Trigger(Model):
 
 
 class Draft(Model):
+    updated_existing: bool = False
     issue: int
     base: str
     head: str
@@ -90,7 +92,12 @@ class LocalSession:
         if head(self.mirror, "main") != self.base:
             raise ValueError("Stale default branch")
 
-    def simulate(self, trigger: Trigger, state: ExecutionState, qa: Report) -> Draft:
+    def seed_review_branch(self) -> None:
+        git(self.mirror, "branch", "automaintainer/issue-7", self.base)
+
+    def simulate(
+        self, trigger: Trigger, state: ExecutionState, qa: Report, *, update_existing: bool = False
+    ) -> Draft:
         trigger.authorize()
         if not state.repository:
             raise ValueError("Missing repository")
@@ -106,6 +113,27 @@ class LocalSession:
         if number in self.drafts:
             return self.drafts[number]
         branch = f"automaintainer/issue-{number}"
+        if update_existing:
+            if head(self.mirror, branch) != self.base:
+                raise ValueError("Stale review branch")
+            patch = git(self.mirror, "show", "--format=", "--root", branch, "--", "calculator.py")
+            snapshot = Snapshot(
+                number=number,
+                head=self.base,
+                branch=branch,
+                external=False,
+                files=[
+                    FileChange(
+                        filename="calculator.py",
+                        patch=patch[patch.index("@@") :],
+                        additions=2,
+                        deletions=0,
+                    )
+                ],
+            )
+            findings = inspect_pr(snapshot, suggest=True)
+            if not any(c.suggestion == "    return left - right" for c in findings.comments):
+                raise ValueError("No matching correction")
         git(self.work, "switch", "-c", branch, self.base)
         (self.work / "calculator.py").write_bytes(FIX.encode())
         sha = commit(self.work, f"fix: correct subtraction for #{number}")
@@ -113,6 +141,8 @@ class LocalSession:
             raise ValueError("Commit differs from reviewed patch")
         self.fresh()
         ref = "refs/heads/" + branch
+        if update_existing and head(self.mirror, branch) != self.base:
+            raise ValueError("Stale review branch")
         git(
             self.work,
             "-c",
@@ -133,6 +163,7 @@ class LocalSession:
             "Human merge approval required."
         )
         draft = Draft(
+            updated_existing=update_existing,
             issue=number,
             base=self.base,
             head=branch,
