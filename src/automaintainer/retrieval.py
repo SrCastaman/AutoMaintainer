@@ -67,12 +67,6 @@ def chunks(root: Path, identity: str) -> Iterator[Chunk]:
     parser = Parser(Language(tree_sitter_python.language()))
     sha = revision(root) or "unversioned"
     for path, content in sources(root, 250000, python_only=True):
-        if re.search(
-            r"PRIVATE KEY|(?:password|secret|token|api[_-]?key)['\x22]?\s*[:=]|(?:gh[pousr]_|sk-|AKIA)[a-zA-Z0-9]{16}",
-            content,
-            re.I,
-        ):
-            continue
         raw = content.encode()
         tree = parser.parse(raw)
         if tree.root_node.has_error:
@@ -270,7 +264,7 @@ def evaluate_cases(index: Index, path: Path) -> dict[str, Any]:
         raise ValueError("Expected 1-100 cases")
     scores: dict[str, list[int]] = {m: [] for m in ("baseline", "lexical", "semantic", "hybrid")}
     for case in cases:
-        _, base = research(Issue(title="Query", body=case.query), index.root)
+        _, base = research(Issue(title="-", body=case.query), index.root)
         for mode, values in scores.items():
             paths = (
                 [e.path for e in base]

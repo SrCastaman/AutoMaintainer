@@ -219,7 +219,7 @@ consultaRag.onchange();
 <pre>.\.venv\Scripts\automaintainer evaluate --repo examples/retrieval --cases examples/queries.json
 .\.venv\Scripts\automaintainer retrieve --repo examples/sample_repository --query "Compute the difference between numbers"
 .\.venv\Scripts\automaintainer plan --hybrid --issue examples/issues/bug.json --repo examples/sample_repository</pre>
-<p>La búsqueda avanzada requiere Ollama con all-minilm. Usa solo repositorios de confianza sin secretos. En la segunda ejecución, <code>embedded: 0</code> indica que se reutilizaron los vectores del código. La consulta sí necesita su propio vector.</p>
+<p>Los modos semántico e híbrido requieren Ollama con all-minilm. Si el modelo falla, vuelve a ejecutar plan sin --hybrid. Ambos recorridos comparten el filtro de posibles credenciales. Usa solo repositorios de confianza sin secretos. En la segunda ejecución, <code>embedded: 0</code> indica que se reutilizaron los vectores del código. La consulta sí necesita su propio vector.</p>
 </section>
 <section><small>09 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 11.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
@@ -233,7 +233,7 @@ consultaRag.onchange();
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
-<details open><summary><b>11</b>Recuperación avanzada <i>En revisión</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
+<details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
 <details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>

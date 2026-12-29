@@ -122,6 +122,12 @@ def sources(root: Path, budget: int, python_only: bool = False) -> Iterator[tupl
             if not content:
                 continue
             budget -= len(content.encode())
+            if re.search(
+                r"PRIVATE KEY|(?:password|secret|token|api[_-]?key)['\x22]?\s*[:=]|(?:gh[pousr]_|sk-|AKIA)[a-zA-Z0-9]{16}",
+                content,
+                re.I,
+            ):
+                continue
             yield rel, content
 
 

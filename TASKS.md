@@ -16,6 +16,6 @@ COMPLETED AM-021 Independent phase 9 offline review
 BLOCKED AM-022 Autonomous publication requires scoped App credentials and automation policy
 COMPLETED AM-023 Phase 10 PR review and local update rehearsal
 COMPLETED AM-024 Independent phase 10 review
-IN_REVIEW AM-025 Phase 11 advanced retrieval
-IN_PROGRESS AM-026 Independent phase 11 review
-BACKLOG AM-027 Observability and memory
+COMPLETED AM-025 Phase 11 advanced retrieval
+COMPLETED AM-026 Independent phase 11 review
+READY AM-027 Observability and memory

@@ -71,6 +71,20 @@ def test_exclusions(tmp_path: Path) -> None:
     (tmp_path / "broken.py").write_text("def bad(:")
     (tmp_path / "binary.py").write_bytes(b"def binary(): pass\x00")
     assert not list(chunks(tmp_path, "fixture"))
+    from automaintainer.research import research
+
+    assert not research(Issue(title="hidden", body="hidden"), tmp_path)[1]
+
+
+def test_baseline_does_not_inject_query(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "query.py").write_text("def query(): return 1")
+    index = Index(root, tmp_path / "db", vectors, "fake")
+    index.sync()
+    cases = tmp_path / "cases.json"
+    cases.write_text('[{"query":"unrelated","expected":"query.py"}]')
+    assert evaluate_cases(index, cases)["baseline"]["ranks"] == [0]
 
 
 def test_metrics(tmp_path: Path) -> None:
