@@ -27,14 +27,29 @@
 $p.diff</pre>
 <p>Prueba a sustituir <code>calculator.py</code> por <code>test_calculator.py</code> en el permiso. El comando rechazará el cambio porque el archivo principal del plan es otro.</p></details>
 </section>
-<section><small>03 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 5.</p>
+<section><small>03 / FASE 6 · PRUEBAS Y AUTOCORRECCIÓN</small>
+<h2>¿Por qué probar la resta en ambos sentidos?</h2>
+<p>El comando <code>qa</code> mide primero el comportamiento original. Después comprueba cada propuesta con los mismos cuatro casos en un proceso nuevo. Antes de generar cada parche se compara el archivo con la versión inicial. Si el contenido ha cambiado, QA rechaza el intento y conserva la edición externa. Esta tabla muestra la ejecución de <code>examples/partial.json</code>.</p>
+<div style="overflow:auto"><table style="width:100%;text-align:left;white-space:nowrap;border-spacing:12px">
+<thead><tr><th>Operación</th><th>Esperado</th><th>Original</th><th>Intento 1 · valor absoluto</th><th>Intento 2 · resta</th></tr></thead>
+<tbody><tr><th>5 − 2</th><td>3</td><td>7 ✗</td><td>3 ✓</td><td>3 ✓</td></tr>
+<tr><th>5 − 0</th><td>5</td><td>5 ✓</td><td>5 ✓</td><td>5 ✓</td></tr>
+<tr><th>2 − 5</th><td>−3</td><td>7 ✗</td><td>3 ✗</td><td>−3 ✓</td></tr>
+<tr><th>0 − 0</th><td>0</td><td>0 ✓</td><td>0 ✓</td><td>0 ✓</td></tr></tbody></table></div>
+<p>El valor absoluto oculta el signo. Cuando la prueba de 2 − 5 devuelve 3, una regla de corrección propone restar directamente. Si un caso que antes funcionaba empieza a fallar, el informe lo marca como regresión.</p>
+<article><div><b>FAIL → Corregir</b>El límite es de dos propuestas. La prueba inicial no cuenta como intento.</div><div><b>TIMEOUT → Detener</b>El proceso de prueba tiene cinco segundos. Una respuesta ilegible se registra como fallo de infraestructura.</div><div><b>VERIFIED → Revisar</b>Los cuatro resultados coinciden. El cambio permanece en el informe y no se publica.</div></article>
+<pre>$qa = .\.venv\Scripts\automaintainer qa --issue examples/issues/bug.json --repo examples/sample_repository --proposal examples/partial.json | ConvertFrom-Json
+$qa.attempts.result
+$qa.attempts[-1].patch.diff</pre>
+<p>Prueba a añadir <code>--attempts 1</code> antes de la tubería. Verás <code>CODE_FAILED</code>. El ejecutor admite únicamente versiones concretas de la calculadora. No ejecuta archivos de pruebas del repositorio ni programas arbitrarios.</p></section>
+<section><small>04 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 6.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
 <details ><summary><b>03</b>Orquestación <i>Verificada</i></summary><p>LangGraph elige el siguiente paso. SQLite guarda el estado y la secuencia de transiciones. Se permiten tres intentos ante fallos transitorios del análisis.</p></details>
 <details><summary><b>04</b>Modelo local <i>Verificada</i></summary><p>Ollama recibe la incidencia por HTTP local. Qwen devuelve un análisis que Pydantic valida. Los archivos del proyecto se investigan después mediante código Python.</p></details>
 <details open><summary><b>05</b>Cambios aislados <i>Verificada</i></summary><p>patches.py limita la edición a un archivo Python y 20 líneas por lado. Devuelve una diferencia de Git sin publicar ni ejecutar código.</p></details>
-<details ><summary><b>06</b>Pruebas y corrección <i>Prevista</i></summary><p>Ejecutar pruebas en aislamiento y usar los errores para proponer correcciones con límites de intentos.</p></details>
+<details open><summary><b>06</b>Pruebas y corrección <i>Verificada</i></summary><p>qa.py compara el resultado original y los intentos, registra regresiones y distingue errores de cálculo de problemas del ejecutor.</p></details>
 <details ><summary><b>07</b>Revisión y permisos <i>Prevista</i></summary><p>Revisar el cambio por separado y exigir autorización según el riesgo.</p></details>
 <details ><summary><b>08</b>Lectura de GitHub <i>Prevista</i></summary><p>Validar eventos entrantes y convertirlos al mismo formato que los ejemplos locales.</p></details>
 <details ><summary><b>09</b>Publicación <i>Prevista</i></summary><p>Crear ramas y solicitudes de cambio solo cuando la política autorice publicar.</p></details>
@@ -44,6 +59,6 @@ $p.diff</pre>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>04 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>05 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

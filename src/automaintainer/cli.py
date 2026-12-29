@@ -8,6 +8,7 @@ import typer
 from .domain import ExecutionState, Issue
 from .ollama import Ollama, Settings
 from .patches import Change, preview
+from .qa import verify
 from .workflow import Store, execute
 
 app = typer.Typer(pretty_exceptions_enable=False)
@@ -63,6 +64,36 @@ def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> Execut
 
 
 @app.command()
+def qa(
+    issue: Path = typer.Option(...),
+    repo: Path = typer.Option(...),
+    proposal: Path | None = None,
+    attempts: int = typer.Option(2, min=1, max=2),
+) -> None:
+    """Run fixed checks on trusted calculator variants only."""
+    state = run(issue, repo, 65536, emit=False)
+    if state.status != "COMPLETED":
+        raise typer.Exit(1)
+    try:
+        report = verify(state, load_change(proposal), attempts)
+    except (ValueError, OSError):
+        raise typer.BadParameter("Expected trusted calculator fixture and valid proposal") from None
+    typer.echo(report.model_dump_json(indent=2))
+    if report.status != "VERIFIED":
+        raise typer.Exit(1)
+
+
+def load_change(proposal: Path | None) -> Change | None:
+    if not proposal:
+        return None
+    with proposal.open("rb") as stream:
+        data = stream.read(16385)
+    if len(data) > 16384:
+        raise ValueError("Oversized proposal")
+    return Change.model_validate_json(data)
+
+
+@app.command()
 def patch(
     issue: Path = typer.Option(...),
     repo: Path = typer.Option(...),
@@ -74,14 +105,7 @@ def patch(
     if state.status != "COMPLETED":
         raise typer.Exit(1)
     try:
-        change = None
-        if proposal:
-            with proposal.open("rb") as stream:
-                data = stream.read(16385)
-            if len(data) > 16384:
-                raise ValueError("Oversized proposal")
-            change = Change.model_validate_json(data)
-        result = preview(state, allow, change)
+        result = preview(state, allow, load_change(proposal))
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         raise typer.BadParameter(
             f"Patch rejected ({type(error).__name__}). Check proposal, allowed path and Git."

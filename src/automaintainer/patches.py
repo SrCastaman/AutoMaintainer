@@ -91,7 +91,13 @@ def git(cwd: Path, *args: str) -> str:
     ).stdout.decode("utf8")
 
 
-def preview(run: ExecutionState, allowed: str, proposal: Change | None = None) -> Preview:
+def preview(
+    run: ExecutionState,
+    allowed: str,
+    proposal: Change | None = None,
+    *,
+    expected_source: str | None = None,
+) -> Preview:
     if (
         run.status != "COMPLETED"
         or not run.repository
@@ -122,6 +128,8 @@ def preview(run: ExecutionState, allowed: str, proposal: Change | None = None) -
     if len(raw) > 64000 or b"\0" in raw:
         raise ValueError("Unsupported source")
     source = raw.decode("utf8").replace("\r\n", "\n")
+    if expected_source is not None and source != expected_source:
+        raise ValueError("Source changed since baseline")
     change = proposal or developer(run, source)
     updated = rewrite(source, change)
     branch = "automaintainer/" + run.id

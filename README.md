@@ -4,6 +4,19 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Controlled QA (Git required)
+
+Run the fixed arithmetic checks on the bundled fixture after installation.
+
+```powershell
+$qa = .\.venv\Scripts\automaintainer qa --issue examples/issues/bug.json --repo examples/sample_repository --proposal examples/partial.json | ConvertFrom-Json
+$qa.status
+$qa.attempts.result
+$qa.attempts[-1].patch.diff
+```
+
+Omit the proposal for the direct subtraction fix. The partial example loses the sign of negative differences. A deterministic rule uses that failure to produce a second candidate from the baseline. Add `--attempts 1` to stop after the first failure. Only VERIFIED exits successfully. No result authorizes publication. SQLite records the plan only, so save stdout for the QA report. TIMEOUT and INFRA_ERROR stop correction. Regressions are previously passing cases that now fail.
+
 ## Patch preview (Git required)
 
 After installation, run from the project root with the database and system temporary folder outside the sample.
