@@ -1,0 +1,80 @@
+from pathlib import Path
+from typing import Literal, Protocol
+from uuid import uuid4
+
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+
+
+class Model(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Issue(Model):
+    model_config = ConfigDict(str_strip_whitespace=True)
+    title: str = Field(min_length=1, max_length=256)
+    body: str = Field(
+        min_length=1,
+        max_length=16000,
+        validation_alias=AliasChoices("body", "description"),
+    )
+    comments: list[str] = Field(default_factory=list, max_length=20)
+    reproduction: str = ""
+
+    @property
+    def text(self) -> str:
+        return " ".join([self.title, self.body, *self.comments, self.reproduction])
+
+
+class Repository(Model):
+    root: Path
+    revision: str | None = None
+
+
+Level = Literal["low", "medium", "high"]
+
+
+class AnalysisResult(Model):
+    classification: Literal["bug", "feature", "unknown"]
+    summary: str
+    requirements: list[str]
+    acceptance_criteria: list[str]
+    missing_information: list[str]
+    complexity: Level
+    risk: Level
+    decision: Literal["investigate", "needs_clarification", "reject", "requires_human_review"]
+    confidence: float = Field(ge=0, le=1)
+    reasoning_summary: str
+
+
+class Provider(Protocol):
+    def analyze(self, issue: Issue) -> AnalysisResult: ...
+
+
+class Evidence(Model):
+    path: str
+    symbols: list[str]
+    matches: list[str]
+    score: int
+
+
+class Plan(Model):
+    files: list[str]
+    steps: list[str]
+    tests: list[str]
+    risk: str
+    rollback: str
+    approvals: list[str]
+
+
+class ExecutionState(Model):
+    usage: dict[str, int | float] = {}
+    provider: str = "FakeProvider"
+    id: str = Field(default_factory=lambda: uuid4().hex)
+    status: str = "RECEIVED"
+    history: list[str] = ["RECEIVED"]
+    attempts: int = 0
+    failure: str | None = None
+    analysis: AnalysisResult | None = None
+    repository: Repository | None = None
+    evidence: list[Evidence] = []
+    plan: Plan | None = None

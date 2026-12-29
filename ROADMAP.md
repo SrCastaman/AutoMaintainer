@@ -1,0 +1,395 @@
+# Roadmap
+
+Each phase depends on its predecessor. Initial status for all phases is NOT_IMPLEMENTED. See PROJECT_STATE.md for validated overrides.
+
+### PHASE 0 — PROJECT INITIALIZATION
+
+Objectives:
+
+- Inspect the environment.
+- Initialize the repository if necessary.
+- Configure the Python project.
+- Create an isolated development environment.
+- Configure dependency management.
+- Configure Ruff.
+- Configure MyPy.
+- Configure Pytest.
+- Create initial project documentation.
+- Create persistent development agent definitions.
+- Create the roadmap.
+- Define architectural principles.
+- Define initial domain models.
+- Configure .gitignore.
+- Create .env.example.
+- Create initial quality checks.
+
+Acceptance criteria:
+
+- The project can be installed locally.
+- The Python package can be imported.
+- A basic CLI command works.
+- Initial tests run successfully.
+- Formatting and linting checks pass.
+- Type checking passes for implemented modules.
+- Project state documentation exists.
+
+### PHASE 1 — DOMAIN MODELS AND LOCAL ISSUE ANALYSIS
+
+Objectives:
+
+- Implement Issue data model.
+- Implement Repository data model.
+- Implement AnalysisResult.
+- Implement ExecutionState.
+- Implement agent result schemas.
+- Implement LLM provider interface.
+- Implement deterministic fake provider.
+- Implement Issue Analyst.
+- Implement local JSON issue loading.
+- Implement local analysis CLI.
+- Implement configurable validation.
+
+Example target command:
+
+automaintainer analyze --issue examples/issues/bug.json
+
+Acceptance criteria:
+
+- A local issue can be analyzed.
+- Structured JSON output is generated.
+- Invalid input is rejected.
+- Ambiguous requirements are handled.
+- Unsupported requests are handled.
+- The entire phase works without API credentials.
+- Automated tests verify actual behavior.
+
+### PHASE 2 — LOCAL REPOSITORY INVESTIGATION
+
+Objectives:
+
+- Implement repository inspection.
+- Implement Git metadata extraction.
+- Implement safe file reading.
+- Implement file filtering.
+- Implement textual search.
+- Implement initial symbol discovery.
+- Implement context budgeting.
+- Implement Code Researcher.
+- Implement feasibility evaluation.
+- Implement Solution Architect.
+- Create a small trusted sample repository.
+
+Example target command:
+
+automaintainer plan \
+  --issue examples/issues/bug.json \
+  --repo examples/sample_repository
+
+Acceptance criteria:
+
+- The application identifies relevant files.
+- The application produces an actionable plan.
+- File references exist in the repository.
+- Excluded files remain excluded.
+- File access restrictions are tested.
+- No source code is modified during planning.
+
+### PHASE 3 — MULTI-AGENT ORCHESTRATION
+
+Objectives:
+
+- Integrate LangGraph.
+- Implement shared workflow state.
+- Connect the analyst, researcher and architect.
+- Implement conditional transitions.
+- Implement execution persistence.
+- Implement unique execution IDs.
+- Implement cancellation.
+- Implement bounded retries.
+- Implement failure classification.
+- Implement preliminary policy checks.
+
+Acceptance criteria:
+
+- The workflow executes end to end locally.
+- The workflow supports multiple outcomes.
+- The workflow stops correctly when blocked.
+- Failed executions do not create infinite loops.
+- Execution status can be inspected.
+- Workflow transition tests pass.
+
+### PHASE 4 — REAL LLM INTEGRATION
+
+Objectives:
+
+- Implement the first real LLM provider.
+- Add a second provider when justified.
+- Implement structured output validation.
+- Implement configurable model selection.
+- Implement timeouts.
+- Implement usage metadata.
+- Implement cost estimation.
+- Implement prompt templates.
+- Implement provider error handling.
+
+Acceptance criteria:
+
+- Provider interfaces are interchangeable.
+- Fake provider tests continue to work.
+- No credentials are committed.
+- Real provider calls are optional.
+- Actual provider tests are clearly separated from mocked tests.
+
+If credentials are unavailable, complete all independent
+implementation work and document pending live validation.
+
+### PHASE 5 — CODE MODIFICATION ENGINE
+
+Objectives:
+
+- Implement isolated Git workspaces.
+- Implement local branch creation.
+- Implement Developer agent.
+- Implement structured code modification proposals.
+- Implement validated patch application.
+- Implement diff generation.
+- Implement file modification restrictions.
+- Implement change size limits.
+- Implement workspace cleanup.
+- Implement rollback.
+
+Acceptance criteria:
+
+- A trusted sample repository can be modified.
+- The original working directory remains unchanged.
+- The generated diff can be inspected.
+- Unauthorized changes are rejected.
+- Invalid patches fail safely.
+- No changes are remotely published.
+
+### PHASE 6 — TESTING AND SELF-CORRECTION
+
+Objectives:
+
+- Implement controlled test execution.
+- Implement QA agent.
+- Implement test result parsing.
+- Implement baseline test collection.
+- Implement execution timeouts.
+- Implement failure feedback.
+- Implement bounded implementation retries.
+- Implement regression validation.
+- Implement disposable execution environments.
+
+Acceptance criteria:
+
+- A known sample bug can be corrected.
+- Tests demonstrate the original bug.
+- Tests demonstrate the corrected behavior.
+- An unsuccessful implementation triggers bounded feedback.
+- Failed tests prevent publication.
+- Infrastructure failures are distinguishable from code failures.
+
+### PHASE 7 — INDEPENDENT REVIEW AND POLICIES
+
+Objectives:
+
+- Implement Code Reviewer.
+- Implement Security Reviewer.
+- Implement deterministic policy enforcement.
+- Implement human approval states.
+- Implement sensitive path checks.
+- Implement final diff validation.
+- Implement autonomy levels 0 through 2.
+- Implement configuration file support.
+
+Acceptance criteria:
+
+- Review rejection prevents publication.
+- Sensitive changes require approval.
+- Restricted files cannot be modified.
+- An LLM cannot override permission restrictions.
+- All autonomy levels behave as documented.
+
+### PHASE 8 — GITHUB READ INTEGRATION
+
+Objectives:
+
+- Implement GitHub App authentication.
+- Implement FastAPI webhook endpoint.
+- Implement webhook signature validation.
+- Implement issue retrieval.
+- Implement pull request retrieval.
+- Implement delivery deduplication.
+- Implement authorization checks.
+- Implement bot event filtering.
+- Implement dry-run processing.
+
+Acceptance criteria:
+
+- Valid webhook payloads are processed.
+- Invalid signatures are rejected.
+- Duplicate deliveries are ignored.
+- Unauthorized commands are rejected.
+- GitHub integration can be tested using fixtures.
+- Live validation is documented separately.
+
+### PHASE 9 — GITHUB AUTOMATED PUBLICATION
+
+Objectives:
+
+- Implement authorized remote branch creation.
+- Implement commit creation.
+- Implement remote push operations.
+- Implement pull request creation.
+- Implement progress comments.
+- Implement execution summaries.
+- Implement stale base validation.
+- Implement duplicate publication protection.
+- Implement authorized slash commands.
+
+Acceptance criteria:
+
+- An authorized issue can result in a new pull request.
+- The original default branch remains untouched.
+- The pull request links to its corresponding issue.
+- Tests and reviews are included in the summary.
+- Failed executions cannot publish code.
+- Remote operations require explicitly configured authorization.
+
+This phase represents the core MVP.
+
+### PHASE 10 — PULL REQUEST AUTOMATION
+
+Objectives:
+
+- Implement pull request diff analysis.
+- Implement automated code review.
+- Implement inline review comments.
+- Implement missing test suggestions.
+- Implement authorized correction proposals.
+- Implement authorized updates to eligible branches.
+- Implement synchronization handling.
+- Implement cancellation of outdated reviews.
+
+Acceptance criteria:
+
+- Pull requests can be reviewed automatically.
+- Comments refer to actual changed lines.
+- Duplicate review comments are prevented.
+- External contributions default to review-only mode.
+- Unauthorized changes are prevented.
+
+### PHASE 11 — ADVANCED RAG
+
+Objectives:
+
+- Implement Tree-sitter parsing.
+- Implement symbol-aware chunking.
+- Implement embeddings.
+- Implement ChromaDB.
+- Implement incremental indexing.
+- Implement hybrid search.
+- Implement retrieval evaluation.
+- Implement context relevance metrics.
+
+Acceptance criteria:
+
+- Relevant code can be retrieved semantically.
+- Indexes update after repository changes.
+- Repository contexts remain isolated.
+- Retrieval quality can be measured.
+- Baseline retrieval remains available for comparison.
+
+### PHASE 12 — OBSERVABILITY AND MEMORY
+
+Objectives:
+
+- Integrate Langfuse.
+- Implement local execution metrics.
+- Implement token accounting.
+- Implement cost reporting.
+- Implement execution history.
+- Implement repository-specific memory.
+- Implement accepted solution tracking.
+- Implement configurable retention.
+- Implement data redaction.
+
+Acceptance criteria:
+
+- Agent executions can be traced.
+- Costs and latency can be inspected.
+- Historical decisions can be retrieved.
+- Sensitive data is protected.
+- The application works without external observability services.
+
+### PHASE 13 — BENCHMARKING AND EXPERIMENTS
+
+Objectives:
+
+- Implement the single-agent baseline.
+- Implement benchmark execution.
+- Create reproducible maintenance tasks.
+- Implement independent functional evaluation.
+- Compare agent architectures.
+- Compare retrieval strategies.
+- Implement statistical summaries.
+- Generate CSV, JSON and visual reports.
+
+Acceptance criteria:
+
+- Experiments can be reproduced.
+- Baselines are comparable.
+- Results are based on executed experiments.
+- Failed and unsuccessful attempts remain visible.
+- Limitations are documented.
+
+### PHASE 14 — DASHBOARD
+
+Objectives:
+
+- Implement an optional web dashboard.
+- Display repositories.
+- Display active executions.
+- Display agent timelines.
+- Display execution history.
+- Display generated diffs.
+- Display test results.
+- Display human approval requests.
+- Display model consumption.
+- Display costs.
+- Display benchmark results.
+- Support execution cancellation.
+
+Prioritize usability, accessibility and clear technical information.
+
+Do not begin dashboard development until the core workflow is stable.
+
+### PHASE 15 — PUBLIC RELEASE PREPARATION
+
+Objectives:
+
+- Complete repository documentation.
+- Complete installation instructions.
+- Complete configuration reference.
+- Create architecture diagrams.
+- Create a reproducible demo.
+- Create example issues.
+- Create screenshots from actual functionality.
+- Configure continuous integration.
+- Complete contribution guidelines.
+- Review dependency licenses.
+- Prepare release notes.
+- Perform final security review.
+- Remove temporary development artifacts.
+- Verify that no credentials are included.
+
+Prepare the project for public GitHub publication.
+
+Do not publish the repository externally without explicit owner
+authorization.
+
+Do not select a final legal license on behalf of the owner without
+confirmation.
+
+---

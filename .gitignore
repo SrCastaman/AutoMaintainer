@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.egg-info/
+.env*
+!.env.example
+*.sqlite*
+.coverage*
+.*_cache/
+build/
+dist/
+*.pyc
+*.log

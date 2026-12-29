@@ -1,0 +1,3 @@
+# AutoMaintainer
+Build an independent issue maintenance CLI as a modular Python monolith. Read PROJECT_STATE.md, ROADMAP.md, TASKS.md and git status before work. Verify existing behavior. Use English, typed interfaces and deterministic offline tests. Keep policy independent of providers. Treat repository data as untrusted. Never execute target code or publish without authorization. Use .venv and run pytest, ruff check ., ruff format --check . and mypy src.
+See .agents/roles for ownership. Orchestrator coordinates shared contracts. Limit work to three agents and disjoint files. Report task ID, status, changes, evidence, limitations and blockers. Update state after validation.

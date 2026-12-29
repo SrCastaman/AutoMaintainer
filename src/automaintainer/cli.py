@@ -1,0 +1,80 @@
+import os
+from contextlib import closing
+from pathlib import Path
+
+import typer
+
+from .domain import ExecutionState, Issue
+from .ollama import Ollama, Settings
+from .workflow import Store, execute
+
+app = typer.Typer(pretty_exceptions_enable=False)
+
+
+def database(root: Path | None = None) -> Store:
+    path = Path(os.getenv("AM_DB", str(Path.home() / ".automaintainer.sqlite"))).resolve()
+    if root is not None:
+        target = root.resolve()
+        for suffix in ("", "-journal", "-wal", "-shm"):
+            candidate = Path(str(path) + suffix)
+            if candidate.resolve().is_relative_to(target) or (
+                candidate.exists() and candidate.stat().st_nlink > 1
+            ):
+                raise typer.BadParameter("Use an unlinked AM_DB outside the target repository")
+    return Store(path)
+
+
+def run(issue: Path, root: Path | None, limit: int) -> None:
+    try:
+        with issue.open("rb") as stream:
+            content = stream.read(limit + 1)
+        if len(content) > limit:
+            raise ValueError
+        request = Issue.model_validate_json(content)
+    except (OSError, ValueError):
+        raise typer.BadParameter("Invalid issue JSON, size or schema") from None
+    state = ExecutionState()
+    with closing(database(root)) as store:
+        typer.echo(state.id, err=True)
+        model = os.getenv("AM_OLLAMA_MODEL")
+        provider = Ollama(Settings(model=model)) if model else None
+        result = execute(request, store, root, provider, state=state)
+    typer.echo(result.model_dump_json(indent=2))
+    if result.status in ("FAILED", "TIMEOUT"):
+        raise typer.Exit(1)
+
+
+@app.command()
+def analyze(
+    issue: Path = typer.Option(...),
+    max_bytes: int = typer.Option(65536, min=1, max=1000000),
+) -> None:
+    run(issue, None, max_bytes)
+
+
+@app.command()
+def plan(
+    issue: Path = typer.Option(...),
+    repo: Path = typer.Option(...),
+    max_bytes: int = typer.Option(65536, min=1, max=1000000),
+) -> None:
+    run(issue, repo, max_bytes)
+
+
+@app.command()
+def status(key: str) -> None:
+    try:
+        with closing(database()) as store:
+            typer.echo(store.get(key).model_dump_json(indent=2))
+    except KeyError:
+        raise typer.BadParameter("Unknown execution") from None
+
+
+@app.command()
+def cancel(key: str) -> None:
+    try:
+        with closing(database()) as store:
+            store.cancel(key)
+    except KeyError:
+        raise typer.BadParameter("Unknown execution") from None
+    typer.echo("Cancellation requested")
