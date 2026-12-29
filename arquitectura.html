@@ -116,7 +116,46 @@ entrega.onchange();
 <pre>.\.venv\Scripts\python -m pytest tests/test_webhook.py -q</pre>
 <p>La firma del mensaje y la autenticación de la aplicación cumplen funciones distintas. La primera verifica el aviso entrante. La segunda permite consultar GitHub. Ninguna autoriza publicar cambios.</p>
 </section>
-<section><small>06 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 8.</p>
+<section id="publicacion"><small>06 / FASE 9 · ENSAYO LOCAL</small>
+<h2>¿Qué se enviaría a GitHub?</h2>
+<p>El comando <code>rehearse</code> crea dos repositorios temporales. Uno contiene la calculadora de ejemplo. El otro recibe el cambio mediante un envío de Git por el sistema de archivos. Ninguno está conectado a GitHub.</p>
+<article>
+<div><b>01 → Orden de prueba</b>El ensayo usa el analista determinista sin consultar a Ollama. Solo admite al usuario 33 de demo/sample solicitando /agent fix para la incidencia 7. El webhook real sigue rechazando esa orden.</div>
+<div><b>02 → Comprobaciones</b>Se ejecutan las pruebas y se revisan el código y los permisos. Solo se admite el nivel 2 con simulación activa.</div>
+<div><b>03 → Git local</b>Se crea un commit en una rama nueva. Su diferencia debe coincidir con el parche revisado y la rama principal debe conservar su versión inicial.</div>
+<div><b>04 → Borrador</b>El resultado JSON contiene el enlace a la incidencia, el resumen y los comentarios propuestos. Los repositorios temporales se eliminan al terminar.</div>
+</article>
+<pre>main                       ●  versión original
+                            ╲
+automaintainer/issue-7       ●  corrección revisada
+                             ↓
+                    copia Git temporal</pre>
+<label for="envio">Prueba un escenario </label>
+<select id="envio" style="font:inherit;padding:8px;max-width:100%">
+<option>Corrección aprobada</option><option>Falla una prueba</option><option>Cambia la base antes del envío</option><option>Orden repetida en la sesión</option><option>Usuario sin permiso</option><option>Parche alterado</option>
+</select>
+<output id="estadoEnvio" aria-live="polite"></output>
+<script>
+const envio=document.getElementById('envio');
+const estadosEnvio=[
+'Se envía la rama a la copia local. El borrador incluye Closes #7 y cuatro comprobaciones correctas. No se publica nada.',
+'CODE_FAILED · La ejecución termina antes de enviar el cambio.',
+'La base ha cambiado. Hay que volver a evaluar el parche contra la nueva versión.',
+'Se devuelve el borrador anterior sin duplicar el commit. Una nueva ejecución de la CLI crea una sesión independiente.',
+'La orden de prueba se rechaza antes del análisis.',
+'La diferencia no coincide con la revisada. El envío se bloquea.'
+];
+envio.onchange=()=>document.getElementById('estadoEnvio').textContent=estadosEnvio[envio.selectedIndex];
+envio.onchange();
+</script>
+<h3>Reproducir el ensayo en PowerShell</h3>
+<pre>$borrador = .\.venv\Scripts\automaintainer rehearse --issue examples/issues/bug.json --repo examples/sample_repository --trigger examples/github/fix.json | ConvertFrom-Json
+$borrador.body
+$borrador.comments
+$borrador.publication_allowed</pre>
+<p>El último valor debe ser <code>False</code>. El borrador no tiene URL pública. El envío remoto, los comentarios reales y la creación de una solicitud de cambio en GitHub siguen pendientes de autorización.</p>
+</section>
+<section><small>07 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 9.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -126,13 +165,13 @@ entrega.onchange();
 <details open><summary><b>06</b>Pruebas y corrección <i>Verificada</i></summary><p>qa.py compara el resultado original y los intentos, registra regresiones y distingue errores de cálculo de problemas del ejecutor.</p></details>
 <details open><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
-<details ><summary><b>09</b>Publicación <i>Prevista</i></summary><p>Crear ramas y solicitudes de cambio solo cuando la política autorice publicar.</p></details>
+<details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details ><summary><b>10</b>Revisión de PR <i>Prevista</i></summary><p>Analizar diferencias y responder a comentarios sin duplicar operaciones.</p></details>
 <details ><summary><b>11</b>Recuperación avanzada <i>Prevista</i></summary><p>Combinar búsqueda por palabras y por significado para aportar fragmentos relevantes al modelo.</p></details>
 <details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>07 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>08 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

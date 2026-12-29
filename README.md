@@ -4,6 +4,16 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Offline publication rehearsal
+
+```powershell
+$draft = .\.venv\Scripts\automaintainer rehearse --issue examples/issues/bug.json --repo examples/sample_repository --trigger examples/github/fix.json | ConvertFrom-Json
+$draft.body
+$draft.comments
+```
+
+The fixture represents a simulated collaborator (ID 33) issuing /agent fix on demo/sample. The file is test input, never a credential. The live webhook still denies write commands. Level 2 and dry-run mode are required. The CLI runs planning, trusted sample QA and final review before pushing a reviewed commit over the file protocol to a newly created disposable bare repository. The simulator uses an explicitly fictional Git author only in its temporary repositories. It verifies main before and after the push. The output contains draft text and proposed comments only. No GitHub writes, remote URL, merge, or persistent Git history are supported. Duplicate suppression is per issue within one simulation session. Each CLI invocation starts a new session. Save stdout to retain evidence.
+
 ## GitHub webhook (read-only dry run)
 
 Run `.\.venv\Scripts\python -m pytest tests/test_webhook.py -q` offline. Tests sign examples/github/event.json, exercise FastAPI in process and verify RS256 app JWTs with a disposable key. HTTPX mocks installation grants, authorization and retrieval. No hosted installation has been verified.
@@ -116,3 +126,4 @@ AM_TIMEOUT sets the HTTP timeout in seconds (default 90, maximum 120). AM_RATE_P
 
 Open [the Spanish architecture guide](arquitectura.html) locally to explore the workflow.
 Unsupported issue text (including whitespace-only bodies or over 16,000 trimmed characters) returns HTTP 422 without retry. Empty or absent descriptions use a placeholder.
+The rehearsal accepts only sample issue 7 and forces deterministic offline analysis regardless of AM_OLLAMA_MODEL.

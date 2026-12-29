@@ -1,0 +1,6 @@
+{
+  "repository": "demo/sample",
+  "issue": 7,
+  "actor_id": 33,
+  "command": "/agent fix"
+}

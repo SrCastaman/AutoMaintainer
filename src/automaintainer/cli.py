@@ -10,6 +10,7 @@ from .ollama import Ollama, Settings
 from .patches import Change, preview
 from .policy import Decision, Policy, load_policy, security_review
 from .qa import verify
+from .rehearsal import LocalSession, Trigger
 from .review import review
 from .workflow import Store, execute
 
@@ -49,7 +50,9 @@ def database(root: Path | None = None) -> Store:
     return Store(path)
 
 
-def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> ExecutionState:
+def run(
+    issue: Path, root: Path | None, limit: int, emit: bool = True, *, offline: bool = False
+) -> ExecutionState:
     try:
         with issue.open("rb") as stream:
             content = stream.read(limit + 1)
@@ -61,7 +64,7 @@ def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> Execut
     state = ExecutionState()
     with closing(database(root)) as store:
         typer.echo(state.id, err=True)
-        model = os.getenv("AM_OLLAMA_MODEL")
+        model = None if offline else os.getenv("AM_OLLAMA_MODEL")
         provider = None
         if model:
             try:
@@ -83,6 +86,37 @@ def run(issue: Path, root: Path | None, limit: int, emit: bool = True) -> Execut
     if result.status in ("FAILED", "TIMEOUT"):
         raise typer.Exit(1)
     return result
+
+
+@app.command()
+def rehearse(
+    issue: Path = typer.Option(...),
+    repo: Path = typer.Option(...),
+    trigger: Path = typer.Option(...),
+    proposal: Path | None = None,
+    attempts: int = typer.Option(2, min=1, max=2),
+) -> None:
+    """Rehearse a publication in a temporary local mirror only."""
+    authorize(repo, 2, "calculator.py")
+    try:
+        with trigger.open("rb") as stream:
+            data = stream.read(4097)
+        if len(data) > 4096:
+            raise ValueError
+        command = Trigger.model_validate_json(data)
+        command.authorize()
+        state = run(issue, repo, 65536, emit=False, offline=True)
+        if state.status != "COMPLETED":
+            raise typer.Exit(1)
+        report = verify(state, load_change(proposal), attempts)
+        if report.status != "VERIFIED":
+            typer.echo(report.model_dump_json(indent=2))
+            raise typer.Exit(1)
+        with LocalSession() as session:
+            draft = session.simulate(command, state, report)
+        typer.echo(draft.model_dump_json(indent=2))
+    except (ValueError, OSError, subprocess.SubprocessError) as error:
+        raise typer.BadParameter(f"Local rehearsal rejected ({type(error).__name__})") from None
 
 
 @app.command()
