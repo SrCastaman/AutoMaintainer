@@ -8,4 +8,7 @@ COMPLETED AM-011 Phase 4 independent review
 COMPLETED AM-014 Independent phase 6 review
 COMPLETED AM-015 Phase 7 policy review
 COMPLETED AM-016 Independent phase 7 review
-BACKLOG AM-017 GitHub read integration
+COMPLETED AM-017 GitHub read integration
+COMPLETED AM-018 Independent phase 8 review
+BLOCKED AM-019 Live GitHub App validation requires owner-managed installation and endpoint
+BACKLOG AM-020 Phase 9 publication design

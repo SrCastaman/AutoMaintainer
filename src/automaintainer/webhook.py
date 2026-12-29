@@ -1,0 +1,178 @@
+"""Signed GitHub events to deterministic, local analysis only."""
+
+import hashlib
+import hmac
+import json
+import os
+import sqlite3
+from contextlib import closing
+from pathlib import Path
+from typing import Any
+from uuid import UUID
+
+import httpx
+import jwt
+from fastapi import FastAPI, HTTPException, Request
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+from .analysis import FakeProvider, analyst
+from .github import Denied, GitHub, InvalidIssue, Settings, Unavailable
+
+
+class Identity(BaseModel):
+    id: int = Field(strict=True, gt=0)
+
+
+class Sender(Identity):
+    login: str = Field(pattern=r"^[a-zA-Z0-9_-]+(\[bot\])?$")
+    type: str
+
+
+class Repo(Identity):
+    full_name: str
+
+
+class Event(BaseModel):
+    action: str
+    installation: Identity
+    repository: Repo
+    sender: Sender
+
+
+def target(event: str, data: dict[str, Any], config: Settings) -> tuple[int, bool] | None:
+    action = data["action"]
+    if event == "issue_comment" and action == "created":
+        comment = data["comment"]
+        if comment["user"]["id"] != data["sender"]["id"]:
+            raise Denied
+        command = comment["body"].strip()
+        if not command.startswith("/agent"):
+            return None
+        if command != "/agent analyze":
+            raise Denied
+        item = data["issue"]
+        pull = "pull_request" in item
+    elif event == "issues" and action in {"opened", "edited", "labeled"}:
+        if action == "labeled":
+            if data["label"]["name"] != config.label:
+                return None
+        elif not config.auto_analyze:
+            return None
+        item = data["issue"]
+        pull = False
+    elif event == "pull_request" and action in {"opened", "synchronize", "reopened"}:
+        item = data["pull_request"]
+        pull = True
+    else:
+        return None
+    number = item["number"]
+    if type(number) is not int or number < 1:
+        raise ValueError
+    return number, pull
+
+
+def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any]:
+    config = api.config
+    try:
+        data = json.loads(raw)
+        envelope = Event.model_validate(data)
+        if (
+            envelope.repository.id != config.repository_id
+            or envelope.repository.full_name.lower() != config.repository.lower()
+            or envelope.installation.id != config.installation_id
+        ):
+            raise Denied
+        sender = envelope.sender
+        if sender.type != "User" or sender.login.lower().endswith("[bot]"):
+            return {"status": "IGNORED"}
+        selected = target(event, data, config)
+    except (ValueError, TypeError, KeyError, AttributeError, RecursionError, IndexError):
+        raise HTTPException(400, "Invalid event") from None
+    if not selected:
+        return {"status": "IGNORED"}
+    number, pull = selected
+    digest = hashlib.sha256(raw).hexdigest()
+    with closing(sqlite3.connect(config.database)) as db:
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS deliveries (id TEXT PRIMARY KEY, digest TEXT UNIQUE, decision TEXT)"
+        )
+        if db.execute(
+            "SELECT 1 FROM deliveries WHERE id=? OR digest=?", (delivery, digest)
+        ).fetchone():
+            return {"status": "DUPLICATE"}
+        issue = api.retrieve(sender.login, sender.id, number, pull)
+        with db:
+            if not db.execute(
+                "INSERT OR IGNORE INTO deliveries(id,digest) VALUES(?,?)", (delivery, digest)
+            ).rowcount:
+                return {"status": "DUPLICATE"}
+            result = analyst(issue, FakeProvider())
+            db.execute("UPDATE deliveries SET decision=? WHERE id=?", (result.decision, delivery))
+        return {
+            "status": "ANALYZED",
+            "number": number,
+            "kind": "pull_request" if pull else "issue",
+            "classification": result.classification,
+            "decision": result.decision,
+            "dry_run": True,
+            "publication_allowed": False,
+        }
+
+
+def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    api = GitHub(config, transport)
+
+    @app.post("/webhooks/github")
+    async def github(request: Request) -> dict[str, Any]:
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > 1048576:
+                raise HTTPException(413, "Payload too large")
+            body.extend(chunk)
+        signature = (
+            "sha256="
+            + hmac.digest(config.webhook_secret.get_secret_value().encode(), body, "sha256").hex()
+        )
+        if not hmac.compare_digest(
+            signature.encode(), request.headers.get("x-hub-signature-256", "").encode()
+        ):
+            raise HTTPException(401, "Invalid signature")
+        event = request.headers.get("x-github-event", "")
+        if event not in {"issues", "issue_comment", "pull_request"}:
+            return {"status": "IGNORED"}
+        try:
+            delivery = str(UUID(request.headers.get("x-github-delivery", "")))
+        except ValueError:
+            raise HTTPException(400, "Invalid delivery ID") from None
+        try:
+            return await run_in_threadpool(process, api, event, delivery, bytes(body))
+        except Denied:
+            raise HTTPException(403, "Unauthorized") from None
+        except InvalidIssue:
+            raise HTTPException(422, "Unsupported issue title or body") from None
+        except Unavailable as exc:
+            raise HTTPException(
+                503, "GitHub unavailable", headers={"Retry-After": str(exc.retry)}
+            ) from None
+        except (
+            httpx.HTTPError,
+            OSError,
+            sqlite3.Error,
+            jwt.PyJWTError,
+            ValueError,
+            KeyError,
+            TypeError,
+        ):
+            raise HTTPException(503, "Integration unavailable") from None
+
+    return app
+
+
+def factory() -> FastAPI:
+    try:
+        settings = Settings.model_validate_json(Path(os.environ["AM_GITHUB_CONFIG"]).read_bytes())
+    except (OSError, ValueError, KeyError):
+        raise RuntimeError("Missing or invalid AM_GITHUB_CONFIG") from None
+    return create_app(settings)

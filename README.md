@@ -4,6 +4,25 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## GitHub webhook (read-only dry run)
+
+Run `.\.venv\Scripts\python -m pytest tests/test_webhook.py -q` offline. Tests sign examples/github/event.json, exercise FastAPI in process and verify RS256 app JWTs with a disposable key. HTTPX mocks installation grants, authorization and retrieval. No hosted installation has been verified.
+
+Supported events include issues opened/edited (opt-in), issues labeled with the trigger, pull requests opened/synchronized/reopened, and issue or PR comments containing exactly `/agent analyze`. Other agent commands are denied. Only humans with verified write/admin permission can trigger analysis. The app requests read-only Issues, Pull requests and Metadata for one repository. Even fork PRs are title/body data only. It never invokes Git, Ollama, testing, publication or merge. The only outbound POST exchanges an app JWT for an installation token.
+
+### Optional live validation
+
+Use a private JSON file outside the checkout. Provide positive integer app_id, installation_id and repository_id, repository as owner/name, webhook_secret (high entropy, minimum 16 characters), private_key (absolute PEM path), and database (private SQLite path). Optional label defaults to ai-analyze. Optional auto_analyze defaults to false. Use separate configuration and storage for each installation and repository.
+
+```powershell
+$env:AM_GITHUB_CONFIG = 'C:\trusted\github.local.json'
+.\.venv\Scripts\python -m uvicorn automaintainer.webhook:factory --factory --host 127.0.0.1 --port 8000
+```
+
+Loopback cannot receive remote deliveries. With separately authorized HTTPS infrastructure configure JSON at /webhooks/github, subscribe to Issues, Issue comment and Pull request events and use the same secret. Label a test issue, check ANALYZED, redeliver to check DUPLICATE and confirm no repository writes. Check a PR and a read-only actor separately. No public endpoint is provisioned here.
+
+Payloads are limited to 1 MiB. Delivery UUIDs, body digests and decisions persist in SQLite. Identical bodies are suppressed even with different IDs. Concurrent requests can repeat reads but only one analysis commits. A 503 requires redelivery after recovery. Rate limits return Retry-After. The synchronous prototype has no queue, automated redelivery or retention policy. Slow API calls may exceed GitHub's delivery deadline.
+
 ## Local policy and final review
 
 ```powershell
@@ -96,3 +115,4 @@ Remove-Item Env:AM_LIVE, Env:AM_OLLAMA_MODEL
 AM_TIMEOUT sets the HTTP timeout in seconds (default 90, maximum 120). AM_RATE_PER_MILLION estimates cost per million combined tokens in your chosen currency. Zero means no configured charge and excludes electricity. Model output is schema-checked but can be inaccurate. Requests matching sensitive keywords stop before inference. This filter can miss sensitive data. The provider field identifies the configured provider even when bypassed. The local adapter caps input at 12,000 serialized characters, requests a 4,096-token context and limits output to 768 tokens. Character count cannot guarantee that long prompts fit.
 
 Open [the Spanish architecture guide](arquitectura.html) locally to explore the workflow.
+Unsupported issue text (including whitespace-only bodies or over 16,000 trimmed characters) returns HTTP 422 without retry. Empty or absent descriptions use a placeholder.

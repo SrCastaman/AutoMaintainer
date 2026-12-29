@@ -1,1 +1,1 @@
-Phases 0-7 VERIFIED for trusted samples. AM-016 exact benchmark matching fixed and tested. Git index IDs checked for syntax only. 57 tests passed, Ruff and strict MyPy passed. Next AM-017 GitHub read integration.
+Phases 0-8 VERIFIED offline. AM-018 complete. Unsupported descriptions return 422. 67 tests passed including live Ollama and mocked GitHub, Ruff and strict MyPy passed. AM-019 live App validation pending. Next AM-020.

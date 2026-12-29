@@ -1,0 +1,7 @@
+{
+  "action": "opened",
+  "installation": {"id": 11},
+  "repository": {"id": 22, "full_name": "demo/sample"},
+  "sender": {"id": 33, "login": "dev", "type": "User"},
+  "issue": {"number": 7}
+}

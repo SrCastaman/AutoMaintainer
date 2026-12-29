@@ -10,3 +10,6 @@ build/
 dist/
 *.pyc
 *.log
+*.pem
+*.key
+github.local.json
