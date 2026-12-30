@@ -142,6 +142,8 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("audit26");
+  assert.match(await p.locator("#audit26").innerText(), /MATCH · 0 escrituras/);
   await openTopic("draft25");
   await p.locator('#draft25 a[href$="/pull/3/files"]').waitFor();
   assert.match(await p.locator("#draft25").innerText(), /0 escrituras/);

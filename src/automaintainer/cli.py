@@ -300,6 +300,22 @@ def decide(
 
 
 @app.command()
+def sandbox_audit(receipt: Path) -> None:
+    """Compare the public Sandbox draft with a trusted phase 25 report."""
+    from .audit_draft import audit
+
+    try:
+        result = audit(json.loads(receipt.read_bytes())["creation"])
+    except (ValueError, KeyError, TypeError, OSError, AttributeError, httpx.HTTPError):
+        raise typer.BadParameter(
+            "Audit unavailable. Check the report, GitHub access and API quota."
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
+    if result["status"] != "MATCH":
+        raise typer.Exit(1)
+
+
+@app.command()
 def sandbox_draft(
     key: str,
     repo: Path = typer.Option(...),

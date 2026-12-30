@@ -433,3 +433,7 @@ Handle bounded Python branches and input guards. Verify each function and the co
 ## Phase 25 — Approved Sandbox drafts
 
 Check the approved live Sandbox calculator proposal against the current issue and main. Reuse an equivalent open PR or explicitly create a new branch and draft. Never merge, overwrite a branch or grant publication to webhooks.
+
+## Phase 26 — Post-publication verification
+
+Compare a trusted Sandbox creation report with the open draft, pinned revisions, parent and calculator-only change. Recheck both refs without credentials or writes.
