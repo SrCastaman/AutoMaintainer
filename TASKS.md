@@ -33,5 +33,5 @@ COMPLETED AM-036 Independent phase 16 review
 COMPLETED AM-037 Security hardening
 COMPLETED AM-038 Independent security review
 
-IN_REVIEW AM-039 Continuous security
-IN_PROGRESS AM-040 Independent continuous security review
+COMPLETED AM-039 Continuous security
+COMPLETED AM-040 Independent continuous security review
