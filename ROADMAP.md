@@ -425,3 +425,7 @@ Generate a structured local Ollama edit for the trusted calculator issue. Test t
 ## Phase 23 — Python operator proposals
 
 Extend local proposals to arithmetic and comparison errors across Python modules. Use bounded examples, isolated previews and an explicit human decision. Never execute target modules.
+
+## Phase 24 — Conditional and multi-file proposals
+
+Handle bounded Python branches and input guards. Verify each function and the combined preview before a single local decision. Recheck all inputs on approval. Do not execute target code or publish patches.

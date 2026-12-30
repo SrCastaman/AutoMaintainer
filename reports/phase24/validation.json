@@ -1,0 +1,45 @@
+{
+  "status": "WAITING_FOR_APPROVAL",
+  "model": "qwen2.5:7b",
+  "usage": {
+    "input_tokens": 553,
+    "output_tokens": 30,
+    "tokens": 583
+  },
+  "diff": "diff --git a/orders/validation.py b/orders/validation.py\nindex 29288e1..d6b49eb 100644\n--- a/orders/validation.py\n+++ b/orders/validation.py\n@@ -1,4 +1,4 @@\n def validate_quantity(quantity: int, minimum: int) -> int:\n-    if quantity <= minimum:\n+    if quantity < minimum:\n         raise ValueError(\"Below minimum\")\n     return quantity\ndiff --git a/orders/pricing.py b/orders/pricing.py\nindex 0749f47..a2d44a0 100644\n--- a/orders/pricing.py\n+++ b/orders/pricing.py\n@@ -1,8 +1,8 @@\n def discount_rate(amount: int, threshold: int) -> int:\n-    if amount > threshold:\n+    if amount >= threshold:\n         return 15\n     return 0\n \n \n def subtotal(units: int, price: int) -> int:\n-    return units + price\n+    return units * price\n",
+  "files": [
+    "orders/validation.py",
+    "orders/pricing.py"
+  ],
+  "functions": [
+    {
+      "path": "orders/validation.py",
+      "function": "validate_quantity",
+      "cases": 5,
+      "before_failures": 2,
+      "after_failures": 0
+    },
+    {
+      "path": "orders/pricing.py",
+      "function": "discount_rate",
+      "cases": 5,
+      "before_failures": 2,
+      "after_failures": 0
+    },
+    {
+      "path": "orders/pricing.py",
+      "function": "subtotal",
+      "cases": 5,
+      "before_failures": 4,
+      "after_failures": 0
+    }
+  ],
+  "cases": 15,
+  "baseline_failures": 8,
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "review": "APPROVED",
+  "publication_allowed": false
+}

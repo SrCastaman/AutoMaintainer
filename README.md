@@ -317,3 +317,24 @@ To approve locally, replace ID with the run ID and supply the same inputs. Chang
 ```powershell
 .\.venv\Scripts\automaintainer decide ID --repo examples/operators/repo --issue "$t.json" --checks "$t.checks.json" --approve
 ```
+
+### Phase 24 — Conditional checks and coordinated proposals
+
+Run the order example with local Ollama and qwen2.5:7b. To retain the preview in the dashboard, set AM_STORE_DIFFS=1 before generation.
+
+```powershell
+$d = "examples/orders"
+.\.venv\Scripts\automaintainer propose --repo "$d/repo" --issue "$d/issue.json" --checks "$d/checks.json"
+```
+
+A checks file can still specify one function. For a group use a targets array of two to four distinct path/function entries with four to 24 examples each. Mention every file and function in the issue body. The existing operator constraints apply. A two-argument function may also compare its parameters in one if with an explicit else or a final fallback. Branches may return a parameter or a nonnegative integer literal, or raise ValueError with an optional constant string. Use the JSON string "ValueError" as the expected outcome for rejected input. Each example must distinguish the two branches. Repeated edits in the same file require a module of at most 20 lines and 2048 characters.
+
+Qwen selects one replacement operator per function. The verifier derives the expected branch from each example, compares the results using fixed operations and inspects the combined Python syntax and disposable Git previews. It does not import the target or run a project test suite. A failing member blocks the whole proposal.
+
+After reviewing every file in the CLI output or dashboard Approvals, replace ID with the run ID. Use --reject instead of --approve to decline the entire group.
+
+```powershell
+.\.venv\Scripts\automaintainer decide ID --repo "$d/repo" --issue "$d/issue.json" --checks "$d/checks.json" --approve
+```
+
+Approval rechecks the input files, policy, repository revision, issue and examples. The decision is local. No edits are applied or sent to GitHub. See reports/phase24/validation.json for the isolated model run.

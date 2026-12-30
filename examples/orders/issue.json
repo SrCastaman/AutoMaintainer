@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect order quantities, discounts and subtotals",
+  "body": "Fix the bug in orders/validation.py: validate_quantity must reject only quantities strictly below the minimum. In orders/pricing.py discount_rate must return 15 at or above the threshold and 0 below. subtotal must multiply units by price."
+}

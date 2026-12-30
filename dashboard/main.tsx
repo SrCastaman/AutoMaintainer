@@ -18,6 +18,7 @@ type Run = {
   failure: string | null;
   tests: string[];
   diff: string | null;
+  files_changed: number;
   proposal?: "sandbox" | "local" | null;
   spans: { agent: string; outcome: string; elapsed_ms: number }[];
 };
@@ -291,8 +292,10 @@ function App() {
                     {run.proposal && (
                       <>
                         <p>
-                          Review the verified change before recording a local
-                          decision. No code will be published.
+                          Review all changes across {run.files_changed}{" "}
+                          {run.files_changed === 1 ? "file" : "files"}. One
+                          local decision covers the entire proposal. No code
+                          will be published.
                         </p>
                         <p>
                           Run ID · <code>{run.id}</code>

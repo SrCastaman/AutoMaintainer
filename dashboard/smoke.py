@@ -30,6 +30,7 @@ with tempfile.TemporaryDirectory() as d:
             r.trace.outcome = status
             if status == "WAITING_FOR_APPROVAL":
                 r.proposal_digest = "a" * 64
+                r.trace.files_changed = 2
                 r.sandbox_proposal = True
             r.dashboard_diff = "<img src=x onerror=alert(1)>"
             store.save(r)

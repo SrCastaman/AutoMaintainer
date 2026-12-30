@@ -44,19 +44,20 @@ small{font-size:12px;letter-spacing:.06em}
 footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:14px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:21px}.flow a:not(:last-child):after{content:"↓";left:22px;top:calc(100% - 4px);font-size:18px}.flow strong{display:inline;margin-right:8px}.map{padding:16px}header{gap:9px;margin-bottom:18px}nav{width:100%;order:3}nav a{flex:auto;text-align:center;padding:7px 4px}#topic{max-width:48%}}
 @media(max-width:480px){.brand{font-size:16px;gap:5px}.brand span{display:none}#topic{font-size:13px}.box{padding:14px}.lane{gap:3px}#resumen .intro{font-size:16px}nav a{font-size:13px}table{display:block;overflow:auto}}
-#python23 details{background:white;border:1px solid #d5ded8;border-radius:12px;padding:12px 16px;margin:12px 0}
-#python23 summary{cursor:pointer;color:#115e59;font-weight:650}
-#python23 table{width:100%;border-collapse:collapse;font-size:clamp(12px,3vw,16px);table-layout:fixed}
-#python23 th,#python23 td{text-align:center;padding:6px 1px;border-bottom:1px solid #d5ded8;overflow-wrap:anywhere}
-#python23 td:nth-child(3){color:#126355;font-weight:700}
-#python23 pre{white-space:pre-wrap;overflow-wrap:anywhere}
+:is(#python23,#batch24) details{background:white;border:1px solid #d5ded8;border-radius:12px;padding:12px 16px;margin:12px 0}
+:is(#python23,#batch24) summary{cursor:pointer;color:#115e59;font-weight:650}
+:is(#python23,#batch24) table{width:100%;border-collapse:collapse;font-size:clamp(12px,3vw,16px);table-layout:fixed}
+:is(#python23,#batch24) th,:is(#python23,#batch24) td{text-align:center;padding:6px 1px;border-bottom:1px solid #d5ded8;overflow-wrap:anywhere}
+:is(#python23,#batch24) td:nth-child(3){color:#126355;font-weight:700}
+:is(#python23,#batch24) pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#result24{display:block;white-space:pre-line;padding:12px;background:#edf6f1;border-radius:10px;margin:12px 0}#qty24{vertical-align:middle;accent-color:#126355;max-width:65%}
 </style>
 <header><a href="#resumen" class="brand"><span>AM</span>AutoMaintainer</a>
 <nav aria-label="Guía principal"><a href="#resumen">Resumen</a><a href="#demo">Demo y ayuda</a><a href="#panel">Panel</a><a href="#fases">20 fases</a></nav>
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -81,7 +82,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#python23">Errores en Python</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#batch24">Cambios coordinados</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -170,13 +171,7 @@ $qa.attempts[-1].patch.diff</pre>
 </article>
 <h3>Simula una solicitud de revisión</h3>
 <p>Esta simulación reproduce las decisiones de <code>review-patch</code> para el ejemplo. No cambia la configuración del equipo.</p>
-<style>#politica label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}#politica select{font:inherit;padding:9px;border:1px solid #75938b;border-radius:8px;color:#163437;background:white;max-width:100%}#python23 details{background:white;border:1px solid #d5ded8;border-radius:12px;padding:12px 16px;margin:12px 0}
-#python23 summary{cursor:pointer;color:#115e59;font-weight:650}
-#python23 table{width:100%;border-collapse:collapse;font-size:clamp(12px,3vw,16px);table-layout:fixed}
-#python23 th,#python23 td{text-align:center;padding:6px 1px;border-bottom:1px solid #d5ded8;overflow-wrap:anywhere}
-#python23 td:nth-child(3){color:#126355;font-weight:700}
-#python23 pre{white-space:pre-wrap;overflow-wrap:anywhere}
-</style>
+<style>#politica label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}#politica select{font:inherit;padding:9px;border:1px solid #75938b;border-radius:8px;color:#163437;background:white;max-width:100%}</style>
 <label>Nivel<select id="nivel"><option>0 · Observador</option><option>1 · Asesor</option><option selected>2 · Desarrollador</option></select></label>
 <label>Ruta<select id="ruta"><option>Permitida</option><option>Sensible</option><option>Prohibida</option></select></label>
 <label>Resultado<select id="pruebas"><option>4 de 4 correctas</option><option>Una prueba falla</option><option>Parche alterado</option></select></label>
@@ -527,6 +522,49 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="batch24"><small>FASE 24 · PROPUESTAS EN VARIOS ARCHIVOS</small>
+<h1>Un pedido, tres funciones y una decisión</h1>
+<div class="map"><small>DOS ARCHIVOS · TRES FUNCIONES · UNA APROBACIÓN</small><div class="flow">
+<a href="#batch24"><strong>1 · Validar la cantidad</strong>Una cantidad igual al mínimo es válida. Solo se rechazan cantidades inferiores.</a>
+<a href="#batch24"><strong>2 · Calcular el precio</strong>Multiplica unidades por precio y aplica el descuento también al alcanzar justo el umbral.</a>
+<a href="#propose22"><strong>3 · Revisar el conjunto</strong>Se presentan los cambios juntos. Si una parte falla, ninguna pasa a aprobación.</a></div></div>
+<p><strong>15 de 15 casos superados.</strong> Antes fallaban ocho. Qwen 2.5 7B usó 583 tokens en la ejecución final. La prueba se detuvo al pedir aprobación en una base temporal. No se modificaron los originales.</p>
+<div class="box"><h2>Prueba los límites del pedido</h2>
+<p>El mínimo son dos unidades. Cada una cuesta 5 €. A partir de 10 € corresponde un descuento del 15 %. Cambia la cantidad para comparar los resultados.</p>
+<label for="qty24">Unidades</label> <input type="range" min="1" max="5" value="2" id="qty24">
+<output id="result24" for="qty24" aria-live="polite"></output>
+<small>Simulación local de las tres reglas. No llama a Ollama ni ejecuta código del repositorio.</small></div>
+<script>
+(()=>{
+ const input=document.getElementById("qty24"), out=document.getElementById("result24");
+ function showOrder(){
+ const n=Number(input.value);
+ const describe=(invalid,subtotal,discount)=>invalid?"Pedido rechazado": "Subtotal "+subtotal+" € · Descuento "+(discount?15:0)+" %";
+ out.textContent=n+" unidades\nAntes · "+describe(n<=2,n+5,n+5>10)+"\nPropuesta · "+describe(n<2,n*5,n*5>=10);
+ }
+ input.addEventListener("input",showOrder);showOrder();
+})();
+</script>
+<details><summary>Ver los tres cambios y las pruebas</summary>
+<p><code>orders/validation.py</code> · Rechazar solo las cantidades inferiores al mínimo. Corrige 2 casos.</p>
+<pre>− if quantity &lt;= minimum:
++ if quantity &lt; minimum:</pre>
+<p><code>orders/pricing.py</code> · Incluir el umbral exacto en el descuento y multiplicar precio por cantidad. Corrige 2 y 4 casos, respectivamente.</p>
+<pre>− if amount &gt; threshold:
++ if amount &gt;= threshold:
+
+− return units + price
++ return units * price</pre>
+<p>El verificador rechazó dos versiones previas por errores en la validación y el descuento. Con la versión final comprobó cada función usando cinco ejemplos y revisó los dos archivos juntos. Las pruebas cubren estas expresiones, no todo un sistema de pedidos.</p>
+<p><a href="examples/orders/issue.json">Incidencia</a> · <a href="examples/orders/checks.json">15 casos</a> · <a href="reports/phase24/validation.json">Resultado de Qwen</a></p></details>
+<details><summary>Generar una propuesta en tu equipo</summary>
+<p>Con Ollama activo y Qwen 2.5 7B instalado, abre PowerShell en la raíz del proyecto. La primera línea permite guardar el cambio en el panel para esta sesión.</p>
+<pre>$env:AM_STORE_DIFFS = "1"
+$d = "examples/orders"
+.\.venv\Scripts\automaintainer propose --repo "$d/repo" --issue "$d/issue.json" --checks "$d/checks.json"</pre>
+<p>En <a href="#panel">Approvals</a> revisa los dos archivos. Para aceptar el conjunto usa el identificador de tu ejecución en lugar de ID. Para rechazarlo cambia la última opción por <code>--reject</code>.</p>
+<pre>.\.venv\Scripts\automaintainer decide ID --repo "$d/repo" --issue "$d/issue.json" --checks "$d/checks.json" --approve</pre>
+<p>Se admiten de dos a cuatro funciones por grupo. Solo se cambia un operador en cada función. Si el código, la incidencia o los casos cambian, hay que generar otra propuesta. La aprobación queda en local.</p></details></section>
 <section id="python23"><small>FASE 23 · ERRORES EN PYTHON</small>
 <h1>Cómo se comprueba un cambio de operador</h1>
 <div class="map"><small>UN ARCHIVO POR PROPUESTA</small><div class="flow">

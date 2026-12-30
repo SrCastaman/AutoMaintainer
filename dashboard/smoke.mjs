@@ -28,6 +28,7 @@ try {
   await p.getByText("Approvals · 1").click();
   await p.getByText(/Human review/).waitFor();
   await p.getByText(/Use automaintainer decide/).waitFor();
+  await p.getByText(/Review all changes across 2/).waitFor();
   assert.equal(await p.locator("img").count(), 0);
   await p.getByText("Active · 1").click();
   p.once("dialog", (d) => d.accept());
@@ -50,6 +51,24 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "batch24") {
+        await p.locator("#batch24 details").evaluateAll((items) => {
+          for (const item of items) item.open = true;
+        });
+        const order = p.locator("#result24");
+        await p.locator("#qty24").press("Home");
+        assert.match(await order.textContent(), /Propuesta · Pedido rechazado/);
+        await p.locator("#qty24").press("ArrowRight");
+        assert.match(
+          await order.textContent(),
+          /Propuesta · Subtotal 10 € · Descuento 15 %/,
+        );
+        await p.locator("#qty24").press("End");
+        assert.match(
+          await order.textContent(),
+          /Propuesta · Subtotal 25 € · Descuento 15 %/,
+        );
+      }
       if (id === "python23") {
         await p.locator("#python23 details").evaluateAll((items) => {
           for (const item of items) item.open = true;

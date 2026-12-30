@@ -1,0 +1,97 @@
+{
+  "targets": [
+    {
+      "path": "orders/validation.py",
+      "function": "validate_quantity",
+      "cases": [
+        {
+          "a": 0,
+          "b": 1,
+          "expected": "ValueError"
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "expected": 1
+        },
+        {
+          "a": 4,
+          "b": 2,
+          "expected": 4
+        },
+        {
+          "a": -1,
+          "b": 0,
+          "expected": "ValueError"
+        },
+        {
+          "a": 6,
+          "b": 6,
+          "expected": 6
+        }
+      ]
+    },
+    {
+      "path": "orders/pricing.py",
+      "function": "discount_rate",
+      "cases": [
+        {
+          "a": 9,
+          "b": 10,
+          "expected": 0
+        },
+        {
+          "a": 10,
+          "b": 10,
+          "expected": 15
+        },
+        {
+          "a": 11,
+          "b": 10,
+          "expected": 15
+        },
+        {
+          "a": 0,
+          "b": 1,
+          "expected": 0
+        },
+        {
+          "a": 20,
+          "b": 20,
+          "expected": 15
+        }
+      ]
+    },
+    {
+      "path": "orders/pricing.py",
+      "function": "subtotal",
+      "cases": [
+        {
+          "a": 2,
+          "b": 5,
+          "expected": 10
+        },
+        {
+          "a": 3,
+          "b": 4,
+          "expected": 12
+        },
+        {
+          "a": 0,
+          "b": 8,
+          "expected": 0
+        },
+        {
+          "a": 1,
+          "b": 1,
+          "expected": 1
+        },
+        {
+          "a": 2,
+          "b": 2,
+          "expected": 4
+        }
+      ]
+    }
+  ]
+}

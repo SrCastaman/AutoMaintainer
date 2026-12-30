@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Literal
 
-from pydantic import Field, StrictBool
+from pydantic import Field, StrictBool, TypeAdapter
 
 from .domain import Issue, Model
 from .patches import Change, canonical, parse, rewrite
@@ -42,7 +42,7 @@ class InvalidExamples(ValueError):
 class Example(Model):
     a: Integer
     b: Integer
-    expected: Integer | StrictBool
+    expected: Integer | StrictBool | Literal["ValueError"]
 
 
 class Checks(Model):
@@ -51,15 +51,19 @@ class Checks(Model):
     cases: list[Example] = Field(min_length=4, max_length=24)
 
 
+class Batch(Model):
+    targets: list[Checks] = Field(min_length=2, max_length=4)
+
+
 class Choice(Model):
     replacement: Literal["+", "-", "*", "<", "<=", ">", ">=", "==", "!="]
 
 
-def load_checks(path: Path) -> Checks:
+def load_checks(path: Path) -> Checks | Batch:
     with path.open("rb") as stream:
         raw = stream.read(32769)
     require(len(raw) <= 32768)
-    return Checks.model_validate_json(raw)
+    return TypeAdapter(Checks | Batch).validate_json(raw)
 
 
 @dataclass(frozen=True)
@@ -70,6 +74,8 @@ class Target:
     right: str
     original: str
     solution: str
+    examples: list[Example]
+    conditional: bool
 
     def change(self, symbol: str) -> Change:
         return Change(
@@ -86,11 +92,62 @@ class Target:
         return sum(
             OPS[symbol](c.a, c.b) != c.expected
             or type(OPS[symbol](c.a, c.b)) is not type(c.expected)
-            for c in self.checks.cases
+            for c in self.examples
         )
 
 
-def expression(source: str, name: str) -> tuple[str, str, str]:
+@dataclass(frozen=True)
+class Branch:
+    yes: int | str
+    no: int | str
+
+    def transform(self, checks: Checks, left: str, right: str) -> list[Example]:
+        results = []
+        for c in checks.cases:
+
+            def value(part: int | str, c: Example = c) -> int | str:
+                if part == left:
+                    return c.a
+                if part == right:
+                    return c.b
+                return part
+
+            first, second = value(self.yes), value(self.no)
+            if type(c.expected) is bool or first == second or c.expected not in (first, second):
+                raise InvalidExamples("Each case must distinguish the two supported branches.")
+            results.append(Example(a=c.a, b=c.b, expected=c.expected == first))
+        return results
+
+
+def branch_value(node: ast.stmt, params: tuple[str, str]) -> int | str:
+    if isinstance(node, ast.Raise) and node.cause is None and isinstance(node.exc, ast.Call):
+        call = node.exc
+        require(
+            isinstance(call.func, ast.Name) and call.func.id == "ValueError" and not call.keywords
+        )
+        require(
+            not call.args
+            or (
+                len(call.args) == 1
+                and isinstance(call.args[0], ast.Constant)
+                and type(call.args[0].value) is str
+            )
+        )
+        return "ValueError"
+    if isinstance(node, ast.Return):
+        result = node.value
+        if isinstance(result, ast.Name) and result.id in params:
+            return result.id
+        if (
+            isinstance(result, ast.Constant)
+            and type(result.value) is int
+            and 0 <= result.value <= 1000000
+        ):
+            return int(result.value)
+    raise ValueError("Unsupported conditional branch")
+
+
+def structure(source: str, name: str) -> tuple[str, str, str, Branch | None]:
     tree = parse(source)
     if not all(isinstance(n, ast.FunctionDef) for n in tree.body):
         raise ValueError("Only function modules are supported")
@@ -111,17 +168,38 @@ def expression(source: str, name: str) -> tuple[str, str, str]:
             and arg.annotation.id == "int"
         )
     left, right = (arg.arg for arg in args.args)
-    if len(f.body) != 1 or not isinstance(f.body[0], ast.Return) or f.body[0].value is None:
-        raise ValueError("Expected one return expression")
-    expr = f.body[0].value
+    branch = None
+    require("ValueError" not in (left, right))
+    if len(f.body) == 1 and isinstance(f.body[0], ast.Return) and f.body[0].value is not None:
+        expr = f.body[0].value
+    elif f.body and isinstance(f.body[0], ast.If):
+        cond = f.body[0]
+        require(len(cond.body) == 1 and isinstance(cond.test, ast.Compare))
+        if len(f.body) == 2 and not cond.orelse:
+            alternative = f.body[1]
+        elif len(f.body) == 1 and len(cond.orelse) == 1:
+            alternative = cond.orelse[0]
+        else:
+            raise ValueError("Expected exactly two branches")
+        require(all(isinstance(n, ast.FunctionDef) and n.name != "ValueError" for n in tree.body))
+        params = (left, right)
+        branch = Branch(branch_value(cond.body[0], params), branch_value(alternative, params))
+        expr = cond.test
+    else:
+        raise ValueError("Expected a return or one conditional")
     text = ast.get_source_segment(source, expr)
     if not text or not isinstance(expr, (ast.BinOp, ast.Compare)):
         raise ValueError("Expected binary expression")
     symbols = [s for s in OPS if text == f"{left} {s} {right}"]
     require(len(symbols) == 1 and source.count(text) == 1)
     symbol = symbols[0]
-    kind = type(OPS[symbol](0, 0)).__name__
+    kind = "int" if branch else type(OPS[symbol](0, 0)).__name__
     require(f.returns is None or isinstance(f.returns, ast.Name) and f.returns.id == kind)
+    return left, right, symbol, branch
+
+
+def expression(source: str, name: str) -> tuple[str, str, str]:
+    left, right, symbol, _ = structure(source, name)
     return left, right, symbol
 
 
@@ -150,14 +228,14 @@ def inspect(root: Path, issue: Issue, checks: Checks) -> Target:
     require(
         bool(source) and source.isascii() and all(ch.isprintable() or ch in "\n\t" for ch in source)
     )
-    left, right, original = expression(source, checks.function)
+    left, right, original, branch = structure(source, checks.function)
+    examples = branch.transform(checks, left, right) if branch else checks.cases
     options = [
         symbol
         for symbol, fn in OPS.items()
         if type(fn(0, 0)) is type(OPS[original](0, 0))
         and all(
-            type(fn(c.a, c.b)) is type(c.expected) and fn(c.a, c.b) == c.expected
-            for c in checks.cases
+            type(fn(c.a, c.b)) is type(c.expected) and fn(c.a, c.b) == c.expected for c in examples
         )
     ]
     if not options:
@@ -170,6 +248,6 @@ def inspect(root: Path, issue: Issue, checks: Checks) -> Target:
         )
     if original == options[0]:
         raise InvalidExamples("The original operator already passes every example.")
-    target = Target(checks, source, left, right, original, options[0])
+    target = Target(checks, source, left, right, original, options[0], examples, branch is not None)
     require(security_review(policy, path, target.diff()).status == "APPROVED")
     return target
