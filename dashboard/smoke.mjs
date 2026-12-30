@@ -142,6 +142,8 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("ci27");
+  assert.match(await p.locator("#ci27").innerText(), /NO_CHECKS/);
   await openTopic("audit26");
   assert.match(await p.locator("#audit26").innerText(), /MATCH · 0 escrituras/);
   await openTopic("draft25");

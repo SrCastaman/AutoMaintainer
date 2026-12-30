@@ -51,3 +51,4 @@ COMPLETED AM-052 Phase 23 bounded Python arithmetic and comparison proposals
 COMPLETED AM-053 Phase 24 conditional validation and multi-file local review
 COMPLETED AM-054 Phase 25 Sandbox draft CLI and live publication
 COMPLETED AM-055 Phase 26 read-only Sandbox draft verification
+COMPLETED AM-056 Phase 27 public Sandbox CI and conflict checks

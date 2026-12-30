@@ -300,18 +300,23 @@ def decide(
 
 
 @app.command()
-def sandbox_audit(receipt: Path) -> None:
+def sandbox_audit(
+    receipt: Path,
+    ci: bool = typer.Option(
+        False, "--ci", help="Require successful public checks and no reported conflicts."
+    ),
+) -> None:
     """Compare the public Sandbox draft with a trusted phase 25 report."""
     from .audit_draft import audit
 
     try:
-        result = audit(json.loads(receipt.read_bytes())["creation"])
+        result = audit(json.loads(receipt.read_bytes())["creation"], ci=ci)
     except (ValueError, KeyError, TypeError, OSError, AttributeError, httpx.HTTPError):
         raise typer.BadParameter(
             "Audit unavailable. Check the report, GitHub access and API quota."
         ) from None
     typer.echo(json.dumps(result, indent=2))
-    if result["status"] != "MATCH":
+    if result["status"] != "MATCH" or (ci and not result.get("review_checks_passed")):
         raise typer.Exit(1)
 
 

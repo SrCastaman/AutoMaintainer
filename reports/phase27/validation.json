@@ -1,0 +1,14 @@
+{
+  "url": "https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/3",
+  "base": "94b6b875cd8f5212a8bec7369931685cc93c544a",
+  "head": "18961e715fa5ee7235d8389134e73cbcb76dfe91",
+  "writes": 0,
+  "merge_allowed": false,
+  "conflicts": "NONE",
+  "ci": "NO_CHECKS",
+  "check_runs": 0,
+  "commit_statuses": 0,
+  "draft": true,
+  "review_checks_passed": false,
+  "status": "MATCH"
+}

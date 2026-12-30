@@ -358,3 +358,11 @@ Local approval persists if publication fails. Network operations are not atomic.
 ## Phase 26 — Verify a published Sandbox draft
 
 From the repository root, run `automaintainer sandbox-audit reports/phase25/validation.json` in the activated environment. Use a trusted creation report. The CLI uses anonymous GitHub GETs and never runs repository code. Exit 0 means the open draft and both revisions matched at inspection. Exit 1 indicates a lifecycle or content mismatch (the JSON hashes are expected values). Exit 2 means verification was unavailable, including public API rate limits. This snapshot does not check CI, issue edits or merge readiness.
+
+## Phase 27 — Inspect public CI and conflicts
+
+Run `automaintainer sandbox-audit reports/phase25/validation.json --ci` from the repository root. This option reads the latest public GitHub check runs and combined commit statuses for the recorded head, then checks the draft and refs again. The original command still performs the phase 26 audit.
+
+Exit 0 requires MATCH, at least one reported result, all observed results successful and GitHub reporting no conflict. Exit 1 covers mismatches, conflicts, unknown mergeability, absent, pending, inconclusive or failed checks. Exit 2 covers unavailable data, including incomplete lists or more than 100 results per endpoint. Check names and providers are not allowlisted. This snapshot cannot establish required-check coverage, branch protection, review approval or permission to merge.
+
+The real Sandbox draft returned MATCH and NO_CHECKS (exit 1). See [phase 27 evidence](reports/phase27/validation.json). No workflow was installed or triggered.

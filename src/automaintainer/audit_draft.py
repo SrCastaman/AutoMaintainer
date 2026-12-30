@@ -11,7 +11,46 @@ from .qa import BASE
 from .sandbox import REPO, REPO_ID, fetch, require
 
 
-def audit(record: dict[str, Any], transport: httpx.BaseTransport | None = None) -> dict[str, Any]:
+def ci_summary(client: httpx.Client, head: str) -> dict[str, Any]:
+    """Accept only a complete page of successful checks for the pinned commit."""
+    path = f"/commits/{oid(head)}"
+    checks = fetch(client, path + "/check-runs?filter=latest&per_page=100")
+    combined = fetch(client, path + "/status?per_page=100")
+    require(combined["sha"] == head)
+    runs, statuses = checks["check_runs"], combined["statuses"]
+    for response, entries in ((checks, runs), (combined, statuses)):
+        require(
+            isinstance(entries, list)
+            and type(response["total_count"]) is int
+            and response["total_count"] == len(entries) <= 100
+        )
+    signals = set()
+    for run in runs:
+        require(run["head_sha"] == head)
+        if run["status"] != "completed":
+            signals.add("PENDING")
+        elif run["conclusion"] == "success":
+            signals.add("PASSED")
+        elif run["conclusion"] in ("failure", "timed_out", "startup_failure"):
+            signals.add("FAILED")
+        else:
+            signals.add("INCONCLUSIVE")
+    states = {"success": "PASSED", "failure": "FAILED", "error": "FAILED", "pending": "PENDING"}
+    if statuses:
+        signals.add(states.get(combined["state"], "INCONCLUSIVE"))
+        for status in statuses:
+            signals.add(states.get(status["state"], "INCONCLUSIVE"))
+    priority = ("FAILED", "PENDING", "INCONCLUSIVE", "PASSED")
+    return {
+        "ci": next((item for item in priority if item in signals), "NO_CHECKS"),
+        "check_runs": len(runs),
+        "commit_statuses": len(statuses),
+    }
+
+
+def audit(
+    record: dict[str, Any], transport: httpx.BaseTransport | None = None, *, ci: bool = False
+) -> dict[str, Any]:
     base, head = oid(record["base"]), oid(record["head"])
     branch = BRANCH.format(number=1, base=base[:12])
     prefix = f"https://github.com/{REPO}/pull/"
@@ -48,6 +87,11 @@ def audit(record: dict[str, Any], transport: httpx.BaseTransport | None = None) 
                 return "HEAD_CHANGED"
             if fetch(client, "/git/ref/heads/" + branch)["object"]["sha"] != head:
                 return "HEAD_CHANGED"
+            if ci:
+                flag = pr.get("mergeable")
+                result["conflicts"] = (
+                    "NONE" if flag is True else "DETECTED" if flag is False else "UNKNOWN"
+                )
             return "MATCH"
 
         status = check()
@@ -61,5 +105,14 @@ def audit(record: dict[str, Any], transport: httpx.BaseTransport | None = None) 
             ):
                 status = "CONTENT_CHANGED"
             else:
+                if ci:
+                    result.update(ci_summary(client, head))
                 status = check()
+                if ci and status == "MATCH":
+                    result["draft"] = True
+                    result["review_checks_passed"] = (
+                        result["ci"] == "PASSED" and result["conflicts"] == "NONE"
+                    )
+                elif ci:
+                    return {"status": status, "writes": 0, "merge_allowed": False}
         return dict(result, status=status)
