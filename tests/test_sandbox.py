@@ -17,6 +17,8 @@ HEAD = "b" * 40
     [
         "ok",
         "wrong_id",
+        "issue_changed",
+        "unexpected_case",
         "stale",
         "edited",
         "moved",
@@ -32,6 +34,8 @@ def test_sandbox(tmp_path: Path, scenario: str) -> None:
     shutil.copytree("examples/issues", root / "issues")
     (root / ".git").mkdir()
     (root / ".git/HEAD").write_text(BASE)
+    if scenario == "unexpected_case":
+        shutil.copyfile(root / "issues/bug.json", root / "issues/approval.json")
     seen = []
 
     def handler(req: httpx.Request) -> httpx.Response:
@@ -85,6 +89,8 @@ def test_sandbox(tmp_path: Path, scenario: str) -> None:
             )
         if path == "/issues/1":
             data = {"title": "Improve", "body": "Improve this.", "state": "open", "number": 1}
+            if scenario == "issue_changed" and seen.count(path) > 1:
+                data["state"] = "closed"
             if scenario == "pr_as_issue":
                 data["pull_request"] = {}
             return httpx.Response(200, json=data)
@@ -121,6 +127,7 @@ def test_sandbox(tmp_path: Path, scenario: str) -> None:
         transport = httpx.MockTransport(handler)
         if scenario == "ok":
             report = check(root, db, 1, 2, transport)
+            assert [r.trace.issue_number for r in db.recent(None, 10)] == [1]
             assert report["fixtures"] == CASES
             assert report["commit_review"]["comments"][0]["line"] == 2
             assert report["issue"]["status"] == "NEEDS_CLARIFICATION"

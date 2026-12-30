@@ -140,13 +140,13 @@ The fixture represents a simulated collaborator (ID 33) issuing /agent fix on de
 
 ```powershell
 git clone https://github.com/SrCastaman/AutoMaintainer-Sandbox.git .sandbox/checkout
-$env:AM_DB = "$PWD\.sandbox\runs.sqlite"
-.\.venv\Scripts\automaintainer sandbox-check --repo .sandbox/checkout
+$env:AM_DB = "$PWD\.sandbox\live.sqlite"
+.\.venv\Scripts\automaintainer sandbox-check --repo .sandbox/checkout --issue 1 --pull 2
 ```
 
-This opt-in command sends unauthenticated GET requests to api.github.com for the fixed public Sandbox. It checks the numeric repository ID, public visibility, main revision and seven reference files, inspects the actual commit diff and uses the deterministic provider on the five JSON examples. It writes local workflow snapshots. Use a fresh, trusted, unchanged main checkout. These checks do not certify every local file. Requests are subject to GitHub rate limits. No downloaded program is executed.
+This opt-in command sends unauthenticated GET requests to api.github.com for the fixed public Sandbox. It checks the numeric repository ID, public visibility, main revision and seven reference files, inspects the actual commit diff and uses the deterministic provider on the five JSON examples. Fixtures run in memory. Only the final real issue snapshot is saved after rechecking the issue, PR revisions and main. Omit both optional flags for a fixture-only check. Use a fresh, trusted, unchanged main checkout. These checks do not certify every local file. Requests are subject to GitHub rate limits. No downloaded program is executed.
 
-Optional --issue NUMBER reads an existing open issue and plans locally. Optional --pull NUMBER reads an open PR based on the verified SHA and summarizes review findings without posting. Both paths have mocked coverage. Neither option authorizes writes or tests GitHub App delivery. See [live validation requirements](#optional-live-validation). The GitHub App still requires owner configuration and an authenticated delivery. No automatic publication or merge is enabled.
+Optional --issue NUMBER reads an existing open issue and plans locally. Optional --pull NUMBER reads an open PR based on the verified SHA and summarizes review findings without posting. Both paths have mocked coverage and were verified against [issue #1](https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1) and [draft #2](https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2). The owner explicitly authorized creation outside the read-only CLI. Both items must be open to repeat the example. Neither option authorizes writes or tests GitHub App delivery. See [live validation requirements](#optional-live-validation). The GitHub App still requires owner configuration and an authenticated delivery. No automatic publication or merge is enabled.
 
 ## GitHub webhook (read-only dry run)
 

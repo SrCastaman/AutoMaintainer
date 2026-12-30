@@ -2,6 +2,7 @@
 
 import json
 import re
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -119,7 +120,7 @@ def check(
             require(
                 data["number"] == issue and "pull_request" not in data and data["state"] == "open"
             )
-            cases["github"] = Issue(issue_number=issue, title=data["title"], body=data["body"])
+            live_issue = Issue(issue_number=issue, title=data["title"], body=data["body"])
         if pull is not None:
             path = f"/pulls/{pull}"
             pr = fetch(client, path)
@@ -144,27 +145,50 @@ def check(
                 files=changes(files),
             )
             findings = inspect_pr(snapshot)
-            latest = fetch(client, path)
-            require(
-                latest["state"] == "open"
-                and latest["head"]["sha"] == head
-                and latest["base"]["sha"] == sha
-            )
             report["pull"] = {
                 "number": pull,
                 "head": head,
+                "draft": pr.get("draft"),
+                "merged": pr.get("merged"),
+                "changed_files": len(files),
                 "comments": len(findings.comments),
                 "skipped": len(findings.skipped),
                 "review_only": True,
             }
-        require(fetch(client, "/git/ref/heads/main")["object"]["sha"] == sha == revision(root))
-        for name, item in cases.items():
-            state = execute(item, store, root)
-            if name == "github":
-                report["issue"] = {"number": issue, "status": state.status}
-            else:
+        # Only commit a final live snapshot after checking every result and remote revision.
+        with closing(Store(Path(":memory:"))) as staging:
+            for name, item in cases.items():
+                state = execute(item, staging, root)
                 report["fixtures"][name] = state.status
                 require(state.status == CASES[name])
                 if name == "bug":
                     require(bool(state.plan and state.plan.files[0] == "calculator.py"))
+            if issue is not None:
+                live = execute(live_issue, staging, root)
+                require(live.status not in {"FAILED", "TIMEOUT", "CANCELLED"})
+                current = fetch(client, f"/issues/{issue}")
+                require(
+                    "pull_request" not in current
+                    and all(
+                        current.get(k) == data.get(k)
+                        for k in ("number", "state", "title", "body", "updated_at")
+                    )
+                )
+                report["issue"] = {
+                    "number": issue,
+                    "status": live.status,
+                    "files": live.plan.files if live.plan else [],
+                }
+            if pull is not None:
+                latest = fetch(client, f"/pulls/{pull}")
+                require(
+                    latest["number"] == pull
+                    and latest["state"] == "open"
+                    and latest["head"]["sha"] == head
+                    and latest["base"]["sha"] == sha
+                    and latest.get("draft") == pr.get("draft")
+                )
+            require(fetch(client, "/git/ref/heads/main")["object"]["sha"] == sha == revision(root))
+            if issue is not None:
+                store.save(live)
         return report

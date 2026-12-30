@@ -53,12 +53,34 @@
   },
   "local_decision": "APPROVED",
   "github_app_delivery": false,
-  "remote_pull": false,
+  "remote_pull": true,
   "merged": false,
   "dashboard": {
     "anonymous_status": 401,
     "authenticated_status": 200,
     "approved_visible": true,
     "retry_visible": true
-  }
+  },
+  "pull": {
+    "number": 2,
+    "head": "ad2baaff8556c1f297409c71988cb24f6c25432e",
+    "draft": true,
+    "merged": false,
+    "changed_files": 1,
+    "comments": 1,
+    "skipped": 0,
+    "review_only": true
+  },
+  "issue": {
+    "number": 1,
+    "status": "COMPLETED",
+    "files": [
+      "calculator.py",
+      "test_calculator.py"
+    ]
+  },
+  "remote_issue": true,
+  "reviewed_diff_matches": true,
+  "fixture_snapshots_saved": 0,
+  "live_issue_snapshots_saved": 1
 }
