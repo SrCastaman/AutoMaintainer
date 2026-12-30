@@ -9,6 +9,8 @@ import sysconfig
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+
 CASES = {
     "ambiguous": "NEEDS_CLARIFICATION",
     "infeasible": "REJECTED",
@@ -25,6 +27,11 @@ def main() -> None:
     cli = Path(sysconfig.get_path("scripts")) / (
         "automaintainer.exe" if os.name == "nt" else "automaintainer"
     )
+    if not cli.is_file():
+        parser.exit(
+            1,
+            "CLI missing. Use the project virtual environment and install the editable package. See arquitectura.html#demo.\n",
+        )
     with tempfile.TemporaryDirectory() as tmp:
         env = {k: v for k, v in os.environ.items() if not k.startswith("AM_")}
         env["AM_DB"] = str(Path(tmp) / "demo.sqlite")
@@ -39,16 +46,18 @@ def main() -> None:
                     "examples/sample_repository",
                 ],
                 env=env,
-                stdout=subprocess.PIPE,
+                cwd=ROOT,
+                capture_output=True,
                 check=True,
                 timeout=60,
             )
             state = json.loads(proc.stdout)
-            print(case, state["status"], flush=True)
+            print(f"{case:12} {state['status']}", flush=True)
             if state["status"] != expected or state["provider"] != "FakeProvider":
                 raise RuntimeError(f"Unexpected result for {case}")
             if case == "bug" and "calculator.py" not in state["plan"]["files"]:
                 raise RuntimeError("Missing calculator evidence")
+        print("PASS - all five plans matched the expected outcomes.", flush=True)
         if not args.screenshots:
             return
         with socket.socket() as sock:
@@ -64,6 +73,7 @@ def main() -> None:
                 "reports/phase13-repeat/results.json",
             ],
             env=env,
+            cwd=ROOT,
             stderr=subprocess.PIPE,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
@@ -74,6 +84,7 @@ def main() -> None:
                 raise RuntimeError("Monitor startup failed")
             subprocess.run(
                 ["node", "dashboard/capture.mjs", port],
+                cwd=ROOT,
                 input=line.split()[-1],
                 check=True,
                 timeout=60,
@@ -84,4 +95,15 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except subprocess.CalledProcessError as exc:
+        raise SystemExit(
+            f"Demo step failed (exit {exc.returncode}). Check example files and installation in arquitectura.html#demo."
+        ) from None
+    except subprocess.TimeoutExpired:
+        raise SystemExit("Demo timed out. Check the local installation and try again.") from None
+    except OSError as exc:
+        raise SystemExit(
+            f"Unable to start a demo step ({type(exc).__name__}). Check permissions and installation."
+        ) from None

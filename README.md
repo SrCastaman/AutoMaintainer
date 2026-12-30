@@ -22,6 +22,8 @@ py -3.14 -m venv .venv
 
 To plan one issue directly, run `.\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository`. This writes a snapshot to your regular AM_DB.
 
+On Windows, double-click **Demo.cmd** in the project folder after installation. The script resolves its sample paths relative to the checkout, so you can also invoke it from another working directory. For an offline walkthrough without Python, open [the interactive guide](arquitectura.html#demo).
+
 The [demo](scripts/demo.py) checks five [example issues](examples/issues) with a fresh temporary database and deterministic provider. Expect clarification for the ambiguous request, rejection for zero latency, a human review stop for authentication, and completed plans for the feature and bug. IDs and timings vary. Run `.\.venv\Scripts\automaintainer --help` for commands. Activate the environment with `.\.venv\Scripts\Activate.ps1` before using unqualified commands.
 
 [Architecture](docs/architecture.md) · [Spanish interactive guide](arquitectura.html) · [Configuration](docs/configuration.md) · [Security](SECURITY.md) · [Dependency inventory](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Release notes](docs/release-notes.md)

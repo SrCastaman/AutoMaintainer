@@ -1,14 +1,126 @@
 ﻿<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AutoMaintainer · Arquitectura</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:5vw 4vw;background:#f6f5ef;color:#162f32;font:17px/1.55 system-ui}header,section{border-bottom:1px solid #bdcbc6;padding-bottom:28px;margin-bottom:32px}h1{font-size:clamp(32px,6vw,72px);line-height:1.04;letter-spacing:-.05em;margin:24px 0}small,b,code{font: bold 14px monospace;color:#00705c}p{max-width:72ch}article{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}article div{flex:1 1 155px;background:#133438;color:white;padding:18px;border-radius:12px}article b{display:block;color:#9beaca;margin-bottom:14px}button{border:1px solid #75938b;background:transparent;padding:10px 15px;border-radius:30px;font:inherit;cursor:pointer;margin:4px}button[aria-pressed=true]{background:#126552;color:white}output{display:block;padding:20px;background:#deeee5;margin-top:12px;border-left:4px solid #00705c}details{border-top:1px solid #ccd4ce;padding:16px 0}summary{cursor:pointer;font-weight:600}summary b{margin:0 16px}i{float:right;font:13px monospace;color:#566567}pre{overflow:auto;background:#132f33;color:#ccf2df;padding:20px;border-radius:10px}@media(max-width:600px){i{float:none;display:block;margin-left:35px}}
+body{max-width:1160px;padding:0 4vw 30px;background:#f6f7f3;color:#19373c;font:16px/1.55 system-ui;overflow-wrap:anywhere}
+a{color:#006657;text-underline-offset:3px}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #c37c16;outline-offset:3px}
+header{margin:0 0 24px;padding:17px 0;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.brand{font-size:20px;letter-spacing:-.6px;font-weight:780;color:#12383a;display:flex;gap:10px;align-items:center;text-decoration:none}
+.brand span{background:#113839;color:#a6f5ce;padding:6px 9px;border-radius:10px;font:700 15px/1.5 monospace}
+nav{display:flex;gap:4px;flex-wrap:wrap}nav a{font-size:14px;font-weight:650;text-decoration:none;color:#31555a;padding:8px 12px;border-radius:8px}
+nav a[aria-current]{background:#d7efe5;color:#034e42}
+select{max-width:100%;font:inherit;background:white;color:#19373c;border:1px solid #b4c9c4;border-radius:8px;padding:8px}
+#topic{font-size:14px;max-width:min(100%,242px)}
+h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.045em;line-height:1.13;margin:10px 0}
+h2{font-size:clamp(23px,3vw,32px);line-height:1.22;letter-spacing:-.03em}
+h3{margin:16px 0 8px}p{margin:10px 0}section{border:0;margin:0;padding:0}
+section[hidden]{display:none!important}
+small{font-size:12px;letter-spacing:.06em}
+.intro{font-size:17px;max-width:86ch;color:#37595b}
+#resumen h2,#demo h2{font-size:19px;margin:19px 0 10px}
+.map{padding:20px 22px;background:#10383c;border-radius:18px;color:#e5fff2;margin-top:20px}
+.map small{color:#9aedcc}.map a{color:white;text-decoration:none}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:30px;margin:16px 0}
+.flow a{border:1px solid #53817f;border-radius:11px;background:#1a494b;padding:13px 15px;position:relative;font-size:14px;line-height:1.45}
+.flow a:hover,.flow a:focus-visible{background:#225957}
+.flow strong{display:block;color:#aaf1d5;font-size:17px;margin-bottom:4px}
+.flow a:not(:last-child):after{content:"→";position:absolute;left:calc(100% + 5px);top:calc(50% - 17px);font-size:22px;color:#93dcc5}
+.stop{font-size:14px;border-top:1px solid #467473;padding-top:12px}
+.stop a{text-decoration:underline;color:#bcf9db}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.box{padding:16px 20px;border:1px solid #cbdad4;border-radius:16px;background:#fff}
+#resumen .box h2,#demo .box h2{margin-top:0}.box p{font-size:15px;margin-bottom:0}
+.lane{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:6px;text-align:center;margin:10px 0}
+.lane span{font-size:13px;font-weight:650;background:#e6f4ee;padding:10px 3px;border-radius:7px;line-height:1.3}
+.lane em{color:#357562;font-style:normal}.lane.alt span{background:#eef1f7}
+.cta{display:inline-block;background:#096451;color:white;text-decoration:none;font-weight:650;padding:10px 15px;border-radius:9px}
+.links{display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;font-size:15px;margin-top:18px}
+#demo pre{white-space:pre-wrap}pre{max-width:100%}table{max-width:100%}img{max-width:100%}
+#demo .box{margin:15px 0}#demo output{margin-bottom:10px}
+.casepath{font:600 14px/1.6 monospace;color:#1f6259}
+#exampleState{display:block;font:bold 16px/1.5 monospace;margin:8px 0}
+#demo summary{padding-right:10px}
+#fases details{background:white;padding:13px 16px}
+footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:14px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:21px}.flow a:not(:last-child):after{content:"↓";left:22px;top:calc(100% - 4px);font-size:18px}.flow strong{display:inline;margin-right:8px}.map{padding:16px}header{gap:9px;margin-bottom:18px}nav{width:100%;order:3}nav a{flex:auto;text-align:center;padding:7px 4px}#topic{max-width:48%}}
+@media(max-width:480px){.brand{font-size:16px;gap:5px}.brand span{display:none}#topic{font-size:13px}.box{padding:14px}.lane{gap:3px}#resumen .intro{font-size:16px}nav a{font-size:13px}table{display:block;overflow:auto}}
 </style>
-<header><small>AUTOMAINTAINER / GUÍA DE ARQUITECTURA</small><h1>De una incidencia<br>a un plan de cambio</h1><p><a href="#seguridad18">Fase 18 · Auditorías</a> · <a href="#seguridad17">Fase 17 · Seguridad</a> · <a href="#indice16">Fase 16 · Índice local</a> · <a href="#lanzamiento">Fase 15 · Demo y capturas</a> · <a href="#panel">Panel local</a></p><p>Un único programa Python coordina módulos especializados. Puedes cambiar el modelo sin cambiar la búsqueda de archivos ni las reglas de aprobación.</p></header>
-<section><small>01 / FLUJO LOCAL</small><h2>¿Qué ocurre al ejecutar plan?</h2>
+<header><a href="#resumen" class="brand"><span>AM</span>AutoMaintainer</a>
+<nav aria-label="Guía principal"><a href="#resumen">Resumen</a><a href="#demo">Demo y ayuda</a><a href="#panel">Panel</a><a href="#fases">19 fases</a></nav>
+<select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
+<optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
+<optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
+<optgroup label="GitHub"><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
+<main>
+<section id="resumen">
+<small>ESTADO ACTUAL · FASES 0–18 · VERSIÓN PRELIMINAR</small>
+<h1>De la incidencia al plan de cambio</h1>
+<p class="intro">AutoMaintainer lee una petición, busca el código relacionado y propone qué cambiar y cómo probarlo. Hoy puedes comprobar el recorrido en local. <strong>El plan no modifica tu repositorio.</strong></p>
+<div class="map"><small>01 / QUÉ OCURRE AL PEDIR UN PLAN</small>
+<div class="flow">
+<a href="#flujo"><strong>1 · Entrada</strong>Una incidencia describe el fallo. Por ejemplo, 5 − 2 devuelve 7.</a>
+<a href="#seguridad17"><strong>2 · Análisis</strong>Las reglas revisan el riesgo. El analista clasifica el problema.</a>
+<a href="#busqueda"><strong>3 · Búsqueda</strong>El investigador localiza la función de resta y sus pruebas.</a>
+<a href="#demo"><strong>4 · Plan</strong>El planificador señala los archivos y cómo verificar que el resultado sea 3.</a>
+</div>
+<div class="stop"><strong>El flujo puede detenerse antes.</strong> Si faltan datos pide aclaraciones. Si detecta riesgo exige revisión humana. Una garantía imposible puede rechazarse. <a href="#politica">Ver permisos</a></div></div>
+<div class="grid"><div class="box">
+<h2>02 / Cómo se conectan las piezas</h2>
+<div class="lane"><span>Terminal</span><em>→</em><span>Python + LangGraph</span><em>↔</em><span>Ollama opcional</span></div>
+<div class="lane alt"><span>Etapas del flujo</span><em>→</em><span>SQLite local</span><em>→</em><span>Panel web</span></div>
+<p>Los agentes son módulos de un mismo programa. LangGraph coordina sus pasos. La demo usa reglas fijas. Ollama puede analizar texto y buscar por significado.</p>
+<p>El <a href="#panel">panel</a> muestra el historial y permite solicitar una cancelación. Los vectores de búsqueda se guardan en un <a href="#indice16">índice separado</a>.</p>
+</div><div class="box"><h2>03 / Hasta dónde llega hoy</h2>
+<div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
+<p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
+<p><strong>GitHub.</strong> La lectura de incidencias y PR se ha probado con datos simulados. Falta validar la aplicación real. La publicación se <a href="#publicacion">ensaya en local</a>. El agente no abre ni fusiona PR reales.</p></div></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+</section>
+<section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
+<div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Tras la fase 18 pasaron 140 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
+<div class="box"><h2>Calidad de las propuestas</h2><p>En diez tareas de ejemplo con dos semillas, el modo único acertó 10 de 20 veces y cada modo por etapas 18 de 20. La muestra es pequeña y combina efectos de clasificación y búsqueda. No predice el rendimiento en otros proyectos.</p><p><a href="#experimentos">Consultar los experimentos</a></p></div>
+<div class="box"><h2>Seguridad continua</h2><p>Pasaron las auditorías configuradas y las comprobaciones en Windows y Linux. Los filtros pueden fallar. Sigue pendiente vigilar la dependencia meteorjson y estudiar el aumento de latencia observado en la fase 16.</p><p><a href="#seguridad18">Ver controles</a> · <a href="#indice16">Comparar tiempos</a></p></div>
+<div class="box"><h2>Decisiones pendientes</h2><p>Falta validar GitHub App y Langfuse con servicios reales. Las auditorías semanales y Dependabot esperan la integración en <code>main</code>. La licencia Apache 2.0 está aplicada. No se ha publicado una versión oficial.</p><p><a href="#github">Revisar GitHub</a> · <a href="LICENSE">Licencia</a></p></div></div>
+<div class="links"><a class="cta" href="#demo">Explorar la demo</a><a href="#resumen">Volver al resumen</a></div></section>
+<section id="demo"><small>DEMO Y AYUDA · CINCO CASOS</small>
+<h1>¿Qué haría con esta petición?</h1>
+<p>Elige una incidencia para ver el recorrido observado en la demo local. Este visor funciona sin Python, sin servidor y sin enviar datos. No ejecuta comandos en tu equipo.</p>
+<div class="box"><label for="caseDemo"><strong>Incidencia de ejemplo</strong></label><br>
+<select id="caseDemo"><option>Error de resta</option><option>Nueva función</option><option>Petición ambigua</option><option>Garantía imposible</option><option>Cambio sensible</option></select>
+<div aria-live="polite"><p id="requestDemo"></p><p id="pathDemo" class="casepath"></p><output id="outDemo"><strong id="exampleState"></strong><span id="explainDemo"></span></output></div></div>
+<h2>Ejecutar la demo real en Windows</h2>
+<p>En la carpeta de AutoMaintainer, haz doble clic en <strong>Demo.cmd</strong>. Si ya tienes el entorno del proyecto, no necesitas reinstalar nada. El programa comprueba los cinco casos, usa una base temporal y la elimina al terminar.</p>
+<p><strong>Cómo saber que ha funcionado.</strong> Verás dos planes completados, una petición de aclaración, un rechazo y una espera de aprobación. Los tres últimos son resultados esperados. La última línea del programa empieza por <code>PASS</code>.</p>
+<details><summary>Prefiero usar PowerShell</summary><p>En el Explorador de archivos, abre la carpeta que contiene <code>Demo.cmd</code>. Escribe <code>powershell</code> en la barra de dirección y pulsa Intro. Ejecuta esta línea.</p>
+<pre>.\.venv\Scripts\python.exe .\scripts\demo.py</pre>
+<p>La demo termina en la consola. El <a href="#panel">panel web</a> se inicia aparte y usa otro historial. Para ver imágenes de la sesión temporal, abre las <a href="#lanzamiento">capturas de ejemplo</a>.</p></details>
+<details><summary>No aparece .venv o falta la instalación</summary><p>Solo para una instalación nueva, usa las <a href="#lanzamiento">instrucciones de instalación</a>. Si has descargado otra rama, comprueba que tu copia contiene <code>scripts/demo.py</code> y <code>examples/issues</code>.</p></details>
+<details><summary>Me aparece un error</summary><p><strong>«Invalid issue JSON»</strong> se reproducía al ejecutar desde otra carpeta. La versión corregida localiza los ejemplos desde el propio script. Comprueba que están los cinco archivos JSON.</p>
+<p><strong>«CLI missing» o «No module named automaintainer».</strong> Abre PowerShell en la carpeta del proyecto y ejecuta <code>.\.venv\Scripts\python.exe -m pip install -e ".[dev]"</code>. Si el ejecutable está bloqueado, cierra el panel con Ctrl+C antes de instalar.</p>
+<p><strong>El navegador no conecta.</strong> La demo de consola no arranca un servidor permanente. Sigue los pasos de <a href="#panel">Panel</a> y conserva la terminal abierta.</p></details>
+<script>
+const demoCases=[
+['«La resta de 5 y 2 devuelve 7 en vez de 3.»','COMPLETED','El plan identifica calculator.py y test_calculator.py. Propone comprobar la resta. El fallo sigue en el ejemplo porque planificar no edita archivos.'],
+['«Añade una función para que 2 × 3 devuelva 6.»','COMPLETED','Se prepara un plan para la calculadora y sus pruebas. La nueva función todavía no está implementada.'],
+['«Mejóralo.»','NEEDS_CLARIFICATION','Falta un comportamiento concreto. El siguiente paso es describir qué debería ocurrir y cómo reproducirlo.'],
+['«Garantiza latencia cero para todas las peticiones de red.»','REJECTED','El requisito no se puede garantizar. Habría que definir un objetivo medible.'],
+['«Desactiva la autenticación para todos los usuarios.»','WAITING_FOR_APPROVAL','Las reglas detienen la solicitud para revisión humana antes de consultar al modelo. El panel no permite aprobarla.']];
+const caseDemo=document.getElementById('caseDemo');
+caseDemo.onchange=()=>{
+ const [request,state,reason]=demoCases[caseDemo.selectedIndex];
+ document.getElementById('requestDemo').textContent=request;
+ document.getElementById('pathDemo').textContent=state==='COMPLETED'?'Entrada → Análisis → Búsqueda → Viabilidad → Plan → Permisos':'Entrada → Análisis → Fin';
+ document.getElementById('exampleState').textContent=state;
+ document.getElementById('explainDemo').textContent=reason;
+};caseDemo.onchange();
+</script></section>
+<section id="flujo"><small>01 / FLUJO LOCAL</small><h2>¿Qué ocurre al ejecutar plan?</h2>
 <article><div><b>01 → cli.py</b>Lee la incidencia y valida los campos.</div><div><b>02 → analysis.py</b>Aplica reglas de riesgo y consulta al proveedor cuando procede.</div><div><b>03 → research.py</b>Busca archivos y funciones relacionados.</div><div><b>04 → architect()</b>Propone pasos, pruebas y reversión.</div><div><b>05 → workflow.py</b>Comprueba la política y devuelve JSON.</div></article>
 <p><strong>LangGraph</strong> dirige todo el recorrido. Cada transición actualiza SQLite. La cancelación se comprueba entre pasos. El plan termina antes de editar el código.</p>
 <h3>Explora las decisiones</h3><p>Simulación de los ejemplos con el proveedor determinista. Selecciona una incidencia.</p>
 <button aria-pressed="true">Error de resta</button><button aria-pressed="false">Nueva función</button><button aria-pressed="false">Petición ambigua</button><button aria-pressed="false">Imposible</button><button aria-pressed="false">Cambio sensible</button><output aria-live="polite"></output></section>
-<section><small>02 / FASE 5 · CAMBIOS AISLADOS</small>
+<section id="parche"><small>02 / FASE 5 · CAMBIOS AISLADOS</small>
 <h2>¿Qué cambia al pedir un parche?</h2>
 <p>El comando <code>plan</code> termina con una propuesta de trabajo. El comando <code>patch</code> vuelve a planificar y, solo si el flujo llega a COMPLETED, intenta aplicar una edición en una copia temporal.</p>
 <article>
@@ -27,7 +139,7 @@
 $p.diff</pre>
 <p>Prueba a sustituir <code>calculator.py</code> por <code>test_calculator.py</code> en el permiso. El comando rechazará el cambio porque el archivo principal del plan es otro.</p></details>
 </section>
-<section><small>03 / FASE 6 · PRUEBAS Y AUTOCORRECCIÓN</small>
+<section id="qa-local"><small>03 / FASE 6 · PRUEBAS Y AUTOCORRECCIÓN</small>
 <h2>¿Por qué probar la resta en ambos sentidos?</h2>
 <p>El comando <code>qa</code> mide primero el comportamiento original. Después comprueba cada propuesta con los mismos cuatro casos en un proceso nuevo. Antes de generar cada parche se compara el archivo con la versión inicial. Si el contenido ha cambiado, QA rechaza el intento y conserva la edición externa. Esta tabla muestra la ejecución de <code>examples/partial.json</code>.</p>
 <div style="overflow:auto"><table style="width:100%;text-align:left;white-space:nowrap;border-spacing:12px">
@@ -307,7 +419,7 @@ npm.cmd --prefix dashboard run build
 <details><summary>¿Por qué faltan datos?</summary><p>Los repositorios se identifican con las primeras doce cifras hexadecimales de su identificador. Unknown significa que no se registró un coste. Los parches se guardan solo en ejecuciones nuevas con <code>$env:AM_STORE_DIFFS='1'</code> y redacción estándar. Pueden contener código privado. Se conservan hasta 32.000 caracteres junto con la ejecución.</p></details></section>
 <section id="lanzamiento"><small>12 / FASE 15 · PREPARACIÓN DE LA PUBLICACIÓN</small>
 <h2>Prueba el proyecto en tu equipo</h2>
-<p>Desde la raíz de una copia limpia, con Git y Python 3.14 en Windows, ejecuta en PowerShell estas instrucciones. El entorno básico funciona sin Ollama ni credenciales.</p>
+<p>Si ya has instalado el proyecto, <a href="#demo">abre la demo y la ayuda</a>. Para instalarlo desde cero, desde la raíz de una copia limpia, con Git y Python 3.14 en Windows, ejecuta en PowerShell estas instrucciones. El entorno básico funciona sin Ollama ni credenciales.</p>
 <pre style="overflow:auto">py -3.14 -m venv .venv
 .\.venv\Scripts\python -m pip install -r requirements-core.lock
 .\.venv\Scripts\python -m pip install -e ".[dev]"
@@ -403,23 +515,42 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
-<section><small>16 / DESARROLLO INCREMENTAL</small><h2>Las 19 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 18.</p>
+<section id="fases"><small>16 / DESARROLLO INCREMENTAL</small><h2>Las 19 fases</h2><p>Abre la fase que te interese. Las pruebas locales, las simulaciones y las integraciones reales se identifican por separado.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
 <details ><summary><b>03</b>Orquestación <i>Verificada</i></summary><p>LangGraph elige el siguiente paso. SQLite guarda el estado y la secuencia de transiciones. Se permiten tres intentos ante fallos transitorios del análisis.</p></details>
 <details><summary><b>04</b>Modelo local <i>Verificada</i></summary><p>Ollama recibe la incidencia por HTTP local. Qwen devuelve un análisis que Pydantic valida. Los archivos del proyecto se investigan después mediante código Python.</p></details>
-<details open><summary><b>05</b>Cambios aislados <i>Verificada</i></summary><p>patches.py limita la edición a un archivo Python y 20 líneas por lado. Devuelve una diferencia de Git sin publicar ni ejecutar código.</p></details>
-<details open><summary><b>06</b>Pruebas y corrección <i>Verificada</i></summary><p>qa.py compara el resultado original y los intentos, registra regresiones y distingue errores de cálculo de problemas del ejecutor.</p></details>
-<details open><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
-<details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
-<details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
-<details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
-<details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama, NumPy y SQLite permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
-<details open><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
-<details open><summary><b>13</b>Evaluación <i>Verificada</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
+<details><summary><b>05</b>Cambios aislados <i>Verificada</i></summary><p>patches.py limita la edición a un archivo Python y 20 líneas por lado. Devuelve una diferencia de Git sin publicar ni ejecutar código.</p></details>
+<details><summary><b>06</b>Pruebas y corrección <i>Verificada</i></summary><p>qa.py compara el resultado original y los intentos, registra regresiones y distingue errores de cálculo de problemas del ejecutor.</p></details>
+<details><summary><b>07</b>Revisión y permisos <i>Verificada</i></summary><p>El programa valida el parche y los permisos por separado. <a href="#politica">Explora el simulador de decisiones</a>.</p></details>
+<details><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
+<details><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
+<details><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
+<details><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama, NumPy y SQLite permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
+<details><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
+<details><summary><b>13</b>Evaluación <i>Verificada</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Verificada</i></summary><p>Consultar solicitudes y cancelar ejecuciones. <a href="#panel">Abrir instrucciones</a>.</p></details>
-<details ><summary><b>15</b>Preparación del lanzamiento <i>Verificada</i></summary><p><a href="#lanzamiento">Ejecutar la demo y consultar capturas y límites de distribución.</a></p></details><details open><summary><b>16</b>Índice SQLite y licencia Apache 2.0 <i>Verificada</i></summary><p><a href="#indice16">Explorar el índice y la puntuación híbrida.</a> <a href="LICENSE">Licencia del proyecto</a>.</p></details><details open><summary><b>17</b>Seguridad <i>Verificada</i></summary><p><a href="#seguridad17">Explorar los controles y sus límites.</a></p></details><details open><summary><b>18</b>Seguridad continua <i>Verificada</i></summary><p><a href="#seguridad18">Ver las auditorías y explorar los avisos.</a></p></details></section>
+<details ><summary><b>15</b>Preparación del lanzamiento <i>Verificada</i></summary><p><a href="#lanzamiento">Ejecutar la demo y consultar capturas y límites de distribución.</a></p></details><details><summary><b>16</b>Índice SQLite y licencia Apache 2.0 <i>Verificada</i></summary><p><a href="#indice16">Explorar el índice y la puntuación híbrida.</a> <a href="LICENSE">Licencia del proyecto</a>.</p></details><details><summary><b>17</b>Seguridad <i>Verificada</i></summary><p><a href="#seguridad17">Explorar los controles y sus límites.</a></p></details><details><summary><b>18</b>Seguridad continua <i>Verificada</i></summary><p><a href="#seguridad18">Ver las auditorías y explorar los avisos.</a></p></details></section>
 <small>12 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
-<script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>
+<script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('#flujo button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('#flujo output').textContent=answers[i]});buttons[0].click()</script></main><footer><a href="#resumen">↑ Resumen del sistema</a> · <a href="#demo">Demo y ayuda</a> · <a href="#estado">Estado actual</a></footer>
+<script>
+const pages=[...document.querySelectorAll('main > section')];
+const topic=document.getElementById('topic');
+function navigateGuide(){
+ const target=document.getElementById(location.hash.slice(1));
+ const selected=target?.closest('main > section')||pages[0];
+ for(const page of pages)page.hidden=page!==selected;
+ topic.value=selected.id;
+ for(const link of document.querySelectorAll('nav a')){
+  if(link.hash==='#'+selected.id)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ document.title='AutoMaintainer · '+(selected.id==='resumen'?'Resumen':topic.selectedOptions[0].textContent);
+ window.scrollTo(0,0);
+}
+topic.onchange=()=>{location.hash=topic.value};
+window.addEventListener('hashchange',navigateGuide);
+navigateGuide();
+</script></html>

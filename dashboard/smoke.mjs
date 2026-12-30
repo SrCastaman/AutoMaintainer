@@ -32,7 +32,42 @@ try {
     await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
   );
   await p.goto(pathToFileURL("../arquitectura.html").href);
-  await p.locator("#panel").waitFor({ state: "attached" });
+  await p.locator("#resumen").waitFor();
+  const openTopic = async (id) => {
+    await p.locator("#topic").selectOption(id);
+    await p.locator("#" + id).waitFor();
+  };
+  for (const width of [1280, 375]) {
+    await p.setViewportSize({ width, height: 800 });
+    for (const id of await p
+      .locator("#topic option")
+      .evaluateAll((opts) => opts.map((o) => o.value))) {
+      await openTopic(id);
+      assert.equal(await p.locator("main > section:visible").count(), 1);
+      const overflow = await p.evaluate(
+        () => document.documentElement.scrollWidth - innerWidth,
+      );
+      assert(overflow <= 0, id + " overflow " + overflow);
+    }
+  }
+  await p.locator('nav a[href="#demo"]').click();
+  for (const [index, state] of [
+    "COMPLETED",
+    "COMPLETED",
+    "NEEDS_CLARIFICATION",
+    "REJECTED",
+    "WAITING_FOR_APPROVAL",
+  ].entries()) {
+    await p.locator("#caseDemo").selectOption({ index });
+    assert.equal(await p.locator("#exampleState").textContent(), state);
+  }
+  await openTopic("flujo");
+  await p.locator("#flujo button").last().click();
+  assert.match(
+    await p.locator("#flujo output").textContent(),
+    /WAITING_FOR_APPROVAL/,
+  );
+  await openTopic("lanzamiento");
   for (const index of [0, 1]) {
     await p.locator("#vista15").selectOption({ index });
     await p.locator("#foto15").scrollIntoViewIfNeeded();
@@ -42,11 +77,13 @@ try {
       index ? /approval.png$/ : /monitor.png$/,
     );
   }
+  await openTopic("indice16");
   const score = p.locator("#total16");
   assert.match(await score.textContent(), /0,4700$/);
   await p.locator("#lex16").press("End");
   await p.locator("#sem16").press("Home");
   assert.match(await score.textContent(), /0,1000$/);
+  await openTopic("seguridad17");
   for (const [index, expected] of [
     "WAITING_FOR_APPROVAL",
     "WAITING_FOR_APPROVAL",
@@ -59,6 +96,7 @@ try {
       (await p.locator("#respuesta17").textContent()).startsWith(expected),
     );
   }
+  await openTopic("seguridad18");
   for (const [index, expected] of [
     "Dependencias",
     "Gitleaks",
@@ -71,6 +109,7 @@ try {
       (await p.locator("#respuesta18").textContent()).startsWith(expected),
     );
   }
+  await openTopic("panel");
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();
