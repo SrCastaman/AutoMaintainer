@@ -40,3 +40,4 @@ COMPLETED AM-041 Pre-release project overview and demo repair
 
 PARTIALLY_VERIFIED AM-042 GitHub Sandbox validation
 COMPLETED AM-043 Independent Sandbox review
+PARTIALLY_VERIFIED AM-044 Private Sandbox App registration and temporary webhook session

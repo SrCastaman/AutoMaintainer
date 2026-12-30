@@ -258,3 +258,11 @@ AM_TIMEOUT sets the HTTP timeout in seconds (default 90, maximum 120). AM_RATE_P
 Open [the Spanish architecture guide](arquitectura.html) locally to explore the workflow.
 Unsupported issue text (including whitespace-only bodies or over 16,000 trimmed characters) returns HTTP 422 without retry. Empty or absent descriptions use a placeholder.
 The rehearsal accepts only sample issue 7 and forces deterministic offline analysis regardless of AM_OLLAMA_MODEL.
+
+### Temporary GitHub App session (Windows, Sandbox only)
+
+With permission to relay webhook bodies through Cloudflare, put the verified Windows cloudflared executable at `.sandbox/cloudflare/bin/cloudflared/cloudflared.exe`. Run `.venv\Scripts\python scripts/github_session.py` from the project root and visit http://127.0.0.1:8766/. Allow time for DNS. Before registration, POST an empty body to the displayed HTTPS webhook URL and expect 503 while waiting for installation. Never point the tunnel at port 8766 or the dashboard.
+
+Register under SrCastaman, select only AutoMaintainer-Sandbox and return to verify. The assistant checks selected-repository mode and read permissions, then requests a token scoped to repository 1518286573. It does not enumerate other selected repositories. The initial delivery can fail before activation. Redeliver it from the App's Advanced tab and refresh the local page. A valid signature alone does not indicate a successful analysis. The session stores the PEM, registration secret and local database under the user-restricted %LOCALAPPDATA%/AutoMaintainer/sandbox-app directory. Never share that directory.
+
+Stop from the assistant or wait for the one-hour timeout. Disable the webhook in GitHub when done. On restart update the existing App's webhook URL and reactivate it before verifying. This is a temporary test endpoint, not a production deployment.

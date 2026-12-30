@@ -1,0 +1,80 @@
+import hmac
+import runpy
+from pathlib import Path
+
+import httpx
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from fastapi.testclient import TestClient
+
+Session = runpy.run_path("scripts/github_session.py")["Session"]
+
+
+def test_registration(tmp_path: Path) -> None:
+    pem = (
+        rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        .private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+        .decode()
+    )
+    secret = "test-secret-abcdefgh"
+    permissions = {"issues": "read", "pull_requests": "read", "metadata": "read"}
+
+    def mock(req: httpx.Request) -> httpx.Response:
+        assert req.url.host == "api.github.com"
+        if req.url.path.endswith("/conversions"):
+            return httpx.Response(
+                201,
+                json={
+                    "owner": {"login": "SrCastaman"},
+                    "id": 23,
+                    "slug": "test",
+                    "pem": pem,
+                    "webhook_secret": secret,
+                    "client_secret": "discard",
+                },
+            )
+        if req.url.path.endswith("/installation"):
+            return httpx.Response(
+                200,
+                json={
+                    "app_id": 23,
+                    "repository_selection": "selected",
+                    "permissions": permissions,
+                    "id": 24,
+                },
+            )
+        if req.url.path.endswith("/access_tokens"):
+            assert b"1518286573" in req.content
+            return httpx.Response(201, json={"permissions": permissions, "token": "fake"})
+        return httpx.Response(200, json={"id": 1518286573})
+
+    s = Session(tmp_path, "https://test.invalid/webhooks/github", httpx.MockTransport(mock))
+    local = TestClient(s.setup, base_url="http://127.0.0.1:8766")
+    public = TestClient(s.public)
+    assert public.get("/").status_code == 404
+    assert public.post("/webhooks/github").status_code == 503
+    assert local.get("/", headers={"host": "example.com"}).status_code == 400
+    assert local.get("/callback?code=x&state=no").status_code == 403
+    url = "/callback?code=x&state=" + s.state
+    page = local.get(url)
+    assert "installations/new" in page.text and secret not in page.text
+    assert "discard" not in s.info.read_text()
+    assert local.get(url).status_code == 403
+    assert local.post("/verify?nonce=no").status_code == 403
+    endpoint = "/verify?nonce=" + s.csrf
+    permissions["issues"] = "write"
+    local.post(endpoint)
+    assert s.receiver is None
+    permissions["issues"] = "read"
+    assert "Instalación verificada" in local.post(endpoint).text
+    assert public.post("/webhooks/github").status_code == 401
+    headers = {
+        "x-github-event": "ping",
+        "x-hub-signature-256": "sha256=" + hmac.digest(secret.encode(), b"{}", "sha256").hex(),
+    }
+    assert public.post("/webhooks/github", content=b"{}", headers=headers).status_code == 200
+    assert "Firma válida" in local.get("/").text

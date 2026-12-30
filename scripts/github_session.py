@@ -1,0 +1,267 @@
+"""Temporary Windows sandbox registration and webhook session."""
+
+import html
+import json
+import os
+import re
+import secrets
+import socket
+import subprocess
+import threading
+import time
+from pathlib import Path
+
+import httpx
+import jwt
+import uvicorn
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, Response
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import Receive, Scope, Send
+
+from automaintainer.github import GitHub, Settings
+from automaintainer.webhook import create_app
+
+REPO = "SrCastaman/AutoMaintainer-Sandbox"
+LOCAL = "http://127.0.0.1:8766"
+READ = {"issues": "read", "pull_requests": "read", "metadata": "read"}
+ROUTE = "/webhooks/github"
+
+
+class Session:
+    def __init__(self, folder: Path, url: str, transport: httpx.BaseTransport | None = None):
+        self.folder = folder
+        self.url = url
+        self.transport = transport
+        self.info = folder / "registration.json"
+        self.key = folder / "app.pem"
+        self.state = secrets.token_hex(32)
+        self.csrf = secrets.token_hex(32)
+        self.lock = threading.Lock()
+        self.receiver: FastAPI | None = None
+        self.last = "Sin entregas verificadas"
+        self.setup = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+        self.setup.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1"])
+        self.setup.get("/")(lambda: self.page())
+        self.setup.get("/callback")(self.callback)
+        self.setup.post("/verify")(self.verify)
+        self.setup.post("/stop")(self.stop)
+        self.done = threading.Event()
+
+    def page(self, message: str = "") -> HTMLResponse:
+        if self.info.exists():
+            slug = json.loads(self.info.read_bytes())["slug"]
+            body = f"""<p>Comprueba en <a target="_blank" rel="noreferrer" href="https://github.com/settings/apps/{slug}">la configuración de GitHub</a> que Webhook URL coincide con la dirección de esta sesión.</p>
+            <a target="_blank" rel="noreferrer" href="https://github.com/apps/{slug}/installations/new">Instalar solo en AutoMaintainer-Sandbox</a>
+            <form method="post" action="/verify?nonce={self.csrf}"><button>Verificar instalación y activar receptor</button></form>"""
+        else:
+            manifest = {
+                "name": "AM-Sandbox-" + self.state[:10],
+                "url": "https://github.com/SrCastaman/AutoMaintainer",
+                "public": False,
+                "hook_attributes": {"url": self.url, "active": True},
+                "redirect_url": LOCAL + "/callback",
+                "default_permissions": {"issues": "read", "pull_requests": "read"},
+                "default_events": ["issues", "issue_comment", "pull_request"],
+            }
+            body = f"""<p>Entra en GitHub como SrCastaman. La App privada solo solicita lectura de incidencias, PR y metadatos.</p>
+            <form method="post" action="https://github.com/settings/apps/new?state={self.state}"><input type="hidden" name="manifest" value="{html.escape(json.dumps(manifest))}"><button>Registrar App privada en GitHub</button></form>"""
+        return HTMLResponse(
+            f"""<!doctype html><meta charset=utf-8><title>AutoMaintainer · Sandbox</title>
+        <style>body{{font:18px/1.6 system-ui;max-width:680px;margin:6vh auto;padding:20px;color:#123047}}button{{background:#075957;color:white;padding:14px;border:0;border-radius:8px;cursor:pointer;margin-top:16px}}code{{overflow-wrap:anywhere}}</style>
+        <h1>GitHub · Sandbox</h1><b>{html.escape(message)}</b><p>Webhook temporal</p><code>{html.escape(self.url)}</code>{body}
+        <p>Receptor {"activo" if self.receiver else "en espera"} · {self.last}</p><a href="/">Actualizar estado</a>
+        <form method="post" action="/stop?nonce={self.csrf}"><button>Cerrar túnel y asistente</button></form>""",
+            headers={
+                "Cache-Control": "no-store",
+                "Referrer-Policy": "no-referrer",
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self' https://github.com",
+            },
+        )
+
+    def callback(self, code: str, state: str) -> Response:
+        with self.lock:
+            if (
+                self.info.exists()
+                or not secrets.compare_digest(state.encode(), self.state.encode())
+                or not re.fullmatch("[a-zA-Z0-9_-]{1,256}", code)
+            ):
+                return Response(status_code=403)
+            self.state = secrets.token_hex(32)
+            try:
+                with httpx.Client(transport=self.transport, trust_env=False, timeout=12) as client:
+                    data = (
+                        client.post(f"https://api.github.com/app-manifests/{code}/conversions")
+                        .raise_for_status()
+                        .json()
+                    )
+                if (
+                    data["owner"]["login"].lower() != "srcastaman"
+                    or not re.fullmatch("[a-zA-Z0-9_-]+", data["slug"])
+                    or len(data["webhook_secret"]) < 16
+                ):
+                    return Response(status_code=403)
+                with self.key.open("xb") as f:
+                    f.write(data["pem"].encode())
+                with self.info.open("x") as out:
+                    json.dump({k: data[k] for k in ("id", "slug", "webhook_secret")}, out)
+            except Exception:
+                return self.page(
+                    "No se pudo completar el registro. Revisa tus Apps en GitHub antes de repetir."
+                )
+            return Response(
+                status_code=303, headers={"Location": "/", "Referrer-Policy": "no-referrer"}
+            )
+
+    def verify(self, nonce: str) -> Response:
+        if nonce != self.csrf:
+            return Response(status_code=403)
+        self.receiver = None
+        try:
+            d = json.loads(self.info.read_bytes())
+            now = int(time.time())
+            signed = jwt.encode(
+                {"iat": now - 60, "exp": now + 540, "iss": str(d["id"])},
+                self.key.read_bytes(),
+                algorithm="RS256",
+            )
+            with httpx.Client(transport=self.transport, trust_env=False, timeout=10) as client:
+                i = (
+                    client.get(
+                        f"https://api.github.com/repos/{REPO}/installation",
+                        headers={"Authorization": "Bearer " + signed},
+                    )
+                    .raise_for_status()
+                    .json()
+                )
+            if (
+                i["app_id"] != d["id"]
+                or i["repository_selection"] != "selected"
+                or i["permissions"] != READ
+                or i.get("suspended_at")
+            ):
+                return self.page("Revisa los permisos y la selección de repositorios.")
+            config = Settings.model_validate(
+                {
+                    "app_id": d["id"],
+                    "installation_id": i["id"],
+                    "repository_id": 1518286573,
+                    "repository": REPO,
+                    "private_key": self.key,
+                    "webhook_secret": d["webhook_secret"],
+                    "database": self.folder / "sandbox.db",
+                    "auto_analyze": True,
+                }
+            )
+            api = GitHub(config, self.transport)
+            if api.request("/repos/" + REPO, api.authenticate())["id"] != config.repository_id:
+                return Response(status_code=403)
+            self.receiver = create_app(config, self.transport)
+            return self.page(
+                "Instalación verificada. Reenvía una entrega desde Advanced → Recent Deliveries."
+            )
+        except Exception:
+            return self.page(
+                "Instalación sin verificar. Comprueba la cuenta, el Sandbox y la conexión."
+            )
+
+    def stop(self, nonce: str) -> Response:
+        if nonce != self.csrf:
+            return Response(status_code=403)
+        self.done.set()
+        return Response("Cerrando la sesión local.")
+
+    async def public(self, scope: Scope, receive: Receive, send: Send) -> None:
+        receiver = self.receiver
+        if scope["type"] != "http":
+            return
+        if scope["path"] != ROUTE or scope["method"] != "POST" or not receiver:
+            await Response(
+                status_code=503 if scope["path"] == ROUTE and scope["method"] == "POST" else 404
+            )(scope, receive, send)
+            return
+        event = Request(scope).headers.get("x-github-event", "")
+
+        async def record(msg: dict) -> None:
+            if (
+                msg["type"] == "http.response.start"
+                and msg["status"] == 200
+                and event in {"ping", "installation", "issues", "issue_comment", "pull_request"}
+            ):
+                self.last = "Firma válida · " + event + " · " + time.strftime("%H:%M:%S")
+            await send(msg)
+
+        await receiver(scope, receive, record)
+
+
+def main() -> None:
+    folder = Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app"
+    folder.mkdir(parents=True, exist_ok=True)
+    user = subprocess.check_output(["whoami"], text=True).strip()
+    subprocess.run(
+        ["icacls", str(folder), "/inheritance:r", "/grant:r", user + ":(OI)(CI)F"], check=True
+    )
+    root = Path(__file__).resolve().parents[1]
+    binary = root / ".sandbox/cloudflare/bin/cloudflared/cloudflared.exe"
+    with socket.socket() as sock, (folder / "tunnel.log").open("wb") as log:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        child = subprocess.Popen(
+            [
+                str(binary),
+                "tunnel",
+                "--no-autoupdate",
+                "--protocol",
+                "http2",
+                "--url",
+                f"http://127.0.0.1:{port}",
+            ],
+            stdout=log,
+            stderr=log,
+        )
+        try:
+            for _ in range(60):
+                match = re.search(
+                    r"https://[a-z0-9-]+\.trycloudflare\.com",
+                    (folder / "tunnel.log").read_text(errors="ignore"),
+                )
+                if match:
+                    break
+                time.sleep(1)
+            else:
+                raise RuntimeError("Tunnel unavailable")
+            session = Session(folder, match[0] + ROUTE)
+            servers = []
+            for app, local_port in [(session.public, port), (session.setup, 8766)]:
+                server = uvicorn.Server(
+                    uvicorn.Config(
+                        app,
+                        host="127.0.0.1",
+                        port=local_port,
+                        interface="asgi3",
+                        proxy_headers=False,
+                        access_log=False,
+                        lifespan="off",
+                        log_level="critical",
+                        ws="none",
+                        limit_concurrency=20,
+                    )
+                )
+                servers.append(server)
+                threading.Thread(
+                    target=server.run, args=([sock] if local_port == port else None,), daemon=True
+                ).start()
+            for tick in range(3600):
+                if (
+                    session.done.wait(1)
+                    or child.poll() is not None
+                    or (tick > 3 and not all(s.started for s in servers))
+                ):
+                    break
+        finally:
+            child.terminate()
+            child.wait(timeout=10)
+
+
+if __name__ == "__main__":
+    main()
