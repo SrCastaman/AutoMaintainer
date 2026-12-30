@@ -375,12 +375,13 @@ const controles17=['WAITING_FOR_APPROVAL · Si el filtro reconoce la instrucció
 caso17.onchange=()=>document.getElementById('respuesta17').textContent=controles17[caso17.selectedIndex];
 caso17.onchange();
 </script>
-<details open><summary>Cómo abrir el panel protegido</summary><p>Al iniciar <code>automaintainer dashboard</code>, la terminal muestra una contraseña aleatoria. Usa <code>am</code> como usuario. La contraseña cambia al reiniciar el servidor. No compartas la terminal, sus registros ni el puerto. El navegador puede recordar la contraseña durante la sesión.</p></details>
+<details open><summary>Cómo abrir el panel protegido</summary><p>Al iniciar <code>automaintainer dashboard</code>, la terminal muestra una contraseña aleatoria. Usa <code>am</code> como usuario. La contraseña cambia al reiniciar el servidor. Si tenías el panel abierto antes de actualizar, detén el proceso anterior y vuelve a iniciarlo para activar la protección. No compartas la terminal, sus registros ni el puerto. El navegador puede recordar la contraseña durante la sesión.</p></details>
 <details><summary>Cómo aislar la prueba de la calculadora</summary><p>El modo local sigue siendo el predeterminado. Para usar Docker con contenedores Linux, descarga una vez la imagen fijada y selecciona el modo en PowerShell.</p>
 <pre style="overflow:auto">docker pull docker.io/library/python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
 $env:AM_QA_RUNTIME = 'docker'
 .\.venv\Scripts\automaintainer qa --issue examples/issues/bug.json --repo examples/sample_repository</pre>
 <p>El contenedor usa un usuario sin privilegios, sin red externa, sin montar el repositorio y con el sistema de archivos raíz de solo lectura. Límites de 128 MiB, media CPU y 16 procesos. Usa <code>$env:AM_QA_RUNTIME = 'disabled'</code> para impedir que QA inicie el intérprete.</p></details>
+<p>Pasaron las 133 pruebas locales y los cinco escenarios del visor en Edge. <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52749586285">GitHub Actions verificó Windows y las pruebas aisladas en Linux</a>. El motor Docker local estaba apagado durante la validación.</p>
 <p>Los filtros reconocen patrones concretos y pueden equivocarse. Mantén fuera de las entradas cualquier secreto real. El aislamiento se limita a la calculadora de ejemplo y no autoriza ejecutar código de terceros.</p></section>
 <section><small>15 / DESARROLLO INCREMENTAL</small><h2>Las 18 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 17.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
