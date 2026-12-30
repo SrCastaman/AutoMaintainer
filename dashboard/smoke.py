@@ -28,6 +28,9 @@ with tempfile.TemporaryDirectory() as d:
             r.trace.repo_id = str(i) * 64
             r.trace.started_ns = i + 1
             r.trace.outcome = status
+            if status == "WAITING_FOR_APPROVAL":
+                r.proposal_digest = "a" * 64
+                r.sandbox_proposal = True
             r.dashboard_diff = "<img src=x onerror=alert(1)>"
             store.save(r)
     with socket.socket() as sock:

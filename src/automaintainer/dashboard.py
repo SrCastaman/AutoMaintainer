@@ -96,6 +96,9 @@ def create_app(
                         active=state.status in STAGES,
                         requested=store.cancelled(state.id),
                         diff=state.dashboard_diff,
+                        proposal=("sandbox" if state.sandbox_proposal else "local")
+                        if state.proposal_digest
+                        else None,
                     )
                 )
             try:

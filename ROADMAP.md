@@ -417,3 +417,7 @@ Acknowledge authorized work before local inference. Preserve deduplication, sens
 ## Phase 21 — Durable webhook queue and dashboard
 
 Recover interrupted local inference after revalidating GitHub identity, authorization and content. Present screened Ollama conclusions in the authenticated dashboard. Preserve historical phase 20 rows.
+
+## Phase 22 — Model-generated proposals and human review
+
+Generate a structured local Ollama edit for the trusted calculator issue. Test that exact edit, independently review its diff and request an explicit human decision. No target execution or publication.

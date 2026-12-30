@@ -278,3 +278,23 @@ SQLite stores state, classification, decision and usage without the prompt. SCRE
 Activate the receiver after a restart. Pending jobs persist in SQLite with actor, repository, installation, content fingerprint and PR revision references. Recovery fetches the source again and checks permissions. Changed work is marked STALE. The active receiver checks every 30 seconds and on delivery, with three total attempts for transient failures. An interrupted model call may run again. A separate SQLite worker lock serializes inference per database. Terminal jobs clear actor and fingerprint fields.
 
 Build with `npm --prefix dashboard run build` and start `.venv\Scripts\automaintainer dashboard`. Sign in as am with the startup password. The authenticated Webhook queue reads the Windows Sandbox database by default. Set AM_WEBHOOK_DB to a different trusted webhook database for a standalone receiver. Review the latest 100 analyses and expand a row for its screened model conclusion (up to 600 characters). Screening is heuristic and generated text may include issue details. Phase 20 records have no stored conclusion and pending legacy jobs cannot resume.
+
+### Phase 22 — Generate a local proposal
+
+With Ollama running and qwen2.5:7b installed, use the public Sandbox checkout on main or the bundled local sample. Run one of these commands from the project root.
+
+```powershell
+.\.venv\Scripts\automaintainer propose --repo .sandbox/checkout --sandbox-issue 1
+.\.venv\Scripts\automaintainer propose --repo examples/sample_repository --issue examples/issues/bug.json
+```
+
+Only the exact trusted subtraction task is supported. Deterministic planning precedes model generation. The local model receives the validated reproduction step and trusted calculator source. Only known sample variants reach QA. The model's actual edit gets one attempt without a fallback repair. Four fixed checks and independent code and policy review must pass. No target program is executed.
+
+Inspect the printed diff and execution ID. Set AM_STORE_DIFFS=1 before generation to retain the preview in the dashboard under Approvals. Strict redaction still suppresses stored diffs. The CLI records a local decision once, with a fresh check of the source and issue on approval. Replace ID and choose one flag. For a local sample include the original --issue file on approval.
+
+```powershell
+.\.venv\Scripts\automaintainer decide ID --repo .sandbox/checkout --approve
+.\.venv\Scripts\automaintainer decide ID --repo .sandbox/checkout --reject
+```
+
+Approval never applies or publishes the patch. This command is separate from automated webhook classification and from accepting past solutions into memory.

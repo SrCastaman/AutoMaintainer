@@ -18,6 +18,7 @@ type Run = {
   failure: string | null;
   tests: string[];
   diff: string | null;
+  proposal?: "sandbox" | "local" | null;
   spans: { agent: string; outcome: string; elapsed_ms: number }[];
 };
 type Hook = {
@@ -285,7 +286,27 @@ function App() {
                 <small>RUN / {run.id}</small>
                 <h2>{status(run)}</h2>
                 {waiting(run) && (
-                  <p>Human review required. Approval is unavailable here.</p>
+                  <div className="metrics mt-2">
+                    <p>Human review required. Approval is unavailable here.</p>
+                    {run.proposal && (
+                      <>
+                        <p>
+                          Review the verified change before recording a local
+                          decision. No code will be published.
+                        </p>
+                        <p>
+                          Run ID · <code>{run.id}</code>
+                        </p>
+                        <small>
+                          Use automaintainer decide with the run ID, --repo{" "}
+                          {run.proposal === "local"
+                            ? "and the original --issue file"
+                            : "and the Sandbox checkout"}
+                          . Choose --approve or --reject.
+                        </small>
+                      </>
+                    )}
+                  </div>
                 )}
                 {run.failure && <p>Reason · {run.failure}</p>}
                 {run.active && !run.requested && (

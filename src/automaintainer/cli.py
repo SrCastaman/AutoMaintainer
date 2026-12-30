@@ -191,6 +191,68 @@ def run(
     return result
 
 
+def proposal_input(path: Path) -> Issue:
+    with path.open("rb") as stream:
+        raw = stream.read(65537)
+    if len(raw) > 65536:
+        raise ValueError
+    return Issue.model_validate_json(raw)
+
+
+@app.command()
+def propose(
+    repo: Path = typer.Option(...),
+    issue: Path | None = None,
+    sandbox_issue: int | None = typer.Option(None, min=1),
+) -> None:
+    """Ask local Qwen for a tested calculator proposal. No target writes."""
+    from . import proposals
+
+    authorize(repo, 2, "calculator.py")
+    if (issue is None) == (sandbox_issue is None):
+        raise typer.BadParameter("Choose --issue or --sandbox-issue")
+    try:
+        request = (
+            proposal_input(issue) if issue else proposals.sandbox_issue(repo, sandbox_issue or 0)
+        )
+        with closing(database(repo)) as store:
+            result = proposals.propose(repo, request, store, sandbox_issue is not None)
+    except (ValueError, TypeError, KeyError, OSError, httpx.HTTPError, IndexError, AttributeError):
+        raise typer.BadParameter(
+            "No verified proposal. Check the trusted sample, policy, GitHub and local Qwen."
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
+    typer.echo(
+        "Human decision required. Use decide with this ID, --repo and --approve or --reject. Repeat --issue for local approval.",
+        err=True,
+    )
+
+
+@app.command()
+def decide(
+    key: str,
+    repo: Path = typer.Option(...),
+    approve: bool = typer.Option(False),
+    reject: bool = typer.Option(False),
+    issue: Path | None = None,
+) -> None:
+    """Record one local human decision. Never apply or publish a patch."""
+    from . import proposals
+
+    if approve == reject:
+        raise typer.BadParameter("Choose exactly one of --approve and --reject")
+    try:
+        with closing(database(repo)) as store:
+            status = proposals.decide(
+                repo, key, store, approve, proposal_input(issue) if issue else None
+            )
+    except (ValueError, TypeError, KeyError, OSError, httpx.HTTPError, IndexError, AttributeError):
+        raise typer.BadParameter(
+            "Missing, stale, unauthorized or already decided proposal"
+        ) from None
+    typer.echo(json.dumps({"status": status, "publication_allowed": False}))
+
+
 @app.command()
 def sandbox_check(
     repo: Path = typer.Option(...),

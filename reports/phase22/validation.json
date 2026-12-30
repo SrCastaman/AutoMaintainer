@@ -1,0 +1,17 @@
+{
+  "repository": "SrCastaman/AutoMaintainer-Sandbox",
+  "issue": 1,
+  "model": "qwen2.5:7b",
+  "input_tokens": 104,
+  "output_tokens": 58,
+  "file": "calculator.py",
+  "before": "return left + right",
+  "after": "return left - right",
+  "cases": [[5,2,3],[5,0,5],[2,5,-3],[0,0,0]],
+  "baseline": [7,5,7,0],
+  "candidate": [3,5,-3,0],
+  "technical_review": "APPROVED",
+  "generation_outcome": "WAITING_FOR_APPROVAL",
+  "publication_allowed": false,
+  "target_modified": false
+}

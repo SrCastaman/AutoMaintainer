@@ -50,7 +50,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -75,7 +75,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -515,6 +515,24 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="propose22"><small>FASE 22 · PROPUESTAS DE CÓDIGO</small>
+<h1>De la incidencia al cambio propuesto</h1>
+<div class="map"><small>PRUEBA CONTROLADA · CALCULADORA</small><div class="flow">
+<a href="#sandbox19"><strong>1 · Leer</strong>Se comprueban la incidencia, el permiso de trabajo local y el contenido de calculator.py.</a>
+<a href="#propose22"><strong>2 · Proponer y probar</strong>Qwen propone una edición. El sistema comprueba el cambio y compara cuatro casos antes y después en un entorno temporal.</a>
+<a href="#panel"><strong>3 · Decidir</strong>Revisa el cambio y el resultado. Solo una persona puede aceptar o rechazar la propuesta. La decisión se guarda en local.</a></div></div>
+<p><strong>Prueba real · <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1">incidencia #1</a>.</strong> Qwen 2.5 7B usó 162 tokens para proponer esta edición en <code>calculator.py</code>. Solo se admiten variantes conocidas de esta calculadora. Los webhooks siguen siendo de análisis, sin aplicar parches.</p>
+<pre>−    return left + right
++    return left - right</pre>
+<p>Antes fallaban dos de cuatro casos. Después pasaron los cuatro, incluidos <code>5 − 2 = 3</code> y <code>2 − 5 = −3</code>. La revisión técnica permite solicitar una decisión humana. El archivo original y la rama principal permanecen intactos.</p>
+<details><summary>Cómo generar y revisar una propuesta</summary>
+<p>Desde la raíz del proyecto con la copia del Sandbox en main, inicia Ollama con Qwen instalado. Para ver también el cambio en el panel puedes activar el almacenamiento local del diff en esta terminal.</p>
+<pre>$env:AM_STORE_DIFFS = "1"
+.\.venv\Scripts\automaintainer propose --repo .sandbox/checkout --sandbox-issue 1</pre>
+<p>En <a href="#panel">el panel</a>, abre <b>Approvals</b>. Compara el cambio, las pruebas y el identificador de ejecución. Para decidir, usa el identificador completo en la terminal y elige una sola opción, <code>--approve</code> o <code>--reject</code>.</p>
+<pre>.\.venv\Scripts\automaintainer decide ID --repo .sandbox/checkout --approve</pre>
+<p>La aprobación exige que sigan coincidiendo la incidencia, la revisión de Git, el archivo y los permisos necesarios. Solo registra la decisión. No crea una rama ni una PR.</p></details>
+<p><a href="reports/phase22/validation.json">Ver resultados de la fase 22</a></p></section>
 <section id="queue21"><small>FASE 21 · PANEL Y RECUPERACIÓN</small>
 <h1>Qué ocurre si se interrumpe el análisis</h1>
 <div class="map"><small>DE GITHUB AL PANEL</small><div class="flow">

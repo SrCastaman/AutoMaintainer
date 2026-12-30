@@ -27,6 +27,7 @@ try {
   await p.getByText("10/20", { exact: true }).waitFor();
   await p.getByText("Approvals · 1").click();
   await p.getByText(/Human review/).waitFor();
+  await p.getByText(/Use automaintainer decide/).waitFor();
   assert.equal(await p.locator("img").count(), 0);
   await p.getByText("Active · 1").click();
   p.once("dialog", (d) => d.accept());
