@@ -24,5 +24,5 @@ COMPLETED AM-029 Benchmarking and experiments
 COMPLETED AM-030 Independent phase 13 review
 COMPLETED AM-031 Dashboard
 COMPLETED AM-032 Independent phase 14 review
-IN_REVIEW AM-033 Public release preparation
-IN_PROGRESS AM-034 Independent release readiness review
+COMPLETED AM-033 Public release preparation
+COMPLETED AM-034 Independent release readiness review
