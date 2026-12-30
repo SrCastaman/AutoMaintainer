@@ -214,6 +214,96 @@ class Session:
         await receiver(scope, receive, record)
 
 
+def ngrok_url(line: bytes) -> str | None:
+    try:
+        record = json.loads(line)
+    except ValueError:
+        return None
+    if not isinstance(record, dict) or record.get("msg") != "started tunnel":
+        return None
+    url = record.get("url")
+    if isinstance(url, str) and re.fullmatch(
+        r"https://[a-zA-Z0-9-]+\.(?:ngrok-free\.(?:app|dev)|ngrok\.(?:app|dev|io))", url
+    ):
+        return url
+    return None
+
+
+def launch_agent(folder: Path, port: int, token: str) -> tuple[subprocess.Popen[bytes], str]:
+    import queue
+
+    binary = Path(os.environ["LOCALAPPDATA"]) / "Microsoft/WindowsApps/ngrok.exe"
+    config = folder / "ngrok-session.yml"
+    config.write_text('version: "2"\nweb_addr: false\n', encoding="utf8")
+    status = folder / "ngrok-status.txt"
+    status.write_text("STARTING", encoding="ascii")
+    child = subprocess.Popen(
+        [
+            str(binary),
+            "http",
+            f"http://127.0.0.1:{port}",
+            "--inspect=false",
+            "--log=stdout",
+            "--log-format=json",
+            "--config",
+            str(config),
+        ],
+        env={**os.environ, "NGROK_AUTHTOKEN": token},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    result: queue.Queue[str | None] = queue.Queue()
+
+    def read_url() -> None:
+        assert child.stdout
+        with child.stdout:
+            for line in child.stdout:
+                code = re.search(rb"\bERR_NGROK_[0-9]{1,6}\b", line)
+                if code:
+                    status.write_bytes(code[0])
+                url = ngrok_url(line)
+                if url:
+                    status.write_text("CONNECTED", encoding="ascii")
+                    result.put(url)
+        result.put(None)
+
+    threading.Thread(target=read_url, daemon=True).start()
+    try:
+        try:
+            url = result.get(timeout=60)
+        except queue.Empty:
+            status.write_text("TIMEOUT", encoding="ascii")
+            raise
+        if not url:
+            raise RuntimeError("ngrok unavailable")
+        return child, url
+    except BaseException:
+        child.terminate()
+        child.wait(timeout=10)
+        raise
+
+
+def prompt_token() -> str:
+    from tkinter import Tk, simpledialog
+
+    root = Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    try:
+        return (
+            simpledialog.askstring(
+                "AutoMaintainer · ngrok",
+                "Pega solo tu Authtoken de ngrok para esta sesión.\nNo se guardará en disco. Pulsa Cancelar para salir.",
+                show="*",
+                parent=root,
+            )
+            or ""
+        ).strip()
+    finally:
+        root.destroy()
+
+
 def main() -> None:
     folder = Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app"
     folder.mkdir(parents=True, exist_ok=True)
@@ -221,36 +311,16 @@ def main() -> None:
     subprocess.run(
         ["icacls", str(folder), "/inheritance:r", "/grant:r", user + ":(OI)(CI)F"], check=True
     )
-    root = Path(__file__).resolve().parents[1]
-    binary = root / ".sandbox/cloudflare/bin/cloudflared/cloudflared.exe"
-    with socket.socket() as sock, (folder / "tunnel.log").open("wb") as log:
+    token = os.environ.get("NGROK_AUTHTOKEN") or prompt_token()
+    if not token:
+        return
+    with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-        child = subprocess.Popen(
-            [
-                str(binary),
-                "tunnel",
-                "--no-autoupdate",
-                "--protocol",
-                "http2",
-                "--url",
-                f"http://127.0.0.1:{port}",
-            ],
-            stdout=log,
-            stderr=log,
-        )
+        child, url = launch_agent(folder, port, token)
+        del token
         try:
-            for _ in range(60):
-                match = re.search(
-                    r"https://[a-z0-9-]+\.trycloudflare\.com",
-                    (folder / "tunnel.log").read_text(errors="ignore"),
-                )
-                if match:
-                    break
-                time.sleep(1)
-            else:
-                raise RuntimeError("Tunnel unavailable")
-            session = Session(folder, match[0] + ROUTE)
+            session = Session(folder, url + ROUTE)
             servers = []
             for app, local_port in [(session.public, port), (session.setup, 8766)]:
                 server = uvicorn.Server(
@@ -273,6 +343,10 @@ def main() -> None:
                 ).start()
             threading.Thread(target=session.monitor, daemon=True).start()
             for tick in range(3600):
+                if tick == 2 and all(s.started for s in servers):
+                    import webbrowser
+
+                    webbrowser.open(LOCAL)
                 if (
                     session.done.wait(1)
                     or child.poll() is not None
@@ -285,4 +359,19 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        from tkinter import messagebox
+
+        path = (
+            Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app" / "ngrok-status.txt"
+        )
+        code = path.read_text(encoding="ascii") if path.is_file() else ""
+        if not re.fullmatch("ERR_NGROK_[0-9]{1,6}|TIMEOUT", code):
+            code = ""
+        messagebox.showerror(
+            "AutoMaintainer",
+            f"No se pudo iniciar ngrok. {code} Revisa el Authtoken, la conexión y si ya tienes otra sesión activa.",
+        )
+        raise SystemExit(1) from None

@@ -98,3 +98,22 @@ def test_tunnel_identity(tmp_path: Path) -> None:
 
     s.transport = httpx.MockTransport(offline)
     assert not s.probe()
+
+
+def test_ngrok_endpoint_selection() -> None:
+    import json
+
+    parse = runpy.run_path("scripts/github_session.py")["ngrok_url"]
+    assert parse(b"invalid") is None
+    assert parse(b'{"msg":"unrelated","url":"https://test.ngrok-free.app"}') is None
+    for url in [
+        "http://test.ngrok-free.app",
+        "https://test.ngrok-free.app.example.org",
+        "https://user@test.ngrok.app",
+        "https://test.ngrok.dev/extra",
+        "http://127.0.0.1:8766",
+    ]:
+        assert parse(json.dumps({"msg": "started tunnel", "url": url}).encode()) is None
+    for domain in ["ngrok-free.app", "ngrok-free.dev", "ngrok.app", "ngrok.dev"]:
+        url = "https://sandbox." + domain
+        assert parse(json.dumps({"msg": "started tunnel", "url": url}).encode()) == url
