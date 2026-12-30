@@ -413,3 +413,7 @@ Use the owner-designated sandbox for real repository reads, controlled local QA 
 ## Phase 20 — Local Ollama webhook analysis
 
 Acknowledge authorized work before local inference. Preserve deduplication, sensitive-data screening, deterministic PR checks and read-only policy. Record decisions and token counts without raw prompts.
+
+## Phase 21 — Durable webhook queue and dashboard
+
+Recover interrupted local inference after revalidating GitHub identity, authorization and content. Present screened Ollama conclusions in the authenticated dashboard. Preserve historical phase 20 rows.

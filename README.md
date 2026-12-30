@@ -271,4 +271,10 @@ Stop from the assistant or wait for the one-hour timeout. Disable the webhook in
 
 GitHubApp.cmd enables local qwen2.5:7b inference. Start Ollama with this model installed before using the assistant. For the standalone factory set `webhook_ollama` to true in the local GitHub settings to opt in. The default factory remains deterministic. After authorization and repository reads, QUEUED acknowledges a new delivery before inference. Refresh the assistant to see recent outcomes. Only the title and description go to the local model. Diff inspection remains deterministic. Identical PR base/head pairs are skipped even across upgrades.
 
-SQLite stores state, classification, decision and usage without the prompt. SCREENED, BUSY or FAILED require human review. Keep the process running until completion. Background tasks are in memory and interrupted work can stay QUEUED without automatic recovery. See reports/phase20/validation.json for live and isolated results.
+SQLite stores state, classification, decision and usage without the prompt. SCREENED and FAILED require human review. See reports/phase20/validation.json for live and isolated results.
+
+### Phase 21 — Recovery and dashboard
+
+Activate the receiver after a restart. Pending jobs persist in SQLite with actor, repository, installation, content fingerprint and PR revision references. Recovery fetches the source again and checks permissions. Changed work is marked STALE. The active receiver checks every 30 seconds and on delivery, with three total attempts for transient failures. An interrupted model call may run again. A separate SQLite worker lock serializes inference per database. Terminal jobs clear actor and fingerprint fields.
+
+Build with `npm --prefix dashboard run build` and start `.venv\Scripts\automaintainer dashboard`. Sign in as am with the startup password. The authenticated Webhook queue reads the Windows Sandbox database by default. Set AM_WEBHOOK_DB to a different trusted webhook database for a standalone receiver. Review the latest 100 analyses and expand a row for its screened model conclusion (up to 600 characters). Screening is heuristic and generated text may include issue details. Phase 20 records have no stored conclusion and pending legacy jobs cannot resume.

@@ -4,6 +4,7 @@ import base64
 import json
 import math
 import secrets
+import sqlite3
 from collections.abc import Awaitable, Callable
 from contextlib import closing
 from pathlib import Path
@@ -13,10 +14,18 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.staticfiles import StaticFiles
 
 from .observability import summary
+from .webhook_analysis import dashboard_rows
 from .workflow import STAGES, Store
 
 
-def create_app(db: Path, assets: Path, report: Path | None, port: int, password: str) -> FastAPI:
+def create_app(
+    db: Path,
+    assets: Path,
+    report: Path | None,
+    port: int,
+    password: str,
+    webhook_db: Path | None = None,
+) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"127.0.0.1:{port}"
     if not password.isascii() or not password.isalnum() or len(password) < 32:
@@ -89,7 +98,11 @@ def create_app(db: Path, assets: Path, report: Path | None, port: int, password:
                         diff=state.dashboard_diff,
                     )
                 )
-            return {"runs": items, "scores": scores}
+            try:
+                hooks = dashboard_rows(webhook_db)
+            except sqlite3.Error:
+                hooks = None
+            return {"runs": items, "scores": scores, "webhooks": hooks}
 
     @app.post("/api/cancel/{key}", status_code=202)
     def cancel(key: str) -> dict[str, bool]:

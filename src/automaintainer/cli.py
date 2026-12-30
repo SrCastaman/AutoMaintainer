@@ -42,7 +42,17 @@ def dashboard(
     db = Path(os.getenv("AM_DB", str(Path.home() / ".automaintainer.sqlite"))).resolve()
     try:
         password = secrets.token_hex(24)
-        monitor = create_app(db, assets, report, port, password)
+        env_path = os.getenv("AM_WEBHOOK_DB")
+        hooks = (
+            Path(env_path)
+            if env_path
+            else (
+                Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app" / "sandbox.db"
+                if "LOCALAPPDATA" in os.environ
+                else None
+            )
+        )
+        monitor = create_app(db, assets, report, port, password, hooks)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError):
         raise typer.BadParameter("Invalid benchmark results file") from None
     typer.echo(f"Dashboard user am | Password {password}", err=True)

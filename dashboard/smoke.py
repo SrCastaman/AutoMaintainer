@@ -1,6 +1,7 @@
 import os
 import shutil
 import socket
+import sqlite3
 import subprocess
 import tempfile
 from contextlib import closing
@@ -11,6 +12,16 @@ from automaintainer.workflow import Store
 
 with tempfile.TemporaryDirectory() as d:
     db = Path(d) / "ui.sqlite"
+    hooks = Path(d) / "hooks.db"
+    with closing(sqlite3.connect(hooks)) as con, con:
+        con.executescript("""
+        CREATE TABLE webhook_analysis(delivery,number,state,model,classification,decision,tokens,created);
+        CREATE TABLE webhook_jobs(delivery,head,attempts,conclusion);
+        INSERT INTO webhook_analysis VALUES('a',42,'COMPLETED','qwen2.5:7b','bug','investigate',123,1);
+        INSERT INTO webhook_jobs VALUES('a',NULL,2,'Inspect the subtraction operator.');
+        INSERT INTO webhook_analysis VALUES('b',43,'QUEUED',NULL,NULL,NULL,0,2);
+        INSERT INTO webhook_jobs VALUES('b','abc',0,NULL);
+        """)
     with closing(Store(db)) as store:
         for i, status in enumerate(["PLANNING", "WAITING_FOR_APPROVAL", "COMPLETED"]):
             r = ExecutionState(status=status)
@@ -27,7 +38,7 @@ with tempfile.TemporaryDirectory() as d:
         raise RuntimeError("Activate the virtual environment first")
     proc = subprocess.Popen(
         [cli, "dashboard", "--report", "reports/phase13-repeat/results.json", "--port", port],
-        env=dict(os.environ, AM_DB=str(db)),
+        env=dict(os.environ, AM_DB=str(db), AM_WEBHOOK_DB=str(hooks)),
         stderr=subprocess.PIPE,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )

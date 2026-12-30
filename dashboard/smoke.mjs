@@ -18,6 +18,12 @@ try {
       await p.waitForTimeout(500);
     }
   }
+  await p.getByText("Issue #42").click();
+  await p.getByText("Inspect the subtraction operator.").waitFor();
+  await p.getByText("Pending · 1").click();
+  await p.getByText("Issue #42").waitFor({ state: "detached" });
+  await p.getByText("PR #43").waitFor();
+  await p.getByText("Pending · 1").click();
   await p.getByText("10/20", { exact: true }).waitFor();
   await p.getByText("Approvals · 1").click();
   await p.getByText(/Human review/).waitFor();

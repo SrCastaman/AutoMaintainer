@@ -50,7 +50,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -75,7 +75,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -515,6 +515,16 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="queue21"><small>FASE 21 · PANEL Y RECUPERACIÓN</small>
+<h1>Qué ocurre si se interrumpe el análisis</h1>
+<div class="map"><small>DE GITHUB AL PANEL</small><div class="flow">
+<a href="#ollama20"><strong>1 · Guardar</strong>SQLite conserva el evento pendiente, su autor y una huella del texto. No guarda el mensaje original en la cola.</a>
+<a href="#queue21"><strong>2 · Reanudar</strong>Cuando reactivas el receptor, consulta GitHub y verifica el acceso. Si cambió el contenido, detiene el análisis anterior.</a>
+<a href="#panel"><strong>3 · Consultar</strong>Abre el panel local y despliega una tarea de GitHub para leer la conclusión de Qwen.</a></div></div>
+<p><strong>Prueba de recuperación superada.</strong> En una base aislada dejamos pendiente la entrega firmada de la PR #2. Al reiniciar el receptor, Qwen identificó un error y recomendó investigarlo. Usó 294 tokens. El panel mostró una conclusión y la repetición del evento no añadió otra.</p>
+<p>En el <a href="#panel">panel principal</a>, busca <b>Webhook queue</b>. Pulsa <b>Pending</b> para filtrar las tareas pendientes y despliega una fila para leer el resultado. La vista se actualiza cada cinco segundos y muestra las últimas 100 entregas aceptadas.</p>
+<details><summary>Reintentos y registros anteriores</summary><p>El receptor activo revisa la cola cada 30 segundos. Tras un fallo temporal puede repetir el análisis hasta completar tres intentos en total. Si cambian el texto, la revisión o los permisos, marca la tarea como STALE. Las tareas incompletas de la fase 20 aparecen como LEGACY porque no conservaban referencias para recuperarlas. Las anteriores ya finalizadas conservan su decisión, sin conclusión retroactiva.</p></details>
+<p><a href="reports/phase21/validation.json">Resultados de la prueba aislada</a></p></section>
 <section id="ollama20"><small>FASE 20 · GITHUB Y OLLAMA</small>
 <h1>Del comentario al análisis local</h1>
 <p>La <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1#issuecomment-8230784790">incidencia #1</a> llegó por ngrok. GitHub recibió HTTP 200 en 2,34 segundos. Después Qwen identificó un error y recomendó investigarlo. Consumió 251 tokens.</p>
@@ -524,7 +534,7 @@ caso18.onchange();
 <a href="#ollama20"><strong>3 · Qwen local</strong>Clasifica el título y la descripción. El asistente muestra la decisión al actualizar el estado.</a></div></div>
 <p>La <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2#issuecomment-8230786416">PR #2</a> ya tenía la misma base y el mismo código que en la fase 19. El sistema evitó repetir el trabajo. Al reproducir el aviso con su firma original en una base vacía, Qwen identificó un error y recomendó investigarlo (294 tokens). Un segundo envío se descartó.</p>
 <p><a href="http://127.0.0.1:8766/">Consultar los cinco últimos resultados locales</a> · <a href="reports/phase20/validation.json">Ver evidencias</a></p>
-<details><summary>Cómo interpretar los estados</summary><p>QUEUED significa que se aceptó la tarea. COMPLETED confirma el resultado. SCREENED indica contenido sensible. FAILED y BUSY requieren revisión humana. Si cierras el asistente durante el análisis, la tarea puede quedar en espera sin reanudarse.</p></details>
+<details><summary>Cómo interpretar los estados</summary><p>QUEUED significa que se aceptó la tarea. COMPLETED confirma el resultado. SCREENED indica contenido sensible. FAILED requiere revisión humana. La <a href="#queue21">fase 21</a> permite reanudar las tareas nuevas al volver a activar el receptor.</p></details>
 <p>El análisis de la PR mantiene la revisión de código por reglas. Qwen no recibe el parche. Los casos sensibles pasan a revisión humana sin consultar al modelo. Ninguna decisión permite publicar cambios.</p>
 </section>
 <section id="sandbox19"><small>16 / FASE 19 · VALIDACIÓN CON GITHUB</small>

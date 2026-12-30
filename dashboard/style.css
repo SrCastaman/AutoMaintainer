@@ -119,3 +119,15 @@ pre {
   outline: 3px solid #2066ce;
   outline-offset: -3px;
 }
+
+.hook {
+  border-top: 1px solid #dfe9eb;
+  padding: 10px 4px;
+}
+.hook summary {
+  cursor: pointer;
+}
+.hook[open] {
+  border-left: 3px solid #126355;
+  padding-left: 12px;
+}

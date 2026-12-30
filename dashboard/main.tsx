@@ -20,7 +20,93 @@ type Run = {
   diff: string | null;
   spans: { agent: string; outcome: string; elapsed_ms: number }[];
 };
+type Hook = {
+  id: number;
+  number: number;
+  created: number;
+  kind: string | null;
+  state: string;
+  attempts: number | null;
+  classification: string | null;
+  decision: string | null;
+  model: string | null;
+  tokens: number;
+  conclusion: string | null;
+};
+function Webhooks({ rows }: { rows: Hook[] | null }) {
+  const [pending, filter] = useState(false);
+  const active = (h: Hook) => ["QUEUED", "RUNNING", "RETRY"].includes(h.state);
+  const visible = (rows ?? []).filter((h) => !pending || active(h));
+  return (
+    <section className="mb-6" aria-label="GitHub queue">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <small>GITHUB / LOCAL INFERENCE</small>
+          <h2>Webhook queue</h2>
+        </div>
+        <button aria-pressed={pending} onClick={() => filter(!pending)}>
+          Pending · {rows?.filter(active).length ?? 0}
+        </button>
+      </div>
+      <small>
+        Latest 100 deliveries · Read only · Independent of the workflow filters
+      </small>
+      {!rows ? (
+        <p role="alert">Cannot read the webhook database.</p>
+      ) : !visible.length ? (
+        <p>{pending ? "No pending analyses." : "No webhook analyses yet."}</p>
+      ) : (
+        <div className="mt-3 max-h-96 overflow-auto">
+          {visible.map((h) => (
+            <details key={h.id} className="hook">
+              <summary>
+                <b>
+                  {h.kind ?? "GitHub"} #{h.number}
+                </b>{" "}
+                ·{" "}
+                <span
+                  className={
+                    h.state === "COMPLETED" ? "text-teal-800" : "text-amber-900"
+                  }
+                >
+                  {h.state}
+                </span>{" "}
+                · {h.decision?.replaceAll("_", " ") ?? "Awaiting analysis"}
+                <br />
+                <small>
+                  {new Date(h.created * 1000).toLocaleString()} ·{" "}
+                  {h.model ?? "Local"} · {h.tokens} tokens
+                </small>
+              </summary>
+              <div className="metrics mt-2">
+                <strong>
+                  {h.classification ?? "Unclassified"} · {h.attempts ?? 0}{" "}
+                  attempts
+                </strong>
+                <p>
+                  {h.conclusion ||
+                    (h.state === "LEGACY"
+                      ? "Older job without recovery data."
+                      : h.state === "STALE"
+                        ? "Source or permissions changed."
+                        : h.state === "SCREENED"
+                          ? "Sensitive content withheld."
+                          : h.state === "RETRY"
+                            ? "The receiver checks pending work every 30 seconds."
+                            : active(h)
+                              ? "Waiting for local analysis."
+                              : "No conclusion available.")}
+                </p>
+              </div>
+            </details>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
 type Data = {
+  webhooks: Hook[] | null;
   runs: Run[];
   scores: Record<
     string,
@@ -40,7 +126,11 @@ const status = (r: Run) =>
     : r.outcome.replaceAll("_", " ");
 const waiting = (r: Run) => r.outcome === "WAITING_FOR_APPROVAL";
 function App() {
-  const [data, setData] = useState<Data>({ runs: [], scores: {} }),
+  const [data, setData] = useState<Data>({
+      runs: [],
+      scores: {},
+      webhooks: [],
+    }),
     [filter, setFilter] = useState("All runs"),
     [scope, setScope] = useState(""),
     [id, pick] = useState(""),
@@ -137,6 +227,7 @@ function App() {
             </select>
           </label>
         </div>
+        <Webhooks rows={data.webhooks} />
         <nav className="flex gap-2 flex-wrap mb-4">
           {Object.entries(groups).map(([k, v]) => (
             <button

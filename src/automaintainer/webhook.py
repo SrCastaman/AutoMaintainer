@@ -5,7 +5,8 @@ import hmac
 import json
 import os
 import sqlite3
-from contextlib import closing
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Any
 from uuid import UUID
@@ -18,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .analysis import FakeProvider, analyst
 from .github import Denied, GitHub, InvalidIssue, Settings, Superseded, Unavailable
-from .webhook_analysis import infer, reserve
+from .webhook_analysis import drain, reserve, start_worker
 
 
 class Identity(BaseModel):
@@ -135,8 +136,18 @@ def process(
                     db.execute("UPDATE deliveries SET decision='DUPLICATE' WHERE id=?", (delivery,))
                     return {"status": "DUPLICATE"}
             if config.webhook_ollama:
-                reserve(db, delivery, number)
-                tasks.add_task(infer, config.database, delivery, issue)
+                reserve(
+                    db,
+                    delivery,
+                    number,
+                    api,
+                    sender.login,
+                    sender.id,
+                    issue,
+                    review.base if review else None,
+                    review.head if review else None,
+                )
+                tasks.add_task(drain, api, delivery, issue)
                 return {
                     "status": "QUEUED",
                     "number": number,
@@ -160,8 +171,18 @@ def process(
 
 
 def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -> FastAPI:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     api = GitHub(config, transport)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        stop = start_worker(api) if config.webhook_ollama else None
+        try:
+            yield
+        finally:
+            if stop:
+                stop.set()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.post("/webhooks/github")
     async def github(request: Request, tasks: BackgroundTasks) -> dict[str, Any]:

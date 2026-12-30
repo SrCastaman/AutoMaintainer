@@ -242,7 +242,7 @@ def test_local_inference(hook, event, scenario, tmp_path, monkeypatch):
 
     def analyze(self, issue):
         hits.append(self.settings.model)
-        assert recent(db)[0][1] == "QUEUED"
+        assert recent(db)[0][1] == "RUNNING"
         if scenario == "timeout":
             raise TimeoutError
         self.usage = {"tokens": 123}
@@ -267,7 +267,7 @@ def test_local_inference(hook, event, scenario, tmp_path, monkeypatch):
         assert recent(db) == [
             (
                 7,
-                "SCREENED" if scenario == "sensitive" else "FAILED",
+                "SCREENED" if scenario == "sensitive" else "RETRY",
                 "-",
                 "requires_human_review",
                 0,
@@ -298,3 +298,64 @@ def test_ollama_pr_once_per_revision(hook, event, monkeypatch, tmp_path):
     event["comment"]["id"] = 78
     assert post(event, "issue_comment").json()["status"] == "QUEUED"
     assert len(recent(tmp_path / "events.sqlite")) == 2
+
+
+@pytest.mark.parametrize("hook", [True], indirect=True)
+@pytest.mark.parametrize("scenario", ["resume", "changed", "revoked", "retry", "revision"])
+def test_restart(hook, event, scenario, monkeypatch, tmp_path):
+    import sqlite3
+    from concurrent.futures import ThreadPoolExecutor
+    from contextlib import closing
+
+    from automaintainer import webhook
+    from automaintainer.analysis import FakeProvider
+    from automaintainer.webhook_analysis import Ollama, dashboard_rows, drain
+
+    post, _, mode = hook
+    path = tmp_path / "events.sqlite"
+    saved = []
+    monkeypatch.setattr(webhook, "drain", lambda api, *args: saved.append(api))
+    if scenario == "revision":
+        event.update(action="created", comment={"user": {"id": 33}, "body": "/agent review"})
+        event["issue"]["pull_request"] = {}
+        result = post(event, "issue_comment")
+    else:
+        result = post(event)
+    assert result.json()["status"] == "QUEUED"
+    assert b"subtract should" not in path.read_bytes()
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("UPDATE webhook_analysis SET state='RUNNING'")
+        db.execute("UPDATE webhook_jobs SET attempts=1")
+    if scenario == "changed":
+        mode["body"] = "updated content"
+    if scenario == "revoked":
+        mode["permission"] = "read"
+    if scenario == "revision":
+        mode["sha"] = "d" * 40
+    calls = []
+
+    def analyze(self, issue):
+        calls.append(1)
+        if scenario == "retry":
+            raise TimeoutError
+        self.usage = {"tokens": 15}
+        return FakeProvider().analyze(issue)
+
+    monkeypatch.setattr(Ollama, "analyze", analyze)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(drain, [saved[0]] * 2))
+    drain(saved[0])
+    row = dashboard_rows(path)[0]
+    if scenario == "resume":
+        assert row["attempts"] == 2 and len(calls) == 1
+        assert row["state"] == "COMPLETED" and row["conclusion"] == "Concrete change described"
+    elif scenario == "retry":
+        assert len(calls) == 2 and row["state"] == "FAILED" and row["attempts"] == 3
+    else:
+        assert not calls and row["state"] == "STALE"
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT actor,login,fingerprint FROM webhook_jobs").fetchone() == (
+            None,
+            None,
+            None,
+        )

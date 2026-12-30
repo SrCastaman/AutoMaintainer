@@ -21,7 +21,7 @@ from starlette.types import Receive, Scope, Send
 
 from automaintainer.github import GitHub, Settings
 from automaintainer.webhook import create_app
-from automaintainer.webhook_analysis import recent
+from automaintainer.webhook_analysis import recent, start_worker
 
 REPO = "SrCastaman/AutoMaintainer-Sandbox"
 LOCAL = "http://127.0.0.1:8766"
@@ -48,6 +48,7 @@ class Session:
         self.setup.post("/verify")(self.verify)
         self.setup.post("/stop")(self.stop)
         self.done = threading.Event()
+        self.worker_stop = threading.Event()
         self.marker = secrets.token_hex(24)
         self.ready = False
 
@@ -138,6 +139,7 @@ class Session:
     def verify(self, nonce: str) -> Response:
         if nonce != self.csrf:
             return Response(status_code=403)
+        self.worker_stop.set()
         self.receiver = None
         try:
             d = json.loads(self.info.read_bytes())
@@ -180,6 +182,7 @@ class Session:
             if api.request("/repos/" + REPO, api.authenticate())["id"] != config.repository_id:
                 return Response(status_code=403)
             self.receiver = create_app(config, self.transport)
+            self.worker_stop = start_worker(api)
             return self.page(
                 "Instalación verificada. Reenvía una entrega desde Advanced → Recent Deliveries."
             )
@@ -191,6 +194,7 @@ class Session:
     def stop(self, nonce: str) -> Response:
         if nonce != self.csrf:
             return Response(status_code=403)
+        self.worker_stop.set()
         self.done.set()
         return Response("Cerrando la sesión local.")
 

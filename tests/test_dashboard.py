@@ -119,3 +119,29 @@ def test_cancel_before_terminal_commit(tmp_path: Path) -> None:
         assert results == [202]
         assert final.status == store.get(state.id).trace.outcome == "CANCELLED"
         assert client.post(url, headers=headers).status_code == 409
+
+
+def test_legacy_webhooks_and_screened_conclusions(tmp_path: Path) -> None:
+    import sqlite3
+
+    hooks = tmp_path / "sandbox.db"
+    with closing(sqlite3.connect(hooks)) as db, db:
+        db.executescript("""
+        CREATE TABLE webhook_analysis(delivery,number,state,model,classification,decision,tokens,created);
+        INSERT INTO webhook_analysis VALUES('private-id',1,'QUEUED',NULL,NULL,NULL,0,1);
+        """)
+    app = create_app(tmp_path / "local.db", tmp_path, None, 8765, "b" * 48, hooks)
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        assert client.get("/api/runs").status_code == 401
+        client.auth = ("am", "b" * 48)
+        assert client.get("/api/runs").json()["webhooks"][0]["state"] == "LEGACY"
+        with closing(sqlite3.connect(hooks)) as db, db:
+            db.executescript("""
+            CREATE TABLE webhook_jobs(delivery,head,attempts,conclusion);
+            INSERT INTO webhook_analysis VALUES('second',2,'COMPLETED','qwen','bug','investigate',50,2);
+            INSERT INTO webhook_jobs VALUES('second','abc',1,'access_token=example');
+            """)
+        result = client.get("/api/runs")
+        assert "private-id" not in result.text and "access_token" not in result.text
+        assert result.json()["webhooks"][0]["conclusion"] is None
+        assert result.json()["webhooks"][1]["state"] == "LEGACY"

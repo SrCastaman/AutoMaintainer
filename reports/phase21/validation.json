@@ -1,0 +1,17 @@
+{
+  "source": "isolated replay with original GitHub signature",
+  "repository": "SrCastaman/AutoMaintainer-Sandbox",
+  "comment": 8230786416,
+  "pull_request": 2,
+  "before_restart": "QUEUED",
+  "after_restart": "COMPLETED",
+  "model": "qwen2.5:7b",
+  "classification": "bug",
+  "decision": "investigate",
+  "tokens": 294,
+  "attempts": 1,
+  "redelivery": "DUPLICATE",
+  "unauthenticated_dashboard_http": 401,
+  "authenticated_dashboard_rows": 1,
+  "conclusion_characters": 194
+}
