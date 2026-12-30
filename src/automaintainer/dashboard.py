@@ -1,6 +1,7 @@
 """Local-only monitor. Never open target files or execute target code."""
 
 import json
+import math
 from collections.abc import Awaitable, Callable
 from contextlib import closing
 from pathlib import Path
@@ -28,6 +29,9 @@ def create_app(db: Path, assets: Path, report: Path | None, port: int) -> FastAP
                 k: float(row[k])
                 for k in ("runs", "successes", "tokens", "median_ms", "estimated_cost")
             }
+
+            if not all(math.isfinite(value) for value in scores[name].values()):
+                raise ValueError("Nonfinite benchmark score")
 
     @app.middleware("http")
     async def local(

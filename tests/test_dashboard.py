@@ -6,8 +6,8 @@ from fastapi.testclient import TestClient
 
 from automaintainer.cli import finish
 from automaintainer.dashboard import create_app
-from automaintainer.domain import ExecutionState
-from automaintainer.workflow import Store
+from automaintainer.domain import ExecutionState, Issue
+from automaintainer.workflow import Store, execute
 
 
 def test_local_dashboard(tmp_path: Path) -> None:
@@ -70,3 +70,42 @@ def test_diff_retention(
         diff = store.get(run.id).dashboard_diff
         assert bool(diff) == retained
         assert "example" not in (diff or "")
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_invalid_scores(tmp_path: Path, value: str) -> None:
+    report = tmp_path / "results.json"
+    report.write_text(
+        '{"summary":{"single":{"runs":1,"successes":1,"tokens":1,"median_ms":1,"estimated_cost":'
+        + value
+        + "}}}"
+    )
+    with pytest.raises(ValueError, match="Nonfinite"):
+        create_app(tmp_path / "db", tmp_path, report, 8765)
+
+
+def test_cancel_before_terminal_commit(tmp_path: Path) -> None:
+    db = tmp_path / "db"
+    client = TestClient(create_app(db, tmp_path, None, 8765), base_url="http://127.0.0.1:8765")
+    state = ExecutionState()
+    url = "/api/cancel/" + state.id
+    headers = {"X-AM-Action": "cancel"}
+    results: list[int] = []
+    with closing(Store(db)) as store:
+
+        def interleave(sql: str) -> None:
+            # SQLite invokes this just before acquiring the checkpoint write lock.
+            if sql == "BEGIN IMMEDIATE" and not results:
+                with closing(Store(db)) as reader:
+                    if reader.get(state.id).status == "ANALYZING_ISSUE":
+                        results.append(client.post(url, headers=headers).status_code)
+
+        store.db.set_trace_callback(interleave)
+        final = execute(
+            Issue(title="Bug", body="subtract(5, 2) returns 7 but should return 3"),
+            store,
+            state=state,
+        )
+        assert results == [202]
+        assert final.status == store.get(state.id).trace.outcome == "CANCELLED"
+        assert client.post(url, headers=headers).status_code == 409

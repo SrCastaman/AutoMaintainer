@@ -127,13 +127,17 @@ def execute(
     started = time_ns()
 
     def transition(run: ExecutionState, status: str) -> Shared:
-        record(run, run.status, started, status)
-        run.trace.failure = run.failure or (
-            status if status in {"TIMEOUT", "BLOCKED", "CANCELLED"} else None
-        )
-        run.status = status
-        run.history.append(status)
-        store.save(run)
+        with store.db:
+            store.db.execute("BEGIN IMMEDIATE")
+            if store.cancelled(run.id):
+                status = "CANCELLED"
+            record(run, run.status, started, status)
+            run.trace.failure = run.failure or (
+                status if status in {"TIMEOUT", "BLOCKED", "CANCELLED"} else None
+            )
+            run.status = status
+            run.history.append(status)
+            store.save(run)
         return {"run": run}
 
     def step(data: Shared, /) -> Shared:
@@ -189,9 +193,7 @@ def execute(
         except (OSError, ValueError, RuntimeError) as error:
             run.failure = type(error).__name__
             result = "FAILED"
-        if store.cancelled(run.id):
-            result = "CANCELLED"
-        elif monotonic() >= deadline:
+        if monotonic() >= deadline:
             result = "TIMEOUT"
         return transition(run, result)
 
