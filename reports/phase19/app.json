@@ -1,0 +1,57 @@
+{
+  "date": "2026-12-30",
+  "repository": "SrCastaman/AutoMaintainer-Sandbox",
+  "installation_repository_count": 1,
+  "read_permissions": [
+    "metadata",
+    "issues",
+    "pull_requests"
+  ],
+  "transport": "ngrok",
+  "unsigned_post": 401,
+  "public_routes": {
+    "/": 404,
+    "/callback": 404,
+    "/docs": 404,
+    "/api/runs": 404
+  },
+  "signed_events": {
+    "ping": [
+      503,
+      200
+    ],
+    "installation": [
+      503,
+      200
+    ]
+  },
+  "authenticated_reads": {
+    "issue": 1,
+    "reviewed_draft": 2
+  },
+  "comment_trigger_tested": true,
+  "comments": [
+    {
+      "id": 8230304810,
+      "number": 1,
+      "command": "/agent analyze",
+      "http": 200,
+      "status": "ANALYZED",
+      "decision": "investigate"
+    },
+    {
+      "id": 8230306502,
+      "number": 2,
+      "command": "/agent review",
+      "http": 200,
+      "status": "ANALYZED",
+      "decision": "needs_clarification",
+      "review_head": "ad2baaf"
+    }
+  ],
+  "dry_run": true,
+  "publication_allowed": false,
+  "review_redelivery": "DUPLICATE",
+  "stored_decisions": 2,
+  "stored_reviews": 1
+}

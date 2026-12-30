@@ -304,6 +304,24 @@ def prompt_token() -> str:
         root.destroy()
 
 
+def local_server(app: object, local_port: int) -> uvicorn.Server:
+    return uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=local_port,
+            interface="asgi3",
+            proxy_headers=False,
+            access_log=False,
+            log_config=None,  # pythonw has no console streams for Uvicorn's formatter.
+            lifespan="off",
+            log_level="critical",
+            ws="none",
+            limit_concurrency=20,
+        )
+    )
+
+
 def main() -> None:
     folder = Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app"
     folder.mkdir(parents=True, exist_ok=True)
@@ -320,23 +338,12 @@ def main() -> None:
         child, url = launch_agent(folder, port, token)
         del token
         try:
+            status = folder / "ngrok-status.txt"
+            status.write_text("LOCAL_STARTING", encoding="ascii")
             session = Session(folder, url + ROUTE)
             servers = []
             for app, local_port in [(session.public, port), (session.setup, 8766)]:
-                server = uvicorn.Server(
-                    uvicorn.Config(
-                        app,
-                        host="127.0.0.1",
-                        port=local_port,
-                        interface="asgi3",
-                        proxy_headers=False,
-                        access_log=False,
-                        lifespan="off",
-                        log_level="critical",
-                        ws="none",
-                        limit_concurrency=20,
-                    )
-                )
+                server = local_server(app, local_port)
                 servers.append(server)
                 threading.Thread(
                     target=server.run, args=([sock] if local_port == port else None,), daemon=True
@@ -346,12 +353,14 @@ def main() -> None:
                 if tick == 2 and all(s.started for s in servers):
                     import webbrowser
 
-                    webbrowser.open(LOCAL)
-                if (
-                    session.done.wait(1)
-                    or child.poll() is not None
-                    or (tick > 3 and not all(s.started for s in servers))
-                ):
+                    status.write_text("LOCAL_READY", encoding="ascii")
+                    try:
+                        webbrowser.open(LOCAL)
+                    except (OSError, webbrowser.Error):
+                        pass
+                if tick > 3 and not all(s.started for s in servers):
+                    raise RuntimeError("Local startup failed")
+                if session.done.wait(1) or child.poll() is not None:
                     break
         finally:
             child.terminate()
@@ -368,6 +377,12 @@ if __name__ == "__main__":
             Path(os.environ["LOCALAPPDATA"]) / "AutoMaintainer" / "sandbox-app" / "ngrok-status.txt"
         )
         code = path.read_text(encoding="ascii") if path.is_file() else ""
+        if code in {"LOCAL_STARTING", "LOCAL_READY", "CONNECTED"}:
+            messagebox.showerror(
+                "AutoMaintainer",
+                "ngrok conectó. Falló el asistente local. Comprueba si el puerto 8766 está ocupado.",
+            )
+            raise SystemExit(1) from None
         if not re.fullmatch("ERR_NGROK_[0-9]{1,6}|TIMEOUT", code):
             code = ""
         messagebox.showerror(

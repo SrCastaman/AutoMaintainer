@@ -117,3 +117,14 @@ def test_ngrok_endpoint_selection() -> None:
     for domain in ["ngrok-free.app", "ngrok-free.dev", "ngrok.app", "ngrok.dev"]:
         url = "https://sandbox." + domain
         assert parse(json.dumps({"msg": "started tunnel", "url": url}).encode()) == url
+
+
+def test_windowless_server(tmp_path: Path) -> None:
+    from unittest.mock import patch
+
+    server = runpy.run_path("scripts/github_session.py")["local_server"]
+    session = Session(tmp_path, "https://test.invalid/webhooks/github")
+    with patch("sys.stdout", None), patch("sys.stderr", None):
+        for app in (session.setup, session.public):
+            config = server(app, 0).config
+            assert config.host == "127.0.0.1" and not config.access_log

@@ -43,3 +43,4 @@ COMPLETED AM-043 Independent Sandbox review
 PARTIALLY_VERIFIED AM-044 Private Sandbox App registration and temporary webhook session
 PARTIALLY_VERIFIED AM-046 Sandbox HTTPS readiness and DNS diagnostics
 PARTIALLY_VERIFIED AM-047 Temporary ngrok relay for Sandbox webhooks
+COMPLETED AM-048 Phase 19 live Sandbox App delivery and windowless launcher fix

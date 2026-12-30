@@ -74,14 +74,14 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 </div><div class="box"><h2>03 / Hasta dónde llega hoy</h2>
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
-<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. Falta validar la GitHub App. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
+<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La App procesó los dos comentarios del Sandbox y descartó un reenvío duplicado. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
 <div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#sandbox19">Ver la prueba con GitHub</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
 <div class="box"><h2>Calidad de las propuestas</h2><p>En diez tareas de ejemplo con dos semillas, el modo único acertó 10 de 20 veces y cada modo por etapas 18 de 20. La muestra es pequeña y combina efectos de clasificación y búsqueda. No predice el rendimiento en otros proyectos.</p><p><a href="#experimentos">Consultar los experimentos</a></p></div>
 <div class="box"><h2>Seguridad continua</h2><p>Pasaron las auditorías configuradas y las comprobaciones en Windows y Linux. Los filtros pueden fallar. Sigue pendiente vigilar la dependencia meteorjson y estudiar el aumento de latencia observado en la fase 16.</p><p><a href="#seguridad18">Ver controles</a> · <a href="#indice16">Comparar tiempos</a></p></div>
-<div class="box"><h2>Decisiones pendientes</h2><p>Falta validar GitHub App y Langfuse con servicios reales. Las auditorías semanales y Dependabot esperan la integración en <code>main</code>. La licencia Apache 2.0 está aplicada. No se ha publicado una versión oficial.</p><p><a href="#github">Revisar GitHub</a> · <a href="LICENSE">Licencia</a></p></div></div>
+<div class="box"><h2>Decisiones pendientes</h2><p>Falta validar Langfuse con el servicio real. Las auditorías semanales y Dependabot esperan la integración en <code>main</code>. La licencia Apache 2.0 está aplicada. No se ha publicado una versión oficial.</p><p><a href="#github">Revisar GitHub</a> · <a href="LICENSE">Licencia</a></p></div></div>
 <div class="links"><a class="cta" href="#demo">Explorar la demo</a><a href="#resumen">Volver al resumen</a></div></section>
 <section id="demo"><small>DEMO Y AYUDA · CINCO CASOS</small>
 <h1>¿Qué haría con esta petición?</h1>
@@ -196,7 +196,7 @@ $r.decision</pre>
 </section>
 <section id="github"><small>05 / FASE 8 · GITHUB EN MODO LECTURA</small>
 <h2>¿Qué pasa cuando llega una incidencia?</h2>
-<p>Un webhook es un aviso que GitHub envía por HTTP cuando ocurre un evento. El receptor local escucha en <code>POST /webhooks/github</code>. Para esta demostración usamos mensajes de prueba y respuestas simuladas de la API. No hay un repositorio conectado en vivo.</p>
+<p>Un webhook es un aviso que GitHub envía por HTTP cuando ocurre un evento. El receptor local escucha en <code>POST /webhooks/github</code>. Para esta demostración usamos mensajes de prueba y respuestas simuladas de la API. La <a href="#sandbox19">fase 19</a> documenta la prueba real por separado.</p>
 <article>
 <div><b>01 → Firma</b>FastAPI recibe el mensaje. El servidor calcula una firma con el secreto compartido y la compara con la recibida antes de leer el JSON.</div>
 <div><b>02 → Filtros</b>Se comprueban la instalación, el repositorio y el remitente. Los bots se ignoran. SQLite permite reconocer entregas repetidas.</div>
@@ -533,7 +533,7 @@ caso18.onchange();
 <output id="result19" aria-live="polite"></output><p>El visor reproduce las mediciones registradas. El caso 2 − 5 también detecta una corrección incompleta que usa el valor absoluto.</p></div>
 <div class="box" id="limites19"><h2>Qué queda por validar</h2>
 <p>Los cinco ejemplos son archivos JSON del repositorio. Dos generaron planes y los otros tres se detuvieron por aclaración, rechazo o revisión humana.</p>
-<p>El panel protegido registró tanto la aprobación local como la secuencia de fallo, reintento y éxito. AutoMaintainer leyó la incidencia real y revisó el borrador mediante la API pública. Sigue pendiente recibir un evento firmado de una GitHub App instalada.</p>
+<p>El panel protegido registró tanto la aprobación local como la secuencia de fallo, reintento y éxito. AutoMaintainer leyó la incidencia real y revisó el borrador mediante la API pública. La App instalada solo en el Sandbox también leyó la incidencia y revisó el borrador con permisos de lectura.</p>
 <p>QA solo ejecutó las variantes de confianza incluidas en AutoMaintainer. No ejecutó código descargado del Sandbox.</p></div></div>
 <script>
 const case19=document.getElementById('case19');
@@ -552,13 +552,23 @@ $env:AM_DB = "$PWD\.sandbox\live.sqlite"
 <pre>$env:AM_OLLAMA_MODEL = 'qwen2.5:7b'
 .\.venv\Scripts\automaintainer plan --hybrid --repo .sandbox/checkout --issue .sandbox/checkout/issues/bug.json
 .\.venv\Scripts\automaintainer review-patch --repo .sandbox/checkout --issue .sandbox/checkout/issues/bug.json</pre></details>
-<h2>Conectar la App de pruebas</h2>
-<p>Para iniciar el túnel, abre <code>GitHubApp.cmd</code> en la carpeta del proyecto. Copia el <a href="https://dashboard.ngrok.com/get-started/your-authtoken" rel="noreferrer">Authtoken de tu cuenta de ngrok</a> en la ventana privada de Windows. Se usa solo durante la sesión. No lo compartas en el chat.</p>
-<div class="map"><small>ENTREGA AUTOMÁTICA · PENDIENTE DE VALIDACIÓN REAL</small><div class="flow">
+<h2>GitHub App · prueba real</h2>
+<p>GitHub → ngrok → verificación de firma → respuesta HTTP 200. Al reenviar <code>ping</code> e <code>installation</code>, GitHub confirmó las dos entregas. Sin firma, el receptor devolvió 401. Estos avisos comprueban la conexión y no generan análisis. <a href="reports/phase19/app.json">Ver resultados</a>.</p>
+<div class="map"><small>DOS COMENTARIOS REALES → DOS ANÁLISIS LOCALES</small><div class="flow">
+<a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1#issuecomment-8230304810"><strong>Incidencia #1</strong>/agent analyze → investigar el fallo de la resta.</a>
+<a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2#issuecomment-8230306502"><strong>Borrador #2</strong>/agent review → revisión guardada para ad2baaf. El clasificador pidió aclaraciones.</a>
+<a href="reports/phase19/app.json"><strong>Reenvío de la PR</strong>DUPLICATE → siguen existiendo dos análisis y una única revisión.</a>
+</div></div>
+<p>GitHub recibió HTTP 200 y ANALYZED en ambos casos. El análisis automático usa reglas locales, sin Ollama. Las respuestas se guardan en local. La App no publicó comentarios, cambios ni aprobaciones.</p>
+<details><summary>Cómo repetir la conexión en Windows</summary>
+<p><strong>Prueba real del túnel · 30/12/2026.</strong> El arranque sin consola de Windows ya funciona. La petición pública llegó al receptor correcto. Antes de activar la App, el webhook respondió 503 (en espera) y las rutas del panel, el registro y la documentación devolvieron 404. La comprobación de HTTPS se repite al iniciar cada sesión.</p>
+<p>Para iniciar el túnel, abre <code>GitHubApp.cmd</code> en la carpeta del proyecto. Copia el <a href="https://dashboard.ngrok.com/get-started/your-authtoken" rel="noreferrer">Authtoken de tu cuenta de ngrok</a> en la ventana privada de Windows. Se usa solo durante la sesión. No lo compartas en el chat. Si ngrok conecta pero el asistente no se abre, visita <a href="http://127.0.0.1:8766/">el asistente local</a>. Comprueba que ninguna otra sesión ocupa el puerto 8766 antes de repetir.</p>
+<div class="map"><small>NGROK · CONEXIÓN Y ANÁLISIS VERIFICADOS</small><div class="flow">
 <a href="http://127.0.0.1:8766/"><strong>1 · Abrir el asistente local</strong>Espera a que el asistente confirme la conexión HTTPS. Registra la App privada en tu cuenta SrCastaman.</a>
 <a href="#github"><strong>2 · Instalar</strong>Marca «Only select repositories» y elige únicamente AutoMaintainer-Sandbox. Comprueba los permisos de lectura.</a>
 <a href="http://127.0.0.1:8766/"><strong>3 · Verificar</strong>Vuelve al asistente para comprobar la instalación. Una entrega firmada confirma el recorrido por el túnel.</a></div></div>
 <p>GitHub → HTTPS de ngrok → receptor de firmas → análisis local. El panel y el registro quedan fuera del túnel. Si aparece «Esperando conexión», la dirección temporal aún no llega a este equipo. El asistente envía una petición vacía cada 20 segundos y comprueba que la respuesta corresponde a esta sesión. El aviso «HTTPS verificado» confirma el recorrido hasta el receptor. Para validar GitHub falta una entrega firmada. Actualiza el estado sin reiniciar el túnel. La sesión dura hasta una hora. En GitHub, abre Advanced → Recent Deliveries y reenvía la primera entrega tras verificar la instalación. Actualiza el asistente para comprobar la firma. Al terminar, desactiva el webhook en GitHub y cierra el túnel desde el asistente. Comprueba la URL en cada sesión. El dominio de desarrollo de ngrok puede mantenerse entre conexiones. La incidencia #1 y la PR #2 son anteriores a la instalación y no generan eventos retroactivos.</p>
+</details>
 <p><a href="reports/phase19/validation.json">Evidencias de la validación</a> · <a href="#github">Cómo funciona la GitHub App</a> · <a href="#estado">Estado del proyecto</a></p>
 </section>
 <section id="fases"><small>17 / DESARROLLO INCREMENTAL</small><h2>Las 20 fases</h2><p>Abre la fase que te interese. Las pruebas locales, las simulaciones y las integraciones reales se identifican por separado.</p>
