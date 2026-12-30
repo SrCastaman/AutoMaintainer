@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:5vw 4vw;background:#f6f5ef;color:#162f32;font:17px/1.55 system-ui}header,section{border-bottom:1px solid #bdcbc6;padding-bottom:28px;margin-bottom:32px}h1{font-size:clamp(32px,6vw,72px);line-height:1.04;letter-spacing:-.05em;margin:24px 0}small,b,code{font: bold 14px monospace;color:#00705c}p{max-width:72ch}article{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}article div{flex:1 1 155px;background:#133438;color:white;padding:18px;border-radius:12px}article b{display:block;color:#9beaca;margin-bottom:14px}button{border:1px solid #75938b;background:transparent;padding:10px 15px;border-radius:30px;font:inherit;cursor:pointer;margin:4px}button[aria-pressed=true]{background:#126552;color:white}output{display:block;padding:20px;background:#deeee5;margin-top:12px;border-left:4px solid #00705c}details{border-top:1px solid #ccd4ce;padding:16px 0}summary{cursor:pointer;font-weight:600}summary b{margin:0 16px}i{float:right;font:13px monospace;color:#566567}pre{overflow:auto;background:#132f33;color:#ccf2df;padding:20px;border-radius:10px}@media(max-width:600px){i{float:none;display:block;margin-left:35px}}
 </style>
-<header><small>AUTOMAINTAINER / GUÍA DE ARQUITECTURA</small><h1>De una incidencia<br>a un plan de cambio</h1><p>Un único programa Python coordina módulos especializados. Puedes cambiar el modelo sin cambiar la búsqueda de archivos ni las reglas de aprobación.</p></header>
+<header><small>AUTOMAINTAINER / GUÍA DE ARQUITECTURA</small><h1>De una incidencia<br>a un plan de cambio</h1><p><a href="#lanzamiento">Fase 15 · Demo y capturas</a> · <a href="#panel">Panel local</a></p><p>Un único programa Python coordina módulos especializados. Puedes cambiar el modelo sin cambiar la búsqueda de archivos ni las reglas de aprobación.</p></header>
 <section><small>01 / FLUJO LOCAL</small><h2>¿Qué ocurre al ejecutar plan?</h2>
 <article><div><b>01 → cli.py</b>Lee la incidencia y valida los campos.</div><div><b>02 → analysis.py</b>Aplica reglas de riesgo y consulta al proveedor cuando procede.</div><div><b>03 → research.py</b>Busca archivos y funciones relacionados.</div><div><b>04 → architect()</b>Propone pasos, pruebas y reversión.</div><div><b>05 → workflow.py</b>Comprueba la política y devuelve JSON.</div></article>
 <p><strong>LangGraph</strong> dirige todo el recorrido. Cada transición actualiza SQLite. La cancelación se comprueba entre pasos. El plan termina antes de editar el código.</p>
@@ -305,7 +305,33 @@ npm.cmd --prefix dashboard run build
 <p>Abre <a href="http://127.0.0.1:8765/" target="_blank" rel="noreferrer">el panel local</a> en una pestaña nueva. Detén el servidor con Ctrl+C. El historial depende de AM_DB y los experimentos se muestran por separado.</p>
 <details><summary>¿Qué significa cada estado?</summary><p><strong>Active</strong> indica el último paso registrado. Una ejecución interrumpida puede seguir apareciendo aquí. Con <strong>Request cancellation</strong> solicitas detenerla en el próximo punto de control. Una llamada en curso puede terminar antes. El flujo comprueba la solicitud y guarda el estado en la misma transacción de SQLite. Si ya terminó, el panel rechaza la solicitud. Comprueba que aparezca CANCELLED.</p><p><strong>Approvals</strong> muestra solicitudes que requieren intervención humana. El panel no concede permisos ni publica cambios.</p></details>
 <details><summary>¿Por qué faltan datos?</summary><p>Los repositorios se identifican con las primeras doce cifras hexadecimales de su identificador. Unknown significa que no se registró un coste. Los parches se guardan solo en ejecuciones nuevas con <code>$env:AM_STORE_DIFFS='1'</code> y redacción estándar. Pueden contener código privado. Se conservan hasta 32.000 caracteres junto con la ejecución.</p></details></section>
-<section><small>12 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 14.</p>
+<section id="lanzamiento"><small>12 / FASE 15 · PREPARACIÓN DE LA PUBLICACIÓN</small>
+<h2>Prueba el proyecto en tu equipo</h2>
+<p>Desde la raíz de una copia limpia, con Git y Python 3.14 en Windows, ejecuta en PowerShell estas instrucciones. El entorno básico funciona sin Ollama ni credenciales.</p>
+<pre style="overflow:auto">py -3.14 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-core.lock
+.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\.venv\Scripts\python scripts/demo.py</pre>
+<article><div><b>1 · Entrada</b>Cinco incidencias JSON describen un error, una función nueva y tres peticiones que requieren detenerse.</div><div><b>2 · Decisión</b>El proveedor determinista clasifica cada caso. El flujo guarda los estados en una base temporal.</div><div><b>3 · Verificación</b>La demo comprueba los resultados, localiza calculator.py y elimina su base temporal al terminar.</div></article>
+<h3>Explora las capturas reales</h3>
+<label for="vista15">Escenario </label><select id="vista15" style="font:inherit;padding:8px;max-width:100%"><option>Plan de corrección</option><option>Revisión humana</option></select>
+<figure style="margin:1em 0"><a id="zoom15" href="docs/monitor.png"><img id="foto15" loading="lazy" src="docs/monitor.png" alt="Panel con el plan de corrección" style="width:100%;border:1px solid #bdcbc6;border-radius:12px"></a>
+<figcaption id="nota15" aria-live="polite"></figcaption></figure>
+<script>
+const vista15=document.getElementById('vista15');
+vista15.onchange=()=>{
+ const human=vista15.selectedIndex===1;
+ const foto=document.getElementById('foto15');
+ foto.src=human?'docs/approval.png':'docs/monitor.png';
+ foto.alt=human?'Solicitud detenida para revisión humana':'Historial y etapas del plan de corrección';
+ document.getElementById('zoom15').href=foto.src;
+ document.getElementById('nota15').textContent=human?'La solicitud de desactivar la autenticación queda en espera. El panel no permite aprobarla.':'El error de resta llega a COMPLETED. El plan identifica calculator.py sin ejecutar el código. Los resultados inferiores proceden de la segunda tanda de la fase 13.';
+};vista15.onchange();
+</script>
+<details><summary>Qué comprueba la integración continua</summary><p>El flujo de GitHub Actions instala el entorno básico, valida las dependencias, el formato y los tipos, ejecuta las pruebas y la demo y compila el panel. En Windows, el entorno básico pasó 105 pruebas y omitió 7 opcionales. El entorno completo pasó 112 con Qwen local. Edge comprobó ambas capturas. Estos resultados son locales.</p></details>
+<details open><summary>Estado de distribución</summary><p>La instalación básica excluye ChromaDB y orjson. La búsqueda avanzada y los nuevos experimentos requieren esas dependencias con avisos abiertos. Puedes consultar los informes existentes sin instalarlas. Sigue pendiente elegir la licencia y autorizar la distribución pública.</p></details>
+<p><a href="docs/architecture.md">Diagramas</a> · <a href="docs/configuration.md">Configuración</a> · <a href="docs/dependencies.md">Licencias de dependencias</a> · <a href="SECURITY.md">Seguridad</a> · <a href="docs/release-notes.md">Notas de versión</a></p></section>
+<section><small>13 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 15.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -321,7 +347,7 @@ npm.cmd --prefix dashboard run build
 <details open><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
 <details open><summary><b>13</b>Evaluación <i>Verificada</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Verificada</i></summary><p>Consultar solicitudes y cancelar ejecuciones. <a href="#panel">Abrir instrucciones</a>.</p></details>
-<details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
+<details ><summary><b>15</b>Lanzamiento <i>En revisión</i></summary><p><a href="#lanzamiento">Ejecutar la demo y consultar capturas y límites de distribución.</a></p></details></section>
 <small>12 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

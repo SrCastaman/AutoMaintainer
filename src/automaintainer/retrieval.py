@@ -122,8 +122,13 @@ class Index:
     def __init__(
         self, root: Path, cache: Path, encoder: Embed = embed, model: str = "all-minilm-v1"
     ):
-        import chromadb
-        from chromadb.config import Settings
+        try:
+            import chromadb
+            from chromadb.config import Settings
+        except ModuleNotFoundError as error:
+            raise RuntimeError(
+                "Optional retrieval dependencies missing. See SECURITY.md and README.md."
+            ) from error
 
         if not root.is_dir() or not safe(root) or cache.resolve().is_relative_to(root.resolve()):
             raise ValueError("Use a regular repository and an external index directory")

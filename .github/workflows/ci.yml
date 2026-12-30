@@ -1,0 +1,28 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: python -m pip install -r requirements-core.lock
+      - run: python -m pip install -e ".[dev]"
+      - run: python -m pip check
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy src
+      - run: python -m pytest -q --basetemp="$env:RUNNER_TEMP/am-pytest-${{ github.run_id }}"
+      - run: python scripts/demo.py
+      - run: npm.cmd --prefix dashboard ci --ignore-scripts
+      - run: npm.cmd --prefix dashboard run build

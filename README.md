@@ -1,8 +1,30 @@
 ﻿# AutoMaintainer
 
-Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until pruned or removed. Keep secrets out of issues and protect both the database and JSON output.
+Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Remote publication is disabled.
 
-Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
+## Quick start
+
+Use a fresh checkout with Git and Python 3.14 on Windows. The core demo needs no credentials, Node, Ollama or target execution. In PowerShell from the project root run
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-core.lock
+.\.venv\Scripts\python -m pip install -e ".[dev]"
+.\.venv\Scripts\python -m pip check
+.\.venv\Scripts\python scripts/demo.py
+```
+
+To plan one issue directly, run `.\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository`. This writes a snapshot to your regular AM_DB.
+
+The [demo](scripts/demo.py) checks five [example issues](examples/issues) with a fresh temporary database and deterministic provider. Expect clarification for the ambiguous request, rejection for zero latency, a human review stop for authentication, and completed plans for the feature and bug. IDs and timings vary. Run `.\.venv\Scripts\automaintainer --help` for commands. Activate the environment with `.\.venv\Scripts\Activate.ps1` before using unqualified commands.
+
+[Architecture](docs/architecture.md) · [Spanish interactive guide](arquitectura.html) · [Configuration](docs/configuration.md) · [Security](SECURITY.md) · [Dependency inventory](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Release notes](docs/release-notes.md)
+
+[![Actual local dashboard after running the example issues](docs/monitor.png)](docs/monitor.png)
+
+See the [human review stop](docs/approval.png). To regenerate both screenshots after building the dashboard, install Microsoft Edge and run `python scripts/demo.py --screenshots` in the activated environment. This overwrites the two PNG files. The benchmark table uses the saved second batch. The demo does not run inference.
+
+Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until pruned or removed. Keep secrets out of issues and protect both the database and JSON output.
 
 ## Optional local dashboard
 
@@ -21,6 +43,8 @@ Use on a trusted single-user machine only. Any local process can access this una
 Optional Windows Edge check after building with the environment activated: `python dashboard/smoke.py`. It uses temporary synthetic records and a separate local server.
 
 ## Controlled maintenance benchmark
+
+Generating new results requires the [optional retrieval environment](#python-retrieval-opt-in).
 
 From the project root, start Ollama with qwen2.5:7b and all-minilm already installed. Use only the bundled, trusted dataset. The command creates a new directory and refuses to overwrite an existing one.
 
@@ -61,7 +85,7 @@ Optional export-trace ID sends one trace to LANGFUSE_BASE_URL with LANGFUSE_PUBL
 
 ## Python retrieval (opt-in)
 
-Use the project lockfile to install ChromaDB, Tree-sitter and the Python grammar. For semantic search install Ollama and run `ollama pull all-minilm` once. The embedding model is independent of AM_OLLAMA_MODEL. No remote embedding API is used.
+Advanced retrieval, plan --hybrid and new benchmark runs require the optional retrieval extra. Review [open advisories](SECURITY.md) first. Keep it out of the core environment. The full research setup uses requirements.lock and the .[dev,retrieval] editable extra in a separate environment. Reading saved reports needs only the core. For semantic search install Ollama and run `ollama pull all-minilm` once. The embedding model is independent of AM_OLLAMA_MODEL. No remote embedding API is used.
 
 ```powershell
 .\.venv\Scripts\automaintainer retrieve --repo examples/sample_repository --query "Compute the difference between numbers"
@@ -133,7 +157,7 @@ The optional repository file is `.automaintainer.yml`. See [.automaintainer.exam
 | Field | Meaning |
 |---|---|
 | version | Required integer 1 |
-| autonomy_level | Required integer 0 (issue analysis), 1 (also plan and in-memory patch), or 2 (also temporary Git preview, QA and review) |
+| autonomy_level | Required integer 0 (issue analysis), 1 (also plan and temporary Git preview), or 2 (also QA and review) |
 | dry_run | Defaults to true. False is rejected. |
 | security.forbidden_paths | Additional blocked patterns, default empty |
 | security.require_approval | Additional patterns that stop for human review, default empty |
@@ -178,19 +202,6 @@ The CLI creates a fresh plan, then authorizes one exact primary Python path. The
 ```
 
 Use UTF-8 and LF within snippets. Limits are 16 KiB for proposal JSON, 64,000 bytes for the source, 20 lines and 2,048 characters per side, and 16,000 bytes for the Git diff. The old snippet must occur exactly once. Only simple ASCII paths are supported. Git uses a temporary unborn branch with a staged, LF-normalized baseline. The preview restores and discards the workspace. Save stdout for review. The execution ID links planning and patch metrics. A successful plan can precede a rejected patch. No remote, commits, target execution or persistent edits are involved.
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python -m pip install -r requirements.lock
-.\.venv\Scripts\python -m pip install -e ".[dev]"
-$env:AM_DB = "$PWD\.demo.sqlite"
-.\.venv\Scripts\automaintainer analyze --issue examples/issues/ambiguous.json
-.\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository
-.\.venv\Scripts\pytest --cov=automaintainer
-.\.venv\Scripts\ruff check .
-.\.venv\Scripts\ruff format --check .
-.\.venv\Scripts\mypy src
-```
 
 On Linux use .venv/bin/ instead of .venv\Scripts\ and export AM_DB. The default database is ~/.automaintainer.sqlite. Keep it outside target repositories. Execution IDs go to stderr. Pass the ID to `automaintainer status ID` or `automaintainer cancel ID`. Cancellation and the 20-minute deadline are checked between nodes. Interrupted runs are inspectable but cannot resume. Use --max-bytes to limit issue size.
 

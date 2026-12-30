@@ -31,6 +31,15 @@ try {
   );
   await p.goto(pathToFileURL("../arquitectura.html").href);
   await p.locator("#panel").waitFor({ state: "attached" });
+  for (const index of [0, 1]) {
+    await p.locator("#vista15").selectOption({ index });
+    await p.locator("#foto15").scrollIntoViewIfNeeded();
+    await p.locator("#foto15").evaluate((img) => img.decode());
+    assert.match(
+      await p.locator("#zoom15").getAttribute("href"),
+      index ? /approval.png$/ : /monitor.png$/,
+    );
+  }
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();

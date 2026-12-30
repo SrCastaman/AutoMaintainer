@@ -1,4 +1,5 @@
 from contextlib import closing
+from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -7,11 +8,16 @@ from automaintainer.domain import Issue
 from automaintainer.retrieval import Index, chunks, evaluate_cases
 from automaintainer.workflow import Store, execute
 
+requires_index = pytest.mark.skipif(
+    find_spec("chromadb") is None, reason="Optional retrieval backend"
+)
+
 
 def vectors(texts: list[str]) -> list[list[float]]:
     return [[1.0, 0.0] if "subtract" in s or "difference" in s else [0.0, 1.0] for s in texts]
 
 
+@requires_index
 def test_incremental(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -42,6 +48,7 @@ def test_incremental(tmp_path: Path) -> None:
     assert index.collection.count() == 0
 
 
+@requires_index
 def test_isolation(tmp_path: Path) -> None:
     for folder in ["one", "two"]:
         root = tmp_path / folder
@@ -76,6 +83,7 @@ def test_exclusions(tmp_path: Path) -> None:
     assert not research(Issue(title="hidden", body="hidden"), tmp_path)[1]
 
 
+@requires_index
 def test_baseline_does_not_inject_query(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -87,6 +95,7 @@ def test_baseline_does_not_inject_query(tmp_path: Path) -> None:
     assert evaluate_cases(index, cases)["baseline"]["ranks"] == [0]
 
 
+@requires_index
 def test_metrics(tmp_path: Path) -> None:
     index = Index(Path("examples/retrieval"), tmp_path / "db", vectors, "fake")
     index.sync()
@@ -97,6 +106,7 @@ def test_metrics(tmp_path: Path) -> None:
     assert metrics["hybrid"]["hit_at_1"] == 1
 
 
+@requires_index
 def test_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "automaintainer.retrieval.Index",
@@ -114,6 +124,7 @@ def test_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert state.evidence[0].relevance
 
 
+@requires_index
 def test_lexical_without_model(tmp_path: Path) -> None:
     def offline(_: list[str]) -> list[list[float]]:
         raise AssertionError("Unexpected embedding call")
@@ -121,3 +132,11 @@ def test_lexical_without_model(tmp_path: Path) -> None:
     index = Index(Path("examples/retrieval"), tmp_path / "cache", offline, "offline")
     assert index.sync(lexical_only=True)["embedded"] == 0
     assert index.search("fahrenheit", "lexical")[0].symbol == "celsius_to_fahrenheit"
+
+
+def test_missing_optional_backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+
+    monkeypatch.setitem(sys.modules, "chromadb", None)
+    with pytest.raises(RuntimeError, match="Optional retrieval"):
+        Index(tmp_path, tmp_path.parent / "index", vectors)
