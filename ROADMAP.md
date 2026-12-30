@@ -401,3 +401,7 @@ Apply the approved Apache-2.0 license. Replace ChromaDB with SQLite and NumPy, p
 ### PHASE 17 — SECURITY HARDENING
 
 Protect dashboard access, isolate trusted QA in an opt-in restricted container, screen untrusted inputs before inference, strengthen secret handling and verify policy boundaries.
+
+### PHASE 18 — CONTINUOUS SECURITY
+
+Run scheduled and change-triggered dependency, secret and static checks. Produce CycloneDX inventories. Configure Dependabot and document triage and activation.

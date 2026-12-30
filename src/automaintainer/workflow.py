@@ -70,12 +70,17 @@ class Store:
         if days < 1:
             raise ValueError("Retention must be positive")
         cutoff = time_ns() - days * 86400 * 10**9
-        condition = " WHERE json_extract(payload,'$.trace.started_ns') BETWEEN 1 AND ?"
         with self.db:
             if apply:
-                return self.db.execute("DELETE FROM runs" + condition, (cutoff,)).rowcount
+                return self.db.execute(
+                    "DELETE FROM runs WHERE json_extract(payload,'$.trace.started_ns') BETWEEN 1 AND ?",
+                    (cutoff,),
+                ).rowcount
             return int(
-                self.db.execute("SELECT COUNT(*) FROM runs" + condition, (cutoff,)).fetchone()[0]
+                self.db.execute(
+                    "SELECT COUNT(*) FROM runs WHERE json_extract(payload,'$.trace.started_ns') BETWEEN 1 AND ?",
+                    (cutoff,),
+                ).fetchone()[0]
             )
 
     def save(self, state: ExecutionState) -> None:
