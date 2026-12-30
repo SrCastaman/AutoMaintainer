@@ -23,6 +23,29 @@ app = typer.Typer(pretty_exceptions_enable=False)
 
 
 @app.command()
+def dashboard(
+    port: int = typer.Option(8765, min=1024, max=65535),
+    report: Path | None = typer.Option(None, exists=True, dir_okay=False),
+) -> None:
+    """Serve the optional local monitor from a built checkout."""
+    import uvicorn
+
+    from .dashboard import create_app
+
+    assets = Path(__file__).resolve().parents[2] / "dashboard" / "dist"
+    if not (assets / "index.html").is_file():
+        raise typer.BadParameter(
+            "Build dashboard first with npm ci and npm run build in dashboard/"
+        )
+    db = Path(os.getenv("AM_DB", str(Path.home() / ".automaintainer.sqlite"))).resolve()
+    try:
+        monitor = create_app(db, assets, report, port)
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError):
+        raise typer.BadParameter("Invalid benchmark results file") from None
+    uvicorn.run(monitor, host="127.0.0.1", port=port, proxy_headers=False)
+
+
+@app.command()
 def benchmark(
     output: Path = typer.Option(...),
     dataset: Path = Path("benchmarks/tasks.json"),
@@ -46,6 +69,8 @@ def finish(
 ) -> None:
     record(state, stage, start, outcome)
     if diff:
+        if os.getenv("AM_STORE_DIFFS") == "1":
+            state.dashboard_diff = diff[:32000]
         state.trace.files_changed = 1
         state.trace.lines_changed = sum(
             line.startswith(("+", "-")) for line in diff[diff.index("@@") :].splitlines()

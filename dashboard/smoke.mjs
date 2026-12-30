@@ -1,0 +1,43 @@
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+const browser = await chromium.launch({ channel: "msedge", headless: true });
+try {
+  const p = await browser.newPage();
+  p.setDefaultTimeout(8000);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const url = process.argv[2];
+  for (let i = 0; i < 30; i++) {
+    try {
+      await p.goto(url);
+      break;
+    } catch {
+      await p.waitForTimeout(500);
+    }
+  }
+  await p.getByText("10/20", { exact: true }).waitFor();
+  await p.getByText("Approvals · 1").click();
+  await p.getByText(/Human review/).waitFor();
+  assert.equal(await p.locator("img").count(), 0);
+  await p.getByText("Active · 1").click();
+  p.once("dialog", (d) => d.accept());
+  await p.getByText("Request cancellation").click();
+  await p.getByText(/Cancellation requested for/).waitFor();
+  await p.getByRole("heading", { name: "Cancellation requested" }).waitFor();
+  await p.setViewportSize({ width: 375, height: 800 });
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  await p.goto(pathToFileURL("../arquitectura.html").href);
+  await p.locator("#panel").waitFor({ state: "attached" });
+  const popup = p.waitForEvent("popup");
+  await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
+  await p.locator("#panel a").click();
+  const monitor = await popup;
+  await monitor.getByText("10/20", { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log("Edge smoke passed");
+} finally {
+  await browser.close();
+}

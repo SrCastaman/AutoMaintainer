@@ -12,6 +12,16 @@ from .domain import ExecutionState, Issue, Provider
 from .observability import record, repo_id, snapshot
 from .research import architect, research, targets
 
+STAGES = [
+    "RECEIVED",
+    "ANALYZING_ISSUE",
+    "RETRYING",
+    "RESEARCHING_CODEBASE",
+    "EVALUATING_FEASIBILITY",
+    "PLANNING",
+    "POLICY_CHECK",
+]
+
 
 class Store:
     def close(self) -> None:
@@ -185,21 +195,11 @@ def execute(
             result = "TIMEOUT"
         return transition(run, result)
 
-    stages = [
-        "RECEIVED",
-        "ANALYZING_ISSUE",
-        "RETRYING",
-        "RESEARCHING_CODEBASE",
-        "EVALUATING_FEASIBILITY",
-        "PLANNING",
-        "POLICY_CHECK",
-    ]
-
     def route(data: Shared) -> str:
         status = data["run"].status
-        return status if status in stages else END
+        return status if status in STAGES else END
 
-    for stage in stages:
+    for stage in STAGES:
         graph.add_node(stage, RunnableLambda(step))
         graph.add_conditional_edges(stage, route)
     graph.add_edge(START, "RECEIVED")

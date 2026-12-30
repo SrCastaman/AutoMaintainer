@@ -95,6 +95,7 @@ class Trace(Model):
 
 
 class ExecutionState(Model):
+    dashboard_diff: str | None = None
     trace: Trace = Trace()
     model_name: str | None = None
     usage: dict[str, int | float] = {}

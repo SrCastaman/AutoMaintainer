@@ -4,6 +4,22 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Optional local dashboard
+
+From an editable checkout with the Python environment activated and Node installed (tested with Node 26.15), run the following from the project root.
+
+```powershell
+npm.cmd --prefix dashboard ci
+npm.cmd --prefix dashboard run build
+automaintainer dashboard --report reports/phase13-repeat/results.json
+```
+
+Open http://127.0.0.1:8765/ and stop with Ctrl+C. Omit --report for execution data alone. The React and TypeScript client polls FastAPI every five seconds. The repository filter uses hashed identifiers from the latest 100 snapshots in AM_DB. Active means last known graph state, including potentially interrupted runs. Cancellation requests take effect at graph checkpoints and cannot interrupt a model call or subsequent QA. Approval requests are read-only. Missing actual costs differ from estimated benchmark costs.
+
+Use on a trusted single-user machine only. Any local process can access this unauthenticated service. Never forward its port. Use an operator-controlled database outside target repositories. Setting AM_STORE_DIFFS=1 for preview or QA retains up to 32,000 characters in new standard snapshots. Masking is heuristic and may leave private code or secrets. Strict redaction omits diffs. Changing settings does not erase existing snapshots. Apply the existing retention command to prune old records.
+
+Optional Windows Edge check after building with the environment activated: `python dashboard/smoke.py`. It uses temporary synthetic records and a separate local server.
+
 ## Controlled maintenance benchmark
 
 From the project root, start Ollama with qwen2.5:7b and all-minilm already installed. Use only the bundled, trusted dataset. The command creates a new directory and refuses to overwrite an existing one.

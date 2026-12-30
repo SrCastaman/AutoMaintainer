@@ -20,6 +20,8 @@ COMPLETED AM-025 Phase 11 advanced retrieval
 COMPLETED AM-026 Independent phase 11 review
 COMPLETED AM-027 Observability and memory
 COMPLETED AM-028 Independent phase 12 review
-IN_REVIEW AM-029 Benchmarking and experiments
-IN_PROGRESS AM-030 Independent phase 13 review
-BACKLOG AM-031 Dashboard
+COMPLETED AM-029 Benchmarking and experiments
+COMPLETED AM-030 Independent phase 13 review
+IN_REVIEW AM-031 Dashboard
+IN_PROGRESS AM-032 Independent phase 14 review
+BACKLOG AM-033 Public release preparation

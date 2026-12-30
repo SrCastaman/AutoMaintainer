@@ -1,0 +1,72 @@
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from automaintainer.cli import finish
+from automaintainer.dashboard import create_app
+from automaintainer.domain import ExecutionState
+from automaintainer.workflow import Store
+
+
+def test_local_dashboard(tmp_path: Path) -> None:
+    db = tmp_path / "local.sqlite"
+    assets = tmp_path / "static"
+    assets.mkdir()
+    (assets / "index.html").write_text("monitor")
+    report = Path("reports/phase13-repeat/results.json")
+    client = TestClient(create_app(db, assets, report, 8765), base_url="http://127.0.0.1:8765")
+    assert client.get("/").text == "monitor"
+    assert (
+        client.get("/", headers={"sec-fetch-site": "cross-site", "sec-fetch-dest": "document"}).text
+        == "monitor"
+    )
+    assert client.get("/api/runs", headers={"host": "rebinding.example"}).status_code == 403
+    assert client.get("/api/runs", headers={"sec-fetch-site": "cross-site"}).status_code == 403
+    with closing(Store(db)) as store:
+        run = ExecutionState(status="PLANNING")
+        run.trace.tests = ["FAILED", "PASSED"]
+        run.trace.solution = "private"
+        store.save(run)
+        result = client.get("/api/runs")
+        assert result.headers["cache-control"] == "no-store"
+        assert "private" not in result.text
+        assert result.json()["scores"]["single"]["runs"] == 20
+        assert result.json()["runs"][0]["tests"] == run.trace.tests
+        url = "/api/cancel/" + run.id
+        headers = {"X-AM-Action": "cancel"}
+        assert client.post(url).status_code == 403
+        assert (
+            client.post(url, headers={**headers, "origin": "https://other.example"}).status_code
+            == 403
+        )
+        assert not store.cancelled(run.id)
+        assert client.post(url, headers=headers).status_code == 202
+        assert store.cancelled(run.id)
+        assert client.post(url, headers=headers).status_code == 409
+        assert client.post(url + "missing", headers=headers).status_code == 404
+        for status in ("COMPLETED", "WAITING_FOR_APPROVAL", "FAILED"):
+            done = ExecutionState(status=status)
+            store.save(done)
+            assert client.post("/api/cancel/" + done.id, headers=headers).status_code == 409
+            assert not store.cancelled(done.id)
+
+
+@pytest.mark.parametrize(
+    ("enabled", "mode", "retained"),
+    [("0", "standard", False), ("1", "standard", True), ("1", "strict", False)],
+)
+def test_diff_retention(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, enabled: str, mode: str, retained: bool
+) -> None:
+    db = tmp_path / "runs.sqlite"
+    monkeypatch.setenv("AM_DB", str(db))
+    monkeypatch.setenv("AM_STORE_DIFFS", enabled)
+    monkeypatch.setenv("AM_REDACTION", mode)
+    run = ExecutionState(status="COMPLETED")
+    finish(run, tmp_path / "target", "DEVELOPER", 1, "PREVIEW", "@@\n+access_token=example")
+    with closing(Store(db)) as store:
+        diff = store.get(run.id).dashboard_diff
+        assert bool(diff) == retained
+        assert "example" not in (diff or "")

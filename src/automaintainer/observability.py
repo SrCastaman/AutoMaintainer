@@ -52,7 +52,7 @@ def masked(value: Any) -> Any:
 def snapshot(state: ExecutionState) -> str:
     data = state.model_dump(mode="json")
     if os.getenv("AM_REDACTION", "standard") != "standard":
-        data.update(repository=None, plan=None, evidence=[], model_name=None)
+        data.update(dashboard_diff=None, repository=None, plan=None, evidence=[], model_name=None)
         if data["analysis"]:
             data["analysis"].update(
                 summary="[REDACTED]",

@@ -1,0 +1,90 @@
+"""Local-only monitor. Never open target files or execute target code."""
+
+import json
+from collections.abc import Awaitable, Callable
+from contextlib import closing
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.staticfiles import StaticFiles
+
+from .observability import summary
+from .workflow import STAGES, Store
+
+
+def create_app(db: Path, assets: Path, report: Path | None, port: int) -> FastAPI:
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    host = f"127.0.0.1:{port}"
+    scores = {}
+    if report:
+        with report.open("rb") as stream:
+            raw = stream.read(1048577)
+        if len(raw) > 1048576:
+            raise ValueError
+        data = json.loads(raw)
+        for name, row in data["summary"].items():
+            scores[name] = {
+                k: float(row[k])
+                for k in ("runs", "successes", "tokens", "median_ms", "estimated_cost")
+            }
+
+    @app.middleware("http")
+    async def local(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        if (
+            request.headers.get("host") != host
+            or request.headers.get("origin", f"http://{host}") != f"http://{host}"
+            or (
+                request.headers.get("sec-fetch-site", "none") not in {"none", "same-origin"}
+                and not (
+                    request.method == "GET"
+                    and request.url.path == "/"
+                    and request.headers.get("sec-fetch-dest") == "document"
+                )
+            )
+        ):
+            return Response(status_code=403)
+        if request.method == "POST" and request.headers.get("x-am-action") != "cancel":
+            return Response(status_code=403)
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
+    @app.get("/api/runs")
+    def runs() -> dict[str, Any]:
+        with closing(Store(db)) as store:
+            items = []
+            for state in store.recent(None, 100):
+                row = summary(state)
+                row.pop("solution", None)
+                items.append(
+                    dict(
+                        row,
+                        active=state.status in STAGES,
+                        requested=store.cancelled(state.id),
+                        diff=state.dashboard_diff,
+                    )
+                )
+            return {"runs": items, "scores": scores}
+
+    @app.post("/api/cancel/{key}", status_code=202)
+    def cancel(key: str) -> dict[str, bool]:
+        with closing(Store(db)) as store, store.db:
+            store.db.execute("BEGIN IMMEDIATE")
+            try:
+                state = store.get(key)
+            except KeyError:
+                raise HTTPException(404) from None
+            if state.status not in STAGES or store.cancelled(key):
+                raise HTTPException(409)
+            store.cancel(key)
+        return {"requested": True}
+
+    app.mount("/", StaticFiles(directory=assets, html=True))
+    return app

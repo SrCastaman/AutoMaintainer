@@ -295,7 +295,17 @@ caso13.onchange();
 .\.venv\Scripts\automaintainer benchmark --output $salida --repeats 2</pre>
 <p>Requiere Ollama con qwen2.5:7b y all-minilm instalados. Las operaciones de prueba están acotadas. El programa no ejecuta código generado por el modelo.</p>
 </section>
-<section><small>11 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 13.</p>
+<section id="panel"><small>11 / FASE 14 · SUPERVISIÓN</small>
+<h2>¿Qué está haciendo AutoMaintainer?</h2>
+<article><div><b>01 → SQLite</b>El flujo guarda el estado de cada etapa, su duración y el resultado de las pruebas.</div><div><b>02 → FastAPI</b>Lee las últimas 100 ejecuciones y, si lo indicas, un informe de experimentos.</div><div><b>03 → React</b>El panel consulta los datos cada cinco segundos y permite filtrar por repositorio.</div></article>
+<p>Validación local en Edge con datos de prueba, filtros, solicitud de cancelación y vista móvil de 375 píxeles. La suite de Python pasó 106 pruebas.</p><h3>Cómo abrir el panel</h3><p>En PowerShell, desde la raíz del proyecto con Node.js y el entorno Python instalados, ejecuta estas líneas. Las dos primeras preparan la interfaz.</p>
+<pre style="overflow:auto">npm.cmd --prefix dashboard ci
+npm.cmd --prefix dashboard run build
+.\.venv\Scripts\automaintainer dashboard --report reports/phase13-repeat/results.json</pre>
+<p>Abre <a href="http://127.0.0.1:8765/" target="_blank" rel="noreferrer">el panel local</a> en una pestaña nueva. Detén el servidor con Ctrl+C. El historial depende de AM_DB y los experimentos se muestran por separado.</p>
+<details><summary>¿Qué significa cada estado?</summary><p><strong>Active</strong> indica el último paso registrado. Una ejecución interrumpida puede seguir apareciendo aquí. Con <strong>Request cancellation</strong> solicitas detenerla en el próximo punto de control. Una llamada en curso puede terminar antes. Comprueba que aparezca CANCELLED.</p><p><strong>Approvals</strong> muestra solicitudes que requieren intervención humana. El panel no concede permisos ni publica cambios.</p></details>
+<details><summary>¿Por qué faltan datos?</summary><p>Los repositorios se identifican con las primeras doce cifras hexadecimales de su identificador. Unknown significa que no se registró un coste. Los parches se guardan solo en ejecuciones nuevas con <code>$env:AM_STORE_DIFFS='1'</code> y redacción estándar. Pueden contener código privado. Se conservan hasta 32.000 caracteres junto con la ejecución.</p></details></section>
+<section><small>12 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 14.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -309,8 +319,8 @@ caso13.onchange();
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
 <details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
 <details open><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
-<details open><summary><b>13</b>Evaluación <i>En revisión</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
-<details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
+<details open><summary><b>13</b>Evaluación <i>Verificada</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
+<details ><summary><b>14</b>Panel de control <i>En revisión</i></summary><p>Consultar solicitudes y cancelar ejecuciones. <a href="#panel">Abrir instrucciones</a>.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
 <small>12 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
