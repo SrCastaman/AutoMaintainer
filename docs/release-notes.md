@@ -8,7 +8,7 @@ The [controlled experiment](../reports/phase13-repeat/report.html) scored 10/20 
 
 ## Before distribution
 
-- Verify the Windows CI job on the intended commit. Local checks and hosted runs are separate evidence.
+- [Windows CI passed for b77e504](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52729648537). Recheck the intended release commit before distribution.
 - Review [dependency declarations](dependencies.md) and [open advisories](../SECURITY.md). Do not bundle the optional index environment.
 - Have the owner choose distribution terms and explicitly authorize publication. No license, public release, tag or merge is created by these instructions.
 - Keep live App and Langfuse support marked unverified. Remote publication remains disabled. No hostile-repository execution is supported.
