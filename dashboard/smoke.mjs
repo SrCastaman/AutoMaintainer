@@ -59,6 +59,18 @@ try {
       (await p.locator("#respuesta17").textContent()).startsWith(expected),
     );
   }
+  for (const [index, expected] of [
+    "Dependencias",
+    "Gitleaks",
+    "Bandit",
+    "CodeQL",
+    "CycloneDX",
+  ].entries()) {
+    await p.locator("#caso18").selectOption({ index });
+    assert(
+      (await p.locator("#respuesta18").textContent()).startsWith(expected),
+    );
+  }
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();

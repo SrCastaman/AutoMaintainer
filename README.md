@@ -4,6 +4,10 @@ Licensed under the [Apache License 2.0](LICENSE). Third-party components retain 
 
 Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Remote publication is disabled.
 
+## Continuous security
+
+See the [audit thresholds, CycloneDX inventories and response guide](SECURITY.md#continuous-security). The weekly schedule and Dependabot take effect on the default branch.
+
 ## Quick start
 
 Use a fresh checkout with Git and Python 3.14 on Windows. The core demo needs no credentials, Node, Ollama or target execution. In PowerShell from the project root run

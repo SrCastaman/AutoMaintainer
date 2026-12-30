@@ -1,5 +1,33 @@
 ﻿# Security and release review
 
+## Continuous security
+
+[Continuous security](.github/workflows/security.yml) runs on pushes and pull requests. After it reaches the default branch, GitHub can dispatch it manually or schedule it on Mondays at 05:23 UTC. [Dependabot](.github/dependabot.yml) checks Python manifests, the dashboard and GitHub Actions weekly on Mondays at 07:00 Europe/Madrid. The configuration requests pull requests, never automatic merges. Review changes and regenerate both Python lockfiles together. Dependabot support for project manifests does not guarantee updates to custom lock filenames.
+
+| Job | Failure condition | Response |
+|---|---|---|
+| dependencies | Python locks diverge, an audit fails, npm reports low or higher severity, or an inventory differs from its lock | Review the affected packages. Test a compatible update and regenerate locks. Investigate registry outages separately |
+| secrets | Gitleaks reports a match in fetched Git history or its pinned binary checksum fails | Keep findings private. Revoke exposed credentials before rotation and cleanup. Coordinate any history rewrite with the owner |
+| bandit | Medium or high severity in Python application or support scripts | Review the flagged operation. Preserve parameterized SQL and explicit process boundaries |
+| codeql | Python or JavaScript/TypeScript analysis fails, SARIF is missing, a result has error level or security severity at least 7 | Review rule IDs and reproduce the affected checks in a trusted environment. Do not copy sensitive source into a public issue |
+
+Jobs have read-only repository permissions. CodeQL inspects SARIF on the runner without uploading results or databases to the Security tab. CodeQL logs include rule identifiers and totals. No branch protection settings are changed. A failed job marks the workflow red. Enforcing required checks before merge is a separate repository setting.
+
+The dependencies job uploads two verified CycloneDX JSON files as a commit-specific artifact retained for 14 days. They describe the locked packages, including development and optional platform dependencies. They do not enumerate host software, model weights, CI tooling or container layers. [Python snapshot](reports/phase18/python.json) and [npm snapshot](reports/phase18/npm.json) capture the phase 18 locks. Use the artifact for the commit being reviewed when versions change.
+
+To reproduce the inventory from a trusted checkout, install pip-audit 2.10.1 and Bandit 1.9.4 in a separate tools environment. Run the following in PowerShell from the project root.
+
+```powershell
+python scripts/security_checks.py pins
+pip-audit --disable-pip --no-deps -r requirements.lock --progress-spinner off -f cyclonedx-json -o "$env:TEMP/python.json"
+npm.cmd --prefix dashboard audit --package-lock-only --ignore-scripts --audit-level=low
+npm.cmd --prefix dashboard sbom --package-lock-only --ignore-scripts --sbom-format=cyclonedx | Out-File "$env:TEMP/npm.json" -Encoding utf8
+python scripts/security_checks.py inventory "$env:TEMP"
+bandit -r src scripts dashboard/smoke.py -ll -q
+```
+
+Audits check known advisories and require network access. Gitleaks and static analysis can miss issues. Review low-severity observations separately, including process launches, deterministic experiment seeds and test assertions. Keep the existing manual release review.
+
 ## Preview scope
 
 Phase 16 removed ChromaDB and orjson from both locks and replaced the vector backend with SQLite and NumPy. The following advisories apply to historical dependencies. Upgrading an existing environment may leave old packages installed. Prefer a clean environment. Never open third-party SQLite indexes. Store AM_INDEX in an operator-controlled directory outside the target.
@@ -7,7 +35,7 @@ Phase 16 removed ChromaDB and orjson from both locks and replaced the vector bac
 - ChromaDB 1.5.9 — [PYSEC-2026-311](https://osv.dev/vulnerability/PYSEC-2026-311), [PYSEC-2026-3813](https://osv.dev/vulnerability/PYSEC-2026-3813), [PYSEC-2026-3814](https://osv.dev/vulnerability/PYSEC-2026-3814), [PYSEC-2026-3815](https://osv.dev/vulnerability/PYSEC-2026-3815).
 - orjson 3.13.0 — [PYSEC-2026-4403](https://osv.dev/vulnerability/PYSEC-2026-4403), [PYSEC-2026-4404](https://osv.dev/vulnerability/PYSEC-2026-4404), [PYSEC-2026-4405](https://osv.dev/vulnerability/PYSEC-2026-4405), [PYSEC-2026-4406](https://osv.dev/vulnerability/PYSEC-2026-4406).
 
-Both current locks passed pip-audit locally. Repeat dependency audits before distribution, including the dashboard. Track meteorjson separately as a temporary orjson fork. Advisory matching by package name alone cannot establish that inherited code is unaffected. The Python pins do not verify artifact hashes. CI runs on Windows with read-only repository permissions, pinned action commits and no project credentials. Do not give untrusted workflows secrets or access to self-hosted runners.
+Both current locks passed pip-audit locally. Repeat dependency audits before distribution, including the dashboard. Track meteorjson separately as a temporary orjson fork. Advisory matching by package name alone cannot establish that inherited code is unaffected. The Python pins do not verify artifact hashes. CI runs on Windows and Linux with read-only repository permissions, pinned action commits and no project credentials. Do not give untrusted workflows secrets or access to self-hosted runners.
 
 Only use the dashboard on a trusted single-user workstation. Each start generates a new 192-bit password for the am account. HTTP Basic applies to all routes. Keep terminal output private. The browser may cache credentials. Restart to invalidate them. This is a local service without TLS or per-user authorization. Keep it on loopback. Use trusted report files, keep AM_STORE_DIFFS disabled and protect local output. Ollama receives issue text when enabled. Optional embeddings send selected code chunks to local Ollama. Only export trace metadata to a trusted Langfuse endpoint. Use private reporting to the owner for sensitive findings and omit credentials and source data from public issues.
 

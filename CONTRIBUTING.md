@@ -15,4 +15,4 @@ npm.cmd --prefix dashboard ci --ignore-scripts
 npm.cmd --prefix dashboard run build
 ```
 
-Core checks exercise SQLite retrieval with synthetic vectors and skip live inference. For UI changes run the [Edge smoke check](README.md#optional-local-dashboard) and check keyboard focus and mobile width. Follow SECURITY.md for sensitive findings. Include test evidence, skips, remaining limitations and documentation changes in the pull request. Never push to someone else's repository or merge automatically.
+For dependency changes, update both Python locks together and verify the [security checks](SECURITY.md#continuous-security). Avoid adding real credentials even to examples. Core checks exercise SQLite retrieval with synthetic vectors and skip live inference. For UI changes run the [Edge smoke check](README.md#optional-local-dashboard) and check keyboard focus and mobile width. Follow SECURITY.md for sensitive findings. Include test evidence, skips, remaining limitations and documentation changes in the pull request. Never push to someone else's repository or merge automatically.
