@@ -1,6 +1,6 @@
 import sqlite3
 from pathlib import Path
-from time import monotonic
+from time import monotonic, time_ns
 from typing import TypedDict
 
 from langchain_core.runnables import RunnableLambda
@@ -9,6 +9,7 @@ from langsmith import tracing_context
 
 from .analysis import FakeProvider, analyst, sensitive
 from .domain import ExecutionState, Issue, Provider
+from .observability import record, repo_id, snapshot
 from .research import architect, research, targets
 
 
@@ -18,15 +19,60 @@ class Store:
 
     def __init__(self, path: Path):
         self.db = sqlite3.connect(path)
+        self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS runs(id TEXT PRIMARY KEY, payload TEXT, cancelled INTEGER DEFAULT 0)"
         )
+
+        self.db.execute(
+            "CREATE TABLE IF NOT EXISTS accepted(run TEXT PRIMARY KEY REFERENCES runs(id) ON DELETE CASCADE, repo TEXT NOT NULL, accepted_ns INTEGER NOT NULL)"
+        )
+
+    def accept(self, key: str, root: Path) -> None:
+        state = self.get(key)
+        if (
+            state.trace.repo_id != repo_id(root)
+            or state.trace.review != "APPROVED"
+            or state.trace.outcome != "APPROVED"
+            or not state.trace.solution
+            or self.cancelled(key)
+        ):
+            raise ValueError("An approved review for this repository is required")
+        with self.db:
+            self.db.execute(
+                "INSERT OR IGNORE INTO accepted VALUES(?,?,?)", (key, repo_id(root), time_ns())
+            )
+
+    def recent(self, root: Path | None, limit: int, accepted: bool = False) -> list[ExecutionState]:
+        target = repo_id(root) if root else None
+        rows = self.db.execute(
+            """
+            SELECT payload FROM runs LEFT JOIN accepted ON run=id
+            WHERE (? IS NULL OR json_extract(payload,'$.trace.repo_id')=?)
+            AND (?=0 OR repo=?)
+            ORDER BY json_extract(payload,'$.trace.started_ns') DESC LIMIT ?
+        """,
+            (target, target, int(accepted), target, limit),
+        )
+        return [ExecutionState.model_validate_json(row[0]) for row in rows]
+
+    def prune(self, days: int, apply: bool = False) -> int:
+        if days < 1:
+            raise ValueError("Retention must be positive")
+        cutoff = time_ns() - days * 86400 * 10**9
+        condition = " WHERE json_extract(payload,'$.trace.started_ns') BETWEEN 1 AND ?"
+        with self.db:
+            if apply:
+                return self.db.execute("DELETE FROM runs" + condition, (cutoff,)).rowcount
+            return int(
+                self.db.execute("SELECT COUNT(*) FROM runs" + condition, (cutoff,)).fetchone()[0]
+            )
 
     def save(self, state: ExecutionState) -> None:
         with self.db:
             self.db.execute(
                 "INSERT INTO runs(id,payload) VALUES(?,?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
-                (state.id, state.model_dump_json()),
+                (state.id, snapshot(state)),
             )
 
     def get(self, key: str) -> ExecutionState:
@@ -58,18 +104,31 @@ def execute(
     hybrid: bool = False,
 ) -> ExecutionState:
     initial = state or ExecutionState()
+    initial.trace.started_ns = time_ns()
+    initial.trace.repo_id = repo_id(root) if root else None
+    initial.trace.issue_number = issue.issue_number
+    initial.trace.pull_request_number = issue.pull_request_number
+    if not initial.model_name:
+        initial.model_name = getattr(getattr(provider, "settings", None), "model", None)
     initial.provider = type(provider or FakeProvider()).__name__
     store.save(initial)
     deadline = monotonic() + seconds
     graph = StateGraph(Shared)
+    started = time_ns()
 
     def transition(run: ExecutionState, status: str) -> Shared:
+        record(run, run.status, started, status)
+        run.trace.failure = run.failure or (
+            status if status in {"TIMEOUT", "BLOCKED", "CANCELLED"} else None
+        )
         run.status = status
         run.history.append(status)
         store.save(run)
         return {"run": run}
 
     def step(data: Shared, /) -> Shared:
+        nonlocal started
+        started = time_ns()
         run = data["run"]
         if store.cancelled(run.id):
             return transition(run, "CANCELLED")
@@ -82,7 +141,9 @@ def execute(
                 try:
                     run.analysis = analyst(issue, provider or FakeProvider())
                 finally:
-                    run.usage = {} if sensitive(issue) else getattr(provider, "usage", {})
+                    if not sensitive(issue):
+                        for key, value in getattr(provider, "usage", {}).items():
+                            run.usage[key] = run.usage.get(key, 0) + value
                 run.failure = None
                 result = {
                     "reject": "REJECTED",

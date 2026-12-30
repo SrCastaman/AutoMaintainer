@@ -25,7 +25,12 @@ def test_structured() -> None:
 
     provider = Ollama(Settings(model="test", rate_per_million=10), httpx.MockTransport(handler))
     assert provider.analyze(request_data) == expected
-    assert provider.usage == {"tokens": 20, "estimated_cost": 0.0002}
+    assert provider.usage == {
+        "tokens": 20,
+        "estimated_cost": 0.0002,
+        "input_tokens": 5,
+        "output_tokens": 15,
+    }
 
 
 @pytest.mark.parametrize(

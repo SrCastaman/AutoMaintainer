@@ -10,6 +10,8 @@ class Model(BaseModel):
 
 
 class Issue(Model):
+    issue_number: int | None = Field(default=None, gt=0, strict=True)
+    pull_request_number: int | None = Field(default=None, gt=0, strict=True)
     model_config = ConfigDict(str_strip_whitespace=True)
     title: str = Field(min_length=1, max_length=256)
     body: str = Field(
@@ -68,7 +70,32 @@ class Plan(Model):
     approvals: list[str]
 
 
+class Span(Model):
+    agent: str
+    start_ns: int
+    elapsed_ms: float
+    outcome: str
+
+
+class Trace(Model):
+    started_ns: int = 0
+    elapsed_ms: float = 0
+    repo_id: str | None = None
+    issue_number: int | None = None
+    pull_request_number: int | None = None
+    spans: list[Span] = []
+    outcome: str = "RECEIVED"
+    failure: str | None = None
+    files_changed: int = 0
+    lines_changed: int = 0
+    tests: list[str] = []
+    review: str | None = None
+    solution: str | None = None
+    actual_cost: float | None = None
+
+
 class ExecutionState(Model):
+    trace: Trace = Trace()
     model_name: str | None = None
     usage: dict[str, int | float] = {}
     provider: str = "FakeProvider"

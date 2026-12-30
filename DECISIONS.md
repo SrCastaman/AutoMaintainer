@@ -6,3 +6,5 @@
 - Use pip and a frozen Windows environment because uv is unavailable. Revalidate dependency resolution on Linux before claiming portability.
 ## 2026-12-30
 Use local Ollama all-minilm with ChromaDB and Tree-sitter for optional Python retrieval. This reuses the installed inference server instead of loading a second ML runtime for sentence transformers. Rescanning bounded local files catches uncommitted changes. Only changed chunks need new vectors. Keep lexical planning as default until larger evaluations justify a change.
+## Phase 12
+Use local SQLite snapshots for structured stage telemetry and explicit human acceptance. Avoid automatic cloud tracing to keep issue content local. Export only selected metadata via opt-in Langfuse OTLP. Retention uses an explicit maintenance command to avoid silent deletion.

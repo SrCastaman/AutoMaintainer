@@ -1,8 +1,30 @@
 ﻿# AutoMaintainer
 
-Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until you remove the database. Keep secrets out of issues and protect both the database and JSON output.
+Planning rejects a database inside the target before opening SQLite. Use a dedicated external path for AM_DB. Saved analyses and plans can include the full issue title and body, and model output can repeat comments or reproduction details. These records persist in plaintext until pruned or removed. Keep secrets out of issues and protect both the database and JSON output.
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
+
+## Local observability and repository memory
+
+```powershell
+$am = ".\.venv\Scripts\automaintainer.exe"
+$repo = "examples/sample_repository"
+$r = & $am review-patch --issue examples/issues/bug.json --repo $repo --proposal examples/partial.json | ConvertFrom-Json
+& $am history --repo $repo --limit 5
+& $am status $r.execution_id
+# Optional owner decision after inspection
+& $am accept $r.execution_id --repo $repo
+& $am memory --repo $repo
+& $am prune --days 30
+```
+
+SQLite records planning and follow-up stages of local issue commands. Use trace.outcome for the last operation and status for the graph. The optional JSON fields issue_number and pull_request_number identify local inputs. Durations use wall time. Changed-file counts refer to disposable patches. Lines count additions plus deletions. The first test result is the baseline. Token usage covers reported Ollama chat calls, excluding embeddings. Estimated cost uses AM_RATE_PER_MILLION. Actual cost stays null when unavailable.
+
+Memory returns up to 50 explicitly accepted local reviews for the resolved repository path. It records a fixed lesson for the trusted benchmark. No permissions or automatic edits follow from acceptance. Use AM_REDACTION=strict to omit paths, free-form analysis, model name and plans from new snapshots. Standard mode masks common credential patterns heuristically. Neither mode filters CLI stdout or rewrites old rows.
+
+Prune previews expired records by default. Only prune --apply deletes timestamped runs and linked memories older than AM_RETENTION_DAYS (default 30, overridden by --days). This is manual maintenance. Legacy undated records, webhook storage and vector indexes are separate.
+
+Optional export-trace ID sends one trace to LANGFUSE_BASE_URL with LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY via OTLP/HTTP JSON. Use HTTPS or loopback. Only execution identifiers, stage names, outcomes, timings, token counts and estimated cost are sent. There is no automatic export. An unavailable endpoint leaves SQLite intact. Tested with mock transport only.
 
 ## Python retrieval (opt-in)
 
@@ -71,7 +93,7 @@ $r = .\.venv\Scripts\automaintainer review-patch --issue examples/issues/bug.jso
 $r.decision
 ```
 
-The command runs fresh planning and QA, then verifies the final calculator diff, execution identity, baseline, requirements and regression results separately from path and credential checks. APPROVED means local acceptance only. REJECTED and WAITING_FOR_APPROVAL stop execution. No command grants approval or enables publication. Save stdout for review evidence. SQLite stores only the planning run.
+The command runs fresh planning and QA, then verifies the final calculator diff, execution identity, baseline, requirements and regression results separately from path and credential checks. APPROVED means local acceptance only. REJECTED and WAITING_FOR_APPROVAL stop execution. No command grants approval or enables publication. Save stdout for review evidence. SQLite stores planning and review summaries.
 
 The optional repository file is `.automaintainer.yml`. See [.automaintainer.example.yml](.automaintainer.example.yml). Only the following fields are supported. Unknown fields, duplicate keys, aliases and invalid types fail closed.
 
@@ -105,7 +127,7 @@ $qa.attempts.result
 $qa.attempts[-1].patch.diff
 ```
 
-Omit the proposal for the direct subtraction fix. The partial example loses the sign of negative differences. A deterministic rule uses that failure to produce a second candidate from the baseline. Add `--attempts 1` to stop after the first failure. Only VERIFIED exits successfully. No result authorizes publication. SQLite records the plan only, so save stdout for the QA report. TIMEOUT and INFRA_ERROR stop correction. Regressions are previously passing cases that now fail.
+Omit the proposal for the direct subtraction fix. The partial example loses the sign of negative differences. A deterministic rule uses that failure to produce a second candidate from the baseline. Add `--attempts 1` to stop after the first failure. Only VERIFIED exits successfully. No result authorizes publication. SQLite records QA summaries, so save stdout for the QA report. TIMEOUT and INFRA_ERROR stop correction. Regressions are previously passing cases that now fail.
 
 ## Patch preview (Git required)
 
@@ -122,7 +144,7 @@ The CLI creates a fresh plan, then authorizes one exact primary Python path. The
 {"path":"calculator.py","before":"left + right","after":"left - right"}
 ```
 
-Use UTF-8 and LF within snippets. Limits are 16 KiB for proposal JSON, 64,000 bytes for the source, 20 lines and 2,048 characters per side, and 16,000 bytes for the Git diff. The old snippet must occur exactly once. Only simple ASCII paths are supported. Git uses a temporary unborn branch with a staged, LF-normalized baseline. The preview restores and discards the workspace. Save stdout for review. The execution ID refers to planning only. A successful plan can precede a rejected patch. No remote, commits, target execution or persistent edits are involved.
+Use UTF-8 and LF within snippets. Limits are 16 KiB for proposal JSON, 64,000 bytes for the source, 20 lines and 2,048 characters per side, and 16,000 bytes for the Git diff. The old snippet must occur exactly once. Only simple ASCII paths are supported. Git uses a temporary unborn branch with a staged, LF-normalized baseline. The preview restores and discards the workspace. Save stdout for review. The execution ID links planning and patch metrics. A successful plan can precede a rejected patch. No remote, commits, target execution or persistent edits are involved.
 
 ```powershell
 python -m venv .venv

@@ -1,21 +1,59 @@
+import json
 import os
 import subprocess
 from contextlib import closing
 from pathlib import Path
+from time import time_ns
 
+import httpx
 import typer
 
 from .domain import ExecutionState, Issue
+from .observability import export, record, summary
 from .ollama import Ollama, Settings
 from .patches import Change, preview
 from .policy import Decision, Policy, load_policy, security_review
 from .pull_review import Snapshot, inspect_pr
-from .qa import verify
+from .qa import Report, verify
 from .rehearsal import LocalSession, Trigger
 from .review import review
 from .workflow import Store, execute
 
 app = typer.Typer(pretty_exceptions_enable=False)
+
+
+def finish(
+    state: ExecutionState, root: Path, stage: str, start: int, outcome: str, diff: str = ""
+) -> None:
+    record(state, stage, start, outcome)
+    if diff:
+        state.trace.files_changed = 1
+        state.trace.lines_changed = sum(
+            line.startswith(("+", "-")) for line in diff[diff.index("@@") :].splitlines()
+        )
+    if outcome not in {"VERIFIED", "APPROVED", "PREVIEW", "REHEARSED"}:
+        state.trace.failure = outcome
+    with closing(database(root)) as store:
+        store.save(state)
+
+
+def checked(state: ExecutionState, root: Path, proposal: Path | None, attempts: int) -> Report:
+    start = time_ns()
+    try:
+        report = verify(state, load_change(proposal), attempts)
+    except (ValueError, OSError) as exc:
+        finish(state, root, "QA", start, type(exc).__name__)
+        raise
+    state.trace.tests = [report.baseline.status, *[a.result.status for a in report.attempts]]
+    finish(
+        state,
+        root,
+        "QA",
+        start,
+        report.status,
+        report.attempts[-1].patch.diff if report.attempts else "",
+    )
+    return report
 
 
 def authorize(repo: Path, level: int, path: str | None = None) -> Policy:
@@ -128,16 +166,23 @@ def rehearse(
         command = Trigger.model_validate_json(data)
         command.authorize()
         state = run(issue, repo, 65536, emit=False, offline=True)
+        state.trace.issue_number = command.issue
         if state.status != "COMPLETED":
             raise typer.Exit(1)
-        report = verify(state, load_change(proposal), attempts)
+        report = checked(state, repo, proposal, attempts)
         if report.status != "VERIFIED":
             typer.echo(report.model_dump_json(indent=2))
             raise typer.Exit(1)
-        with LocalSession() as session:
-            if update_existing:
-                session.seed_review_branch()
-            draft = session.simulate(command, state, report, update_existing=update_existing)
+        start = time_ns()
+        try:
+            with LocalSession() as session:
+                if update_existing:
+                    session.seed_review_branch()
+                draft = session.simulate(command, state, report, update_existing=update_existing)
+        except (ValueError, OSError, subprocess.SubprocessError) as error:
+            finish(state, repo, "REHEARSAL", start, type(error).__name__)
+            raise
+        finish(state, repo, "REHEARSAL", start, "REHEARSED")
         typer.echo(draft.model_dump_json(indent=2))
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         raise typer.BadParameter(f"Local rehearsal rejected ({type(error).__name__})") from None
@@ -156,8 +201,17 @@ def review_patch(
     if state.status != "COMPLETED":
         raise typer.Exit(1)
     try:
-        report = verify(state, load_change(proposal), attempts)
-        result = review(state, report, authorize(repo, 2, "calculator.py"))
+        report = checked(state, repo, proposal, attempts)
+        start = time_ns()
+        try:
+            result = review(state, report, authorize(repo, 2, "calculator.py"))
+        except (typer.Exit, typer.BadParameter, ValueError, OSError):
+            finish(state, repo, "REVIEW", start, "REJECTED")
+            raise
+        state.trace.review = result.decision.status
+        if result.decision.status == "APPROVED":
+            state.trace.solution = "Use signed subtraction and test both operand orders."
+        finish(state, repo, "REVIEW", start, result.decision.status)
     except (ValueError, OSError):
         raise typer.BadParameter("Invalid review input") from None
     typer.echo(result.model_dump_json(indent=2))
@@ -178,7 +232,7 @@ def qa(
     if state.status != "COMPLETED":
         raise typer.Exit(1)
     try:
-        report = verify(state, load_change(proposal), attempts)
+        report = checked(state, repo, proposal, attempts)
     except (ValueError, OSError):
         raise typer.BadParameter("Expected trusted calculator fixture and valid proposal") from None
     typer.echo(report.model_dump_json(indent=2))
@@ -208,9 +262,12 @@ def patch(
     state = run(issue, repo, 65536, emit=False)
     if state.status != "COMPLETED":
         raise typer.Exit(1)
+    start = time_ns()
     try:
         result = preview(state, allow, load_change(proposal))
+        finish(state, repo, "DEVELOPER", start, "PREVIEW", result.diff)
     except (ValueError, OSError, subprocess.SubprocessError) as error:
+        finish(state, repo, "DEVELOPER", start, type(error).__name__)
         raise typer.BadParameter(
             f"Patch rejected ({type(error).__name__}). Check proposal, allowed path and Git."
         ) from None
@@ -280,6 +337,52 @@ def evaluate(repo: Path = typer.Option(...), cases: Path = typer.Option(...)) ->
         typer.echo(json.dumps(evaluate_cases(index, cases), indent=2))
     except (OSError, ValueError, RuntimeError) as error:
         raise typer.BadParameter(str(error)) from None
+
+
+@app.command()
+def history(repo: Path | None = None, limit: int = typer.Option(10, min=1, max=500)) -> None:
+    """Inspect recent local traces without issue text."""
+    with closing(database(repo)) as store:
+        typer.echo(json.dumps([summary(item) for item in store.recent(repo, limit)], indent=2))
+
+
+@app.command()
+def accept(key: str, repo: Path = typer.Option(...)) -> None:
+    """Remember an approved local review without granting permissions."""
+    with closing(database(repo)) as store:
+        try:
+            store.accept(key, repo)
+        except (KeyError, ValueError):
+            raise typer.BadParameter("Expected an approved review in this repository") from None
+    typer.echo("Accepted locally")
+
+
+@app.command()
+def memory(repo: Path = typer.Option(...)) -> None:
+    with closing(database(repo)) as store:
+        typer.echo(json.dumps([summary(s) for s in store.recent(repo, 50, True)], indent=2))
+
+
+@app.command()
+def prune(
+    days: int = typer.Option(30, min=1, max=36500, envvar="AM_RETENTION_DAYS"), apply: bool = False
+) -> None:
+    """Preview retention cleanup. Pass --apply to delete expired runs and associated memories."""
+    with closing(database()) as store:
+        typer.echo(json.dumps({"expired": store.prune(days, apply), "applied": apply}))
+
+
+@app.command()
+def export_trace(key: str) -> None:
+    """Explicitly send a metadata-only trace to the configured Langfuse endpoint."""
+    try:
+        with closing(database()) as store:
+            export(store.get(key))
+    except (httpx.HTTPError, ValueError, KeyError, AttributeError, TypeError):
+        raise typer.BadParameter(
+            "Export failed. Check execution and Langfuse configuration. Local trace retained."
+        ) from None
+    typer.echo("Trace exported")
 
 
 @app.command()

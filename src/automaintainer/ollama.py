@@ -52,6 +52,8 @@ class Ollama:
                 data = response.json()
                 count = int(data["prompt_eval_count"]) + int(data["eval_count"])
                 self.usage = {
+                    "input_tokens": int(data["prompt_eval_count"]),
+                    "output_tokens": int(data["eval_count"]),
                     "tokens": count,
                     "estimated_cost": count * self.settings.rate_per_million / 1_000_000,
                 }

@@ -221,7 +221,45 @@ consultaRag.onchange();
 .\.venv\Scripts\automaintainer plan --hybrid --issue examples/issues/bug.json --repo examples/sample_repository</pre>
 <p>Los modos semántico e híbrido requieren Ollama con all-minilm. Si el modelo falla, vuelve a ejecutar plan sin --hybrid. Ambos recorridos comparten el filtro de posibles credenciales. Usa solo repositorios de confianza sin secretos. En la segunda ejecución, <code>embedded: 0</code> indica que se reutilizaron los vectores del código. La consulta sí necesita su propio vector.</p>
 </section>
-<section><small>09 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 11.</p>
+<section id="trazas"><small>09 / FASE 12 · OBSERVABILIDAD Y MEMORIA</small>
+<h2>¿Dónde se fueron los 3,68 segundos?</h2>
+<p>Esta traza procede de una ejecución local de <code>review-patch</code> con Qwen 2.5 7B y la propuesta parcial de la fase 6. Cada tramo registra una operación, su duración y su resultado. Los tiempos pueden variar en tu equipo.</p>
+<article>
+<div><b>3.683 ms</b>Tiempo total desde el inicio del flujo hasta el dictamen.</div>
+<div><b>251 tokens</b>112 de entrada y 139 de salida en el análisis de la incidencia.</div>
+<div><b>1 archivo</b>Una línea eliminada y otra añadida en la copia temporal.</div>
+<div><b>APPROVED</b>La revisión local aceptó el parche. La memoria requiere confirmación aparte.</div>
+</article>
+<div style="display:flex;height:24px;border-radius:6px;overflow:hidden" role="img" aria-label="Análisis 86,8 %, pruebas 12,2 %, resto 1 %"><span style="background:#00705c;width:86.84%"></span><span style="background:#ce8222;width:12.17%"></span><span style="background:#607888;flex:1"></span></div>
+<p><b>Análisis · 3.198 ms</b> &nbsp; <b style="color:#915300">Pruebas · 448 ms</b> &nbsp; <b style="color:#496373">Resto · 37 ms</b></p>
+<label for="tramo">Explora la traza </label>
+<select id="tramo" style="font:inherit;padding:8px;max-width:100%">
+<option>Análisis del modelo</option><option>Investigación del código</option><option>Pruebas y corrección</option><option>Revisión final</option><option>Memoria del repositorio</option>
+</select>
+<output id="detalleTraza" aria-live="polite"></output>
+<script>
+const tramo=document.getElementById('tramo');
+const detallesTraza=[
+'Qwen recomendó investigar en el primer intento. La tarifa configurada era cero. No hay un importe facturado comunicado por el proveedor.',
+'La búsqueda local tardó 1,79 ms. La barra gris agrupa este tiempo, planificación, política, revisión y coordinación.',
+'FAIL → FAIL → PASS. Falló la versión inicial, después la propuesta parcial y por último pasó la resta corregida. Los intentos de corrección se cuentan aparte de los reintentos del modelo.',
+'La revisión tardó 0,67 ms. Que el plan figure como COMPLETED no basta para aprobar el parche. Consulta trace.outcome para ver el resultado final.',
+'Solo accept guarda una revisión aprobada como experiencia aceptada. La memoria se filtra por ruta del repositorio y no concede permisos para futuras modificaciones.'
+];
+tramo.onchange=()=>document.getElementById('detalleTraza').textContent=detallesTraza[tramo.selectedIndex];
+tramo.onchange();
+</script>
+<h3>Consultar y recordar una solución</h3>
+<pre>$am = ".\.venv\Scripts\automaintainer.exe"
+$repo = "examples/sample_repository"
+$r = &amp; $am review-patch --repo $repo --issue examples/issues/bug.json --proposal examples/partial.json | ConvertFrom-Json
+&amp; $am history --repo $repo --limit 1
+# Solo si quieres guardar esta solución como aceptada
+&amp; $am accept $r.execution_id --repo $repo
+&amp; $am memory --repo $repo</pre>
+<p>SQLite conserva los registros en tu equipo. Con <code>AM_REDACTION=strict</code> se omiten los textos de la incidencia, el plan y las rutas al guardar nuevas ejecuciones. <code>prune --days 30</code> solo cuenta registros caducados. El borrado exige <code>--apply</code>. Langfuse es opcional y solo recibe metadatos cuando se solicita la exportación.</p>
+</section>
+<section><small>10 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 12.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -234,10 +272,10 @@ consultaRag.onchange();
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
 <details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
-<details ><summary><b>12</b>Observabilidad <i>Prevista</i></summary><p>Relacionar decisiones, tiempos y consumo con cada ejecución para investigar errores.</p></details>
+<details open><summary><b>12</b>Observabilidad y memoria <i>En revisión</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
 <details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>10 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>11 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>
