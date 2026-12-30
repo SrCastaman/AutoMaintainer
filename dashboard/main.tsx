@@ -300,7 +300,7 @@ function App() {
                         <small>
                           Use automaintainer decide with the run ID, --repo{" "}
                           {run.proposal === "local"
-                            ? "and the original --issue file"
+                            ? "and the original --issue and any --checks files"
                             : "and the Sandbox checkout"}
                           . Choose --approve or --reject.
                         </small>

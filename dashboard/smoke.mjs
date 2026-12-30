@@ -50,6 +50,12 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "python23") {
+        await p.locator("#python23 details").evaluateAll((items) => {
+          for (const item of items) item.open = true;
+        });
+        assert.equal(await p.locator("#python23 tbody tr:visible").count(), 15);
+      }
       assert.equal(await p.locator("main > section:visible").count(), 1);
       const overflow = await p.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,

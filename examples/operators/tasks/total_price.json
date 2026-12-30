@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect total_price result",
+  "body": "Fix the bug in total_price in pricing.py. The total must multiply units by price."
+}

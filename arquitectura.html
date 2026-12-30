@@ -44,13 +44,19 @@ small{font-size:12px;letter-spacing:.06em}
 footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:14px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.flow{grid-template-columns:1fr;gap:21px}.flow a:not(:last-child):after{content:"↓";left:22px;top:calc(100% - 4px);font-size:18px}.flow strong{display:inline;margin-right:8px}.map{padding:16px}header{gap:9px;margin-bottom:18px}nav{width:100%;order:3}nav a{flex:auto;text-align:center;padding:7px 4px}#topic{max-width:48%}}
 @media(max-width:480px){.brand{font-size:16px;gap:5px}.brand span{display:none}#topic{font-size:13px}.box{padding:14px}.lane{gap:3px}#resumen .intro{font-size:16px}nav a{font-size:13px}table{display:block;overflow:auto}}
+#python23 details{background:white;border:1px solid #d5ded8;border-radius:12px;padding:12px 16px;margin:12px 0}
+#python23 summary{cursor:pointer;color:#115e59;font-weight:650}
+#python23 table{width:100%;border-collapse:collapse;font-size:clamp(12px,3vw,16px);table-layout:fixed}
+#python23 th,#python23 td{text-align:center;padding:6px 1px;border-bottom:1px solid #d5ded8;overflow-wrap:anywhere}
+#python23 td:nth-child(3){color:#126355;font-weight:700}
+#python23 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <header><a href="#resumen" class="brand"><span>AM</span>AutoMaintainer</a>
 <nav aria-label="Guía principal"><a href="#resumen">Resumen</a><a href="#demo">Demo y ayuda</a><a href="#panel">Panel</a><a href="#fases">20 fases</a></nav>
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -75,7 +81,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#python23">Errores en Python</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -164,7 +170,13 @@ $qa.attempts[-1].patch.diff</pre>
 </article>
 <h3>Simula una solicitud de revisión</h3>
 <p>Esta simulación reproduce las decisiones de <code>review-patch</code> para el ejemplo. No cambia la configuración del equipo.</p>
-<style>#politica label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}#politica select{font:inherit;padding:9px;border:1px solid #75938b;border-radius:8px;color:#163437;background:white;max-width:100%}</style>
+<style>#politica label{display:inline-grid;gap:6px;margin:6px 12px 6px 0}#politica select{font:inherit;padding:9px;border:1px solid #75938b;border-radius:8px;color:#163437;background:white;max-width:100%}#python23 details{background:white;border:1px solid #d5ded8;border-radius:12px;padding:12px 16px;margin:12px 0}
+#python23 summary{cursor:pointer;color:#115e59;font-weight:650}
+#python23 table{width:100%;border-collapse:collapse;font-size:clamp(12px,3vw,16px);table-layout:fixed}
+#python23 th,#python23 td{text-align:center;padding:6px 1px;border-bottom:1px solid #d5ded8;overflow-wrap:anywhere}
+#python23 td:nth-child(3){color:#126355;font-weight:700}
+#python23 pre{white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
 <label>Nivel<select id="nivel"><option>0 · Observador</option><option>1 · Asesor</option><option selected>2 · Desarrollador</option></select></label>
 <label>Ruta<select id="ruta"><option>Permitida</option><option>Sensible</option><option>Prohibida</option></select></label>
 <label>Resultado<select id="pruebas"><option>4 de 4 correctas</option><option>Una prueba falla</option><option>Parche alterado</option></select></label>
@@ -515,13 +527,45 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="python23"><small>FASE 23 · ERRORES EN PYTHON</small>
+<h1>Cómo se comprueba un cambio de operador</h1>
+<div class="map"><small>UN ARCHIVO POR PROPUESTA</small><div class="flow">
+<a href="#python23"><strong>1 · Definir el resultado</strong>La incidencia identifica el archivo y la función. Un JSON aporta entradas enteras y resultados esperados.</a>
+<a href="#python23"><strong>2 · Proponer y comparar</strong>Qwen elige un operador. El verificador calcula los ejemplos sin ejecutar el archivo del repositorio.</a>
+<a href="#propose22"><strong>3 · Revisar el cambio</strong>Solo se pide aprobación si hay una única corrección compatible y todos los casos pasan.</a></div></div>
+<p><strong>15 de 15 casos superados con Qwen 2.5 7B.</strong> Antes fallaban 10. En la primera prueba el verificador rechazó dos propuestas incorrectas. Tras limitar las opciones según el tipo de resultado y mostrar los parámetros reales, las tres propuestas pasaron la revisión técnica.</p>
+<details><summary>Precio total · multiplicar las unidades por el precio</summary>
+<p><code>pricing.py</code> · <code>total_price</code></p>
+<pre>− return units + price
++ return units * price</pre>
+<table><thead><tr><th>Entradas</th><th>Antes</th><th>Propuesta</th><th>Esperado</th></tr></thead><tbody><tr><td>3, 4</td><td>7 ✗</td><td>12</td><td>12</td></tr><tr><td>0, 9</td><td>9 ✗</td><td>0</td><td>0</td></tr><tr><td>1, 8</td><td>9 ✗</td><td>8</td><td>8</td></tr><tr><td>2, 2</td><td>4</td><td>4</td><td>4</td></tr><tr><td>-1, 3</td><td>2 ✗</td><td>-3</td><td>-3</td></tr></tbody></table>
+<p><a href="examples/operators/tasks/total_price.json">Incidencia</a> · <a href="examples/operators/tasks/total_price.checks.json">Casos de prueba</a></p></details>
+<details><summary>Límite mínimo · incluir la igualdad</summary>
+<p><code>rules/limits.py</code> · <code>meets_minimum</code></p>
+<pre>− return value > minimum
++ return value >= minimum</pre>
+<table><thead><tr><th>Entradas</th><th>Antes</th><th>Propuesta</th><th>Esperado</th></tr></thead><tbody><tr><td>1, 2</td><td>No</td><td>No</td><td>No</td></tr><tr><td>2, 2</td><td>No ✗</td><td>Sí</td><td>Sí</td></tr><tr><td>3, 2</td><td>Sí</td><td>Sí</td><td>Sí</td></tr><tr><td>-2, -2</td><td>No ✗</td><td>Sí</td><td>Sí</td></tr><tr><td>0, -1</td><td>Sí</td><td>Sí</td><td>Sí</td></tr></tbody></table>
+<p><a href="examples/operators/tasks/meets_minimum.json">Incidencia</a> · <a href="examples/operators/tasks/meets_minimum.checks.json">Casos de prueba</a></p></details>
+<details><summary>Orden ascendente · excluir números iguales</summary>
+<p><code>rules/ordering.py</code> · <code>comes_before</code></p>
+<pre>− return first > second
++ return first &lt; second</pre>
+<table><thead><tr><th>Entradas</th><th>Antes</th><th>Propuesta</th><th>Esperado</th></tr></thead><tbody><tr><td>1, 2</td><td>No ✗</td><td>Sí</td><td>Sí</td></tr><tr><td>2, 2</td><td>No</td><td>No</td><td>No</td></tr><tr><td>3, 2</td><td>Sí ✗</td><td>No</td><td>No</td></tr><tr><td>-2, -1</td><td>No ✗</td><td>Sí</td><td>Sí</td></tr><tr><td>0, -1</td><td>Sí ✗</td><td>No</td><td>No</td></tr></tbody></table>
+<p><a href="examples/operators/tasks/comes_before.json">Incidencia</a> · <a href="examples/operators/tasks/comes_before.checks.json">Casos de prueba</a></p></details>
+<details><summary>Repetir la prueba en PowerShell</summary>
+<p>Desde la raíz del proyecto con Ollama activo, elige una tarea. Cambia <code>total_price</code> por <code>meets_minimum</code> o <code>comes_before</code> para los otros ejemplos.</p>
+<pre>$t = "examples/operators/tasks/total_price"
+.\.venv\Scripts\automaintainer propose --repo examples/operators/repo --issue "$t.json" --checks "$t.checks.json"</pre>
+<p>Revisa el cambio antes de decidir. Para registrar una aprobación, sustituye ID por el identificador de tu ejecución. Usa <code>--reject</code> para rechazarla.</p>
+<pre>.\.venv\Scripts\automaintainer decide ID --repo examples/operators/repo --issue "$t.json" --checks "$t.checks.json" --approve</pre></details>
+<p><strong>Alcance.</strong> Una función de dos enteros y una expresión de retorno por propuesta. Se admiten suma, resta, multiplicación y seis comparaciones. Las pruebas validan los ejemplos declarados. No se modifican archivos ni se publica en GitHub. <a href="reports/phase23/validation.json">Ver resultados y cambios propuestos</a>.</p></section>
 <section id="propose22"><small>FASE 22 · PROPUESTAS DE CÓDIGO</small>
 <h1>De la incidencia al cambio propuesto</h1>
 <div class="map"><small>PRUEBA CONTROLADA · CALCULADORA</small><div class="flow">
 <a href="#sandbox19"><strong>1 · Leer</strong>Se comprueban la incidencia, el permiso de trabajo local y el contenido de calculator.py.</a>
 <a href="#propose22"><strong>2 · Proponer y probar</strong>Qwen propone una edición. El sistema comprueba el cambio y compara cuatro casos antes y después en un entorno temporal.</a>
 <a href="#panel"><strong>3 · Decidir</strong>Revisa el cambio y el resultado. Solo una persona puede aceptar o rechazar la propuesta. La decisión se guarda en local.</a></div></div>
-<p><strong>Prueba real · <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1">incidencia #1</a>.</strong> Qwen 2.5 7B usó 162 tokens para proponer esta edición en <code>calculator.py</code>. Solo se admiten variantes conocidas de esta calculadora. Los webhooks siguen siendo de análisis, sin aplicar parches.</p>
+<p><strong>Prueba real · <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1">incidencia #1</a>.</strong> Qwen 2.5 7B usó 162 tokens para proponer esta edición en <code>calculator.py</code>. En esta fase se admiten variantes conocidas de la calculadora. La <a href="#python23">fase 23</a> añade otros archivos Python. Los webhooks siguen siendo de análisis, sin aplicar parches.</p>
 <pre>−    return left + right
 +    return left - right</pre>
 <p>Antes fallaban dos de cuatro casos. Después pasaron los cuatro, incluidos <code>5 − 2 = 3</code> y <code>2 − 5 = −3</code>. La revisión técnica permite solicitar una decisión humana. El archivo original y la rama principal permanecen intactos.</p>

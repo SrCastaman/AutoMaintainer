@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect comes_before result",
+  "body": "Fix the bug in comes_before in rules/ordering.py. Return true only when the first number is strictly smaller than the second."
+}

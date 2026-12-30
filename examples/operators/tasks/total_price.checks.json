@@ -1,0 +1,31 @@
+{
+  "path": "pricing.py",
+  "function": "total_price",
+  "cases": [
+    {
+      "a": 3,
+      "b": 4,
+      "expected": 12
+    },
+    {
+      "a": 0,
+      "b": 9,
+      "expected": 0
+    },
+    {
+      "a": 1,
+      "b": 8,
+      "expected": 8
+    },
+    {
+      "a": 2,
+      "b": 2,
+      "expected": 4
+    },
+    {
+      "a": -1,
+      "b": 3,
+      "expected": -3
+    }
+  ]
+}

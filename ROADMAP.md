@@ -421,3 +421,7 @@ Recover interrupted local inference after revalidating GitHub identity, authoriz
 ## Phase 22 — Model-generated proposals and human review
 
 Generate a structured local Ollama edit for the trusted calculator issue. Test that exact edit, independently review its diff and request an explicit human decision. No target execution or publication.
+
+## Phase 23 — Python operator proposals
+
+Extend local proposals to arithmetic and comparison errors across Python modules. Use bounded examples, isolated previews and an explicit human decision. Never execute target modules.

@@ -203,12 +203,16 @@ def proposal_input(path: Path) -> Issue:
 def propose(
     repo: Path = typer.Option(...),
     issue: Path | None = None,
+    checks: Path | None = None,
     sandbox_issue: int | None = typer.Option(None, min=1),
 ) -> None:
-    """Ask local Qwen for a tested calculator proposal. No target writes."""
+    """Ask local Qwen for a tested Python proposal. No target writes."""
     from . import proposals
+    from .operators import InvalidExamples, load_checks
 
-    authorize(repo, 2, "calculator.py")
+    authorize(repo, 2, None if checks else "calculator.py")
+    if checks and not issue:
+        raise typer.BadParameter("--checks requires a local --issue")
     if (issue is None) == (sandbox_issue is None):
         raise typer.BadParameter("Choose --issue or --sandbox-issue")
     try:
@@ -216,14 +220,31 @@ def propose(
             proposal_input(issue) if issue else proposals.sandbox_issue(repo, sandbox_issue or 0)
         )
         with closing(database(repo)) as store:
-            result = proposals.propose(repo, request, store, sandbox_issue is not None)
-    except (ValueError, TypeError, KeyError, OSError, httpx.HTTPError, IndexError, AttributeError):
+            result = proposals.propose(
+                repo,
+                request,
+                store,
+                sandbox_issue is not None,
+                checks=load_checks(checks) if checks else None,
+            )
+    except InvalidExamples as error:
+        raise typer.BadParameter(str(error)) from None
+    except (
+        subprocess.SubprocessError,
+        ValueError,
+        TypeError,
+        KeyError,
+        OSError,
+        httpx.HTTPError,
+        IndexError,
+        AttributeError,
+    ):
         raise typer.BadParameter(
-            "No verified proposal. Check the trusted sample, policy, GitHub and local Qwen."
+            "No verified proposal. Check the issue, file, examples, policy and local Qwen."
         ) from None
     typer.echo(json.dumps(result, indent=2))
     typer.echo(
-        "Human decision required. Use decide with this ID, --repo and --approve or --reject. Repeat --issue for local approval.",
+        "Human decision required. Use decide with this ID, --repo and --approve or --reject. Repeat --issue and any --checks for local approval.",
         err=True,
     )
 
@@ -235,18 +256,34 @@ def decide(
     approve: bool = typer.Option(False),
     reject: bool = typer.Option(False),
     issue: Path | None = None,
+    checks: Path | None = None,
 ) -> None:
     """Record one local human decision. Never apply or publish a patch."""
     from . import proposals
+    from .operators import load_checks
 
     if approve == reject:
         raise typer.BadParameter("Choose exactly one of --approve and --reject")
     try:
         with closing(database(repo)) as store:
             status = proposals.decide(
-                repo, key, store, approve, proposal_input(issue) if issue else None
+                repo,
+                key,
+                store,
+                approve,
+                proposal_input(issue) if issue else None,
+                load_checks(checks) if checks else None,
             )
-    except (ValueError, TypeError, KeyError, OSError, httpx.HTTPError, IndexError, AttributeError):
+    except (
+        subprocess.SubprocessError,
+        ValueError,
+        TypeError,
+        KeyError,
+        OSError,
+        httpx.HTTPError,
+        IndexError,
+        AttributeError,
+    ):
         raise typer.BadParameter(
             "Missing, stale, unauthorized or already decided proposal"
         ) from None

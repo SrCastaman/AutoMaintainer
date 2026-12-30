@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect meets_minimum result",
+  "body": "Fix the bug in meets_minimum in rules/limits.py. A value equal to the minimum must also qualify."
+}

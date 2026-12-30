@@ -1,0 +1,59 @@
+[
+  {
+    "function": "total_price",
+    "status": "WAITING_FOR_APPROVAL",
+    "model": "qwen2.5:7b",
+    "usage": {
+      "input_tokens": 165,
+      "output_tokens": 15,
+      "tokens": 180
+    },
+    "diff": "diff --git a/pricing.py b/pricing.py\nindex 67ec3a6..3f00b4d 100644\n--- a/pricing.py\n+++ b/pricing.py\n@@ -1,2 +1,2 @@\n def total_price(units: int, price: int) -> int:\n-    return units + price\n+    return units * price\n",
+    "cases": 5,
+    "baseline_failures": 4,
+    "tests": [
+      "FAIL",
+      "PASS"
+    ],
+    "review": "APPROVED",
+    "publication_allowed": false
+  },
+  {
+    "function": "meets_minimum",
+    "status": "WAITING_FOR_APPROVAL",
+    "model": "qwen2.5:7b",
+    "usage": {
+      "input_tokens": 172,
+      "output_tokens": 12,
+      "tokens": 184
+    },
+    "diff": "diff --git a/rules/limits.py b/rules/limits.py\nindex b1a259b..6dfa13a 100644\n--- a/rules/limits.py\n+++ b/rules/limits.py\n@@ -1,2 +1,2 @@\n def meets_minimum(value: int, minimum: int) -> bool:\n-    return value > minimum\n+    return value >= minimum\n",
+    "cases": 5,
+    "baseline_failures": 2,
+    "tests": [
+      "FAIL",
+      "PASS"
+    ],
+    "review": "APPROVED",
+    "publication_allowed": false
+  },
+  {
+    "function": "comes_before",
+    "status": "WAITING_FOR_APPROVAL",
+    "model": "qwen2.5:7b",
+    "usage": {
+      "input_tokens": 175,
+      "output_tokens": 10,
+      "tokens": 185
+    },
+    "diff": "diff --git a/rules/ordering.py b/rules/ordering.py\nindex f6cca31..d09da66 100644\n--- a/rules/ordering.py\n+++ b/rules/ordering.py\n@@ -1,2 +1,2 @@\n def comes_before(first: int, second: int) -> bool:\n-    return first > second\n+    return first < second\n",
+    "cases": 5,
+    "baseline_failures": 4,
+    "tests": [
+      "FAIL",
+      "PASS"
+    ],
+    "review": "APPROVED",
+    "publication_allowed": false
+  }
+]

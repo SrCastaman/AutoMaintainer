@@ -298,3 +298,22 @@ Inspect the printed diff and execution ID. Set AM_STORE_DIFFS=1 before generatio
 ```
 
 Approval never applies or publishes the patch. This command is separate from automated webhook classification and from accepting past solutions into memory.
+
+### Phase 23 — Local Python operator proposals
+
+Provide a local issue and a separate, trusted JSON file with expected results. See examples/operators/tasks for total_price, meets_minimum and comes_before.
+
+```powershell
+$t = "examples/operators/tasks/total_price"
+.\.venv\Scripts\automaintainer propose --repo examples/operators/repo --issue "$t.json" --checks "$t.checks.json"
+```
+
+Name the function and relative path in the issue body (up to 1200 characters). The checks file specifies path, function and 4–24 distinct integer pairs with expected integers or booleans. Integers must be between -1000000 and 1000000. Only ASCII Python modules containing top-level functions are supported. The planned target must have two plain integer parameters, a single return expression in parameter order, one space around the operator and a unique expression in the file. The original calculator benchmark keeps its own checks.
+
+The model receives the reproduction step, parameter names, current operator and examples. A separate verifier calculates the unique matching operator among +, -, * or the six comparisons. The proposed operator must match that result, preserve the return type and pass all examples. No target module is imported. A disposable Git repository verifies the diff. This is example-based verification of one expression, not a full project test suite.
+
+To approve locally, replace ID with the run ID and supply the same inputs. Changing the checks, source, issue or revision invalidates approval. Use --reject instead to decline. Neither option edits files or publishes changes.
+
+```powershell
+.\.venv\Scripts\automaintainer decide ID --repo examples/operators/repo --issue "$t.json" --checks "$t.checks.json" --approve
+```
