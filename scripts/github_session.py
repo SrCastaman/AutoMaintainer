@@ -47,9 +47,26 @@ class Session:
         self.setup.post("/verify")(self.verify)
         self.setup.post("/stop")(self.stop)
         self.done = threading.Event()
+        self.marker = secrets.token_hex(24)
+        self.ready = False
+
+    def probe(self) -> bool:
+        try:
+            with httpx.Client(transport=self.transport, trust_env=False, timeout=6) as client:
+                result = client.post(self.url, content=b"")
+            return result.status_code == 503 and result.headers.get("x-am-session") == self.marker
+        except httpx.HTTPError:
+            return False
+
+    def monitor(self) -> None:
+        while not self.done.is_set() and not self.receiver:
+            self.ready = self.probe()
+            self.done.wait(20 if not self.ready else 60)
 
     def page(self, message: str = "") -> HTMLResponse:
-        if self.info.exists():
+        if not self.ready and not self.receiver:
+            body = "<p>Esperando conexión. Se comprueba automáticamente la ruta HTTPS cada 20 segundos. Actualiza el estado para continuar.</p>"
+        elif self.info.exists():
             slug = json.loads(self.info.read_bytes())["slug"]
             body = f"""<p>Comprueba en <a target="_blank" rel="noreferrer" href="https://github.com/settings/apps/{slug}">la configuración de GitHub</a> que Webhook URL coincide con la dirección de esta sesión.</p>
             <a target="_blank" rel="noreferrer" href="https://github.com/apps/{slug}/installations/new">Instalar solo en AutoMaintainer-Sandbox</a>
@@ -69,7 +86,7 @@ class Session:
         return HTMLResponse(
             f"""<!doctype html><meta charset=utf-8><title>AutoMaintainer · Sandbox</title>
         <style>body{{font:18px/1.6 system-ui;max-width:680px;margin:6vh auto;padding:20px;color:#123047}}button{{background:#075957;color:white;padding:14px;border:0;border-radius:8px;cursor:pointer;margin-top:16px}}code{{overflow-wrap:anywhere}}</style>
-        <h1>GitHub · Sandbox</h1><b>{html.escape(message)}</b><p>Webhook temporal</p><code>{html.escape(self.url)}</code>{body}
+        <h1>GitHub · Sandbox</h1><b>{html.escape(message)}</b><p>{"HTTPS verificado" if self.ready else "Comprobando el túnel"}</p><code>{html.escape(self.url) if self.ready else ""}</code>{body}
         <p>Receptor {"activo" if self.receiver else "en espera"} · {self.last}</p><a href="/">Actualizar estado</a>
         <form method="post" action="/stop?nonce={self.csrf}"><button>Cerrar túnel y asistente</button></form>""",
             headers={
@@ -175,9 +192,12 @@ class Session:
         receiver = self.receiver
         if scope["type"] != "http":
             return
-        if scope["path"] != ROUTE or scope["method"] != "POST" or not receiver:
+        if scope["path"] != ROUTE or scope["method"] != "POST":
+            await Response(status_code=404)(scope, receive, send)
+            return
+        if not receiver:
             await Response(
-                status_code=503 if scope["path"] == ROUTE and scope["method"] == "POST" else 404
+                status_code=503, headers={"X-AM-Session": self.marker, "Cache-Control": "no-store"}
             )(scope, receive, send)
             return
         event = Request(scope).headers.get("x-github-event", "")
@@ -251,6 +271,7 @@ def main() -> None:
                 threading.Thread(
                     target=server.run, args=([sock] if local_port == port else None,), daemon=True
                 ).start()
+            threading.Thread(target=session.monitor, daemon=True).start()
             for tick in range(3600):
                 if (
                     session.done.wait(1)

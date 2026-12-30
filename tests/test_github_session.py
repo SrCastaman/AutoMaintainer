@@ -59,6 +59,7 @@ def test_registration(tmp_path: Path) -> None:
     assert public.post("/webhooks/github").status_code == 503
     assert local.get("/", headers={"host": "example.com"}).status_code == 400
     assert local.get("/callback?code=x&state=no").status_code == 403
+    s.ready = True
     url = "/callback?code=x&state=" + s.state
     page = local.get(url)
     assert "installations/new" in page.text and secret not in page.text
@@ -78,3 +79,22 @@ def test_registration(tmp_path: Path) -> None:
     }
     assert public.post("/webhooks/github", content=b"{}", headers=headers).status_code == 200
     assert "Firma válida" in local.get("/").text
+
+
+def test_tunnel_identity(tmp_path: Path) -> None:
+    def mock(req: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, headers={"X-AM-Session": marker})
+
+    s = Session(tmp_path, "https://test.invalid/webhooks/github", httpx.MockTransport(mock))
+    marker = "wrong"
+    assert not s.probe()
+    assert "settings/apps/new" not in s.page().body.decode()
+    marker = TestClient(s.public).post("/webhooks/github").headers["x-am-session"]
+    s.ready = s.probe()
+    assert "settings/apps/new" in s.page().body.decode()
+
+    def offline(req: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("DNS")
+
+    s.transport = httpx.MockTransport(offline)
+    assert not s.probe()
