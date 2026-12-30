@@ -25,7 +25,7 @@ def key():
 
 
 @pytest.fixture
-def hook(tmp_path, key):
+def hook(tmp_path, key, request):
     pem = tmp_path / "app.pem"
     pem.write_bytes(
         key.private_bytes(
@@ -45,6 +45,7 @@ def hook(tmp_path, key):
             "database": tmp_path / "events.sqlite",
             "webhook_secret": secret,
             "auto_analyze": True,
+            "webhook_ollama": getattr(request, "param", False),
         }
     )
     calls = []
@@ -227,3 +228,73 @@ def test_retry(hook, event):
     assert post(event).status_code == 503
     mode["offline"] = False
     assert post(event).json()["status"] == "ANALYZED"
+
+
+@pytest.mark.parametrize("hook", [True], indirect=True)
+@pytest.mark.parametrize("scenario", ["ok", "timeout", "sensitive", "denied"])
+def test_local_inference(hook, event, scenario, tmp_path, monkeypatch):
+    from automaintainer.analysis import FakeProvider
+    from automaintainer.webhook_analysis import Ollama, recent
+
+    post, _, mode = hook
+    db = tmp_path / "events.sqlite"
+    hits = []
+
+    def analyze(self, issue):
+        hits.append(self.settings.model)
+        assert recent(db)[0][1] == "QUEUED"
+        if scenario == "timeout":
+            raise TimeoutError
+        self.usage = {"tokens": 123}
+        return FakeProvider().analyze(issue)
+
+    monkeypatch.setattr(Ollama, "analyze", analyze)
+    if scenario == "sensitive":
+        mode["body"] = "Change production password for release"
+    if scenario == "denied":
+        mode["permission"] = "read"
+        assert post(event).status_code == 403
+        assert not hits and not recent(db)
+        return
+    assert post(event, valid=False).status_code == 401
+    result = post(event).json()
+    assert result["status"] == "QUEUED" and not result["publication_allowed"]
+    assert post(event).json()["status"] == "DUPLICATE"
+    assert hits == ([] if scenario == "sensitive" else ["qwen2.5:7b"])
+    if scenario == "ok":
+        assert recent(db) == [(7, "COMPLETED", "bug", "investigate", 123)]
+    else:
+        assert recent(db) == [
+            (
+                7,
+                "SCREENED" if scenario == "sensitive" else "FAILED",
+                "-",
+                "requires_human_review",
+                0,
+            )
+        ]
+
+
+@pytest.mark.parametrize("hook", [True], indirect=True)
+def test_ollama_pr_once_per_revision(hook, event, monkeypatch, tmp_path):
+    from automaintainer.analysis import FakeProvider
+    from automaintainer.webhook_analysis import Ollama, recent
+
+    post, _, mode = hook
+
+    def analyze(self, issue):
+        self.usage = {"tokens": 30}
+        return FakeProvider().analyze(issue)
+
+    monkeypatch.setattr(Ollama, "analyze", analyze)
+    event.update(action="created", comment={"user": {"id": 33}, "body": "/agent review"})
+    event["issue"]["pull_request"] = {}
+    first = post(event, "issue_comment").json()
+    assert first["status"] == "QUEUED" and first["review"]["review_only"]
+    event["comment"]["id"] = 77
+    assert post(event, "issue_comment").json()["status"] == "DUPLICATE"
+    assert len(recent(tmp_path / "events.sqlite")) == 1
+    mode["sha"] = "c" * 40
+    event["comment"]["id"] = 78
+    assert post(event, "issue_comment").json()["status"] == "QUEUED"
+    assert len(recent(tmp_path / "events.sqlite")) == 2

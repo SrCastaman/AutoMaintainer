@@ -50,7 +50,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -74,8 +74,8 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 </div><div class="box"><h2>03 / Hasta dónde llega hoy</h2>
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
-<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La App procesó los dos comentarios del Sandbox y descartó un reenvío duplicado. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#sandbox19">Ver la prueba con GitHub</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -201,7 +201,7 @@ $r.decision</pre>
 <div><b>01 → Firma</b>FastAPI recibe el mensaje. El servidor calcula una firma con el secreto compartido y la compara con la recibida antes de leer el JSON.</div>
 <div><b>02 → Filtros</b>Se comprueban la instalación, el repositorio y el remitente. Los bots se ignoran. SQLite permite reconocer entregas repetidas.</div>
 <div><b>03 → GitHub App</b>La aplicación firma una credencial temporal y solicita acceso de lectura para un solo repositorio. Después comprueba los permisos del usuario.</div>
-<div><b>04 → Análisis</b>El servidor consulta el título y el cuerpo actuales. El analista local aplica reglas deterministas. No descarga código ni escribe comentarios.</div>
+<div><b>04 → Análisis</b>El servidor consulta el título y el cuerpo actuales. El simulador aplica reglas. El asistente de la <a href="#ollama20">fase 20</a> usa Qwen local. No descarga código ni escribe comentarios.</div>
 </article>
 <h3>Explora una entrega</h3>
 <label for="entrega">Escenario </label>
@@ -515,6 +515,18 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="ollama20"><small>FASE 20 · GITHUB Y OLLAMA</small>
+<h1>Del comentario al análisis local</h1>
+<p>La <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/issues/1#issuecomment-8230784790">incidencia #1</a> llegó por ngrok. GitHub recibió HTTP 200 en 2,34 segundos. Después Qwen identificó un error y recomendó investigarlo. Consumió 251 tokens.</p>
+<div class="map"><small>FASE 20 · QWEN 2.5 7B EN LOCAL</small><div class="flow">
+<a href="#sandbox19"><strong>1 · GitHub</strong>La App valida la firma, el repositorio y el autor. Descarta los duplicados.</a>
+<a href="#github"><strong>2 · Receptor</strong>Consulta el texto en GitHub. Devuelve QUEUED antes de esperar al modelo.</a>
+<a href="#ollama20"><strong>3 · Qwen local</strong>Clasifica el título y la descripción. El asistente muestra la decisión al actualizar el estado.</a></div></div>
+<p>La <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2#issuecomment-8230786416">PR #2</a> ya tenía la misma base y el mismo código que en la fase 19. El sistema evitó repetir el trabajo. Al reproducir el aviso con su firma original en una base vacía, Qwen identificó un error y recomendó investigarlo (294 tokens). Un segundo envío se descartó.</p>
+<p><a href="http://127.0.0.1:8766/">Consultar los cinco últimos resultados locales</a> · <a href="reports/phase20/validation.json">Ver evidencias</a></p>
+<details><summary>Cómo interpretar los estados</summary><p>QUEUED significa que se aceptó la tarea. COMPLETED confirma el resultado. SCREENED indica contenido sensible. FAILED y BUSY requieren revisión humana. Si cierras el asistente durante el análisis, la tarea puede quedar en espera sin reanudarse.</p></details>
+<p>El análisis de la PR mantiene la revisión de código por reglas. Qwen no recibe el parche. Los casos sensibles pasan a revisión humana sin consultar al modelo. Ninguna decisión permite publicar cambios.</p>
+</section>
 <section id="sandbox19"><small>16 / FASE 19 · VALIDACIÓN CON GITHUB</small>
 <h1>Una resta incorrecta, de GitHub a la revisión local</h1>
 <p>El <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox">Sandbox público</a> contiene una calculadora con un fallo intencionado. Al pedir 5 − 2 devuelve 7. El objetivo es localizar el error y evaluar una corrección sin cambiar la rama principal.</p>
@@ -559,7 +571,7 @@ $env:AM_DB = "$PWD\.sandbox\live.sqlite"
 <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2#issuecomment-8230306502"><strong>Borrador #2</strong>/agent review → revisión guardada para ad2baaf. El clasificador pidió aclaraciones.</a>
 <a href="reports/phase19/app.json"><strong>Reenvío de la PR</strong>DUPLICATE → siguen existiendo dos análisis y una única revisión.</a>
 </div></div>
-<p>GitHub recibió HTTP 200 y ANALYZED en ambos casos. El análisis automático usa reglas locales, sin Ollama. Las respuestas se guardan en local. La App no publicó comentarios, cambios ni aprobaciones.</p>
+<p>GitHub recibió HTTP 200 y ANALYZED en ambos casos. En la fase 19 se usaron reglas locales. Consulta la <a href="#ollama20">integración con Ollama de la fase 20</a>. Las respuestas se guardan en local. La App no publicó comentarios, cambios ni aprobaciones.</p>
 <details><summary>Cómo repetir la conexión en Windows</summary>
 <p><strong>Prueba real del túnel · 30/12/2026.</strong> El arranque sin consola de Windows ya funciona. La petición pública llegó al receptor correcto. Antes de activar la App, el webhook respondió 503 (en espera) y las rutas del panel, el registro y la documentación devolvieron 404. La comprobación de HTTPS se repite al iniciar cada sesión.</p>
 <p>Para iniciar el túnel, abre <code>GitHubApp.cmd</code> en la carpeta del proyecto. Copia el <a href="https://dashboard.ngrok.com/get-started/your-authtoken" rel="noreferrer">Authtoken de tu cuenta de ngrok</a> en la ventana privada de Windows. Se usa solo durante la sesión. No lo compartas en el chat. Si ngrok conecta pero el asistente no se abre, visita <a href="http://127.0.0.1:8766/">el asistente local</a>. Comprueba que ninguna otra sesión ocupa el puerto 8766 antes de repetir.</p>

@@ -23,6 +23,7 @@ class Settings(Model):
     database: Path
     label: str = Field(default="ai-analyze", min_length=1, max_length=50)
     auto_analyze: bool = False
+    webhook_ollama: bool = False
 
 
 class Unavailable(Exception):

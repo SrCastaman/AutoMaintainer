@@ -1,0 +1,10 @@
+{
+  "repository": "SrCastaman/AutoMaintainer-Sandbox",
+  "model": "qwen2.5:7b",
+  "publication_allowed": false,
+  "live": [
+    {"number": 1, "comment": 8230784790, "http": 200, "seconds": 2.34, "response": "QUEUED", "state": "COMPLETED", "tokens": 251, "classification": "bug", "decision": "investigate"},
+    {"number": 2, "comment": 8230786416, "http": 200, "seconds": 4.83, "response": "DUPLICATE"}
+  ],
+  "isolated_signed_replay": {"number": 2, "comment": 8230786416, "original_signature_verified": true, "state": "COMPLETED", "classification": "bug", "decision": "investigate", "tokens": 294, "second_response": "DUPLICATE"}
+}

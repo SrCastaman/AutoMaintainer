@@ -266,3 +266,9 @@ Install ngrok from Microsoft Store (9MVS1J51GMK6). Run GitHubApp.cmd with the pr
 Register under SrCastaman, select only AutoMaintainer-Sandbox and return to verify. The assistant checks selected-repository mode and read permissions, then requests a token scoped to repository 1518286573. It does not enumerate other selected repositories. The initial delivery can fail before activation. Redeliver it from the App's Advanced tab and refresh the local page. A valid signature alone does not indicate a successful analysis. The session stores the PEM, registration secret and local database under the user-restricted %LOCALAPPDATA%/AutoMaintainer/sandbox-app directory. Never share that directory.
 
 Stop from the assistant or wait for the one-hour timeout. Disable the webhook in GitHub when done. On restart update the existing App's webhook URL and reactivate it before verifying. This is a temporary test endpoint, not a production deployment.
+
+### Phase 20 — Ollama webhooks
+
+GitHubApp.cmd enables local qwen2.5:7b inference. Start Ollama with this model installed before using the assistant. For the standalone factory set `webhook_ollama` to true in the local GitHub settings to opt in. The default factory remains deterministic. After authorization and repository reads, QUEUED acknowledges a new delivery before inference. Refresh the assistant to see recent outcomes. Only the title and description go to the local model. Diff inspection remains deterministic. Identical PR base/head pairs are skipped even across upgrades.
+
+SQLite stores state, classification, decision and usage without the prompt. SCREENED, BUSY or FAILED require human review. Keep the process running until completion. Background tasks are in memory and interrupted work can stay QUEUED without automatic recovery. See reports/phase20/validation.json for live and isolated results.

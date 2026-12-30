@@ -12,12 +12,13 @@ from uuid import UUID
 
 import httpx
 import jwt
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .analysis import FakeProvider, analyst
 from .github import Denied, GitHub, InvalidIssue, Settings, Superseded, Unavailable
+from .webhook_analysis import infer, reserve
 
 
 class Identity(BaseModel):
@@ -74,7 +75,9 @@ def target(event: str, data: dict[str, Any], config: Settings) -> tuple[int, boo
     return number, pull
 
 
-def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any]:
+def process(
+    api: GitHub, event: str, delivery: str, raw: bytes, tasks: BackgroundTasks
+) -> dict[str, Any]:
     config = api.config
     try:
         data = json.loads(raw)
@@ -121,7 +124,6 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
                 "INSERT OR IGNORE INTO deliveries(id,digest) VALUES(?,?)", (delivery, digest)
             ).rowcount:
                 return {"status": "DUPLICATE"}
-            result = analyst(issue, FakeProvider())
             if review:
                 db.execute(
                     "CREATE TABLE IF NOT EXISTS pr_comparisons(number INTEGER, base TEXT NOT NULL, head TEXT, report TEXT, PRIMARY KEY(number,base,head))"
@@ -132,6 +134,18 @@ def process(api: GitHub, event: str, delivery: str, raw: bytes) -> dict[str, Any
                 ).rowcount:
                     db.execute("UPDATE deliveries SET decision='DUPLICATE' WHERE id=?", (delivery,))
                     return {"status": "DUPLICATE"}
+            if config.webhook_ollama:
+                reserve(db, delivery, number)
+                tasks.add_task(infer, config.database, delivery, issue)
+                return {
+                    "status": "QUEUED",
+                    "number": number,
+                    "kind": "pull_request" if pull else "issue",
+                    "dry_run": True,
+                    "publication_allowed": False,
+                    "review": review.model_dump() if review else None,
+                }
+            result = analyst(issue, FakeProvider())
             db.execute("UPDATE deliveries SET decision=? WHERE id=?", (result.decision, delivery))
         return {
             "status": "ANALYZED",
@@ -150,7 +164,7 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
     api = GitHub(config, transport)
 
     @app.post("/webhooks/github")
-    async def github(request: Request) -> dict[str, Any]:
+    async def github(request: Request, tasks: BackgroundTasks) -> dict[str, Any]:
         body = bytearray()
         async for chunk in request.stream():
             if len(body) + len(chunk) > 1048576:
@@ -172,7 +186,7 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
         except ValueError:
             raise HTTPException(400, "Invalid delivery ID") from None
         try:
-            return await run_in_threadpool(process, api, event, delivery, bytes(body))
+            return await run_in_threadpool(process, api, event, delivery, bytes(body), tasks)
         except Denied:
             raise HTTPException(403, "Unauthorized") from None
         except Superseded:

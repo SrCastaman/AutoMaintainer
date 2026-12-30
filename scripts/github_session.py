@@ -21,6 +21,7 @@ from starlette.types import Receive, Scope, Send
 
 from automaintainer.github import GitHub, Settings
 from automaintainer.webhook import create_app
+from automaintainer.webhook_analysis import recent
 
 REPO = "SrCastaman/AutoMaintainer-Sandbox"
 LOCAL = "http://127.0.0.1:8766"
@@ -83,12 +84,16 @@ class Session:
             }
             body = f"""<p>Entra en GitHub como SrCastaman. La App privada solo solicita lectura de incidencias, PR y metadatos.</p>
             <form method="post" action="https://github.com/settings/apps/new?state={self.state}"><input type="hidden" name="manifest" value="{html.escape(json.dumps(manifest))}"><button>Registrar App privada en GitHub</button></form>"""
+        results = "".join(
+            f"<li>#{int(n)} · {html.escape(state)} · {html.escape(kind)} · {html.escape(decision)} · {int(tokens)} tokens</li>"
+            for n, state, kind, decision, tokens in recent(self.folder / "sandbox.db")
+        )
         return HTMLResponse(
             f"""<!doctype html><meta charset=utf-8><title>AutoMaintainer · Sandbox</title>
         <style>body{{font:18px/1.6 system-ui;max-width:680px;margin:6vh auto;padding:20px;color:#123047}}button{{background:#075957;color:white;padding:14px;border:0;border-radius:8px;cursor:pointer;margin-top:16px}}code{{overflow-wrap:anywhere}}</style>
         <h1>GitHub · Sandbox</h1><b>{html.escape(message)}</b><p>{"HTTPS verificado" if self.ready else "Comprobando el túnel"}</p><code>{html.escape(self.url) if self.ready else ""}</code>{body}
         <p>Receptor {"activo" if self.receiver else "en espera"} · {self.last}</p><a href="/">Actualizar estado</a>
-        <form method="post" action="/stop?nonce={self.csrf}"><button>Cerrar túnel y asistente</button></form>""",
+        <h2>Ollama · Qwen 2.5 7B</h2><ul>{results}</ul><form method="post" action="/stop?nonce={self.csrf}"><button>Cerrar túnel y asistente</button></form>""",
             headers={
                 "Cache-Control": "no-store",
                 "Referrer-Policy": "no-referrer",
@@ -167,6 +172,7 @@ class Session:
                     "private_key": self.key,
                     "webhook_secret": d["webhook_secret"],
                     "database": self.folder / "sandbox.db",
+                    "webhook_ollama": True,
                     "auto_analyze": True,
                 }
             )

@@ -409,3 +409,7 @@ Run scheduled and change-triggered dependency, secret and static checks. Produce
 ### PHASE 19 — REAL GITHUB VALIDATION
 
 Use the owner-designated sandbox for real repository reads, controlled local QA and authorized draft review. Distinguish public API, authenticated Git and GitHub App delivery. No merge or release.
+
+## Phase 20 — Local Ollama webhook analysis
+
+Acknowledge authorized work before local inference. Preserve deduplication, sensitive-data screening, deterministic PR checks and read-only policy. Record decisions and token counts without raw prompts.

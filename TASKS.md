@@ -44,3 +44,4 @@ PARTIALLY_VERIFIED AM-044 Private Sandbox App registration and temporary webhook
 PARTIALLY_VERIFIED AM-046 Sandbox HTTPS readiness and DNS diagnostics
 PARTIALLY_VERIFIED AM-047 Temporary ngrok relay for Sandbox webhooks
 COMPLETED AM-048 Phase 19 live Sandbox App delivery and windowless launcher fix
+COMPLETED AM-049 Phase 20 local Ollama webhook analysis
