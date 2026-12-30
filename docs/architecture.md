@@ -28,7 +28,7 @@ The graph writes checkpoints into SQLite. The user chooses a command before plan
 flowchart LR
   A[CLI workflow] -->|Snapshots| B[(Private SQLite)]
   A -->|Opt-in issue text| C[Loopback Ollama]
-  A -->|Optional retrieval| D[(Private Chroma index)]
+  A -->|Optional retrieval| D[(Private SQLite vectors)]
   B --> E[Local FastAPI monitor]
   F[Selected benchmark JSON] --> E
   E --> G[Browser]

@@ -1,5 +1,7 @@
 ﻿# AutoMaintainer
 
+Licensed under the [Apache License 2.0](LICENSE). Third-party components retain their own terms.
+
 Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Remote publication is disabled.
 
 ## Quick start
@@ -44,7 +46,9 @@ Optional Windows Edge check after building with the environment activated: `pyth
 
 ## Controlled maintenance benchmark
 
-Generating new results requires the [optional retrieval environment](#python-retrieval-opt-in).
+[Phase 16 SQLite results](reports/phase16/report.html) reproduced the previous success counts across 80 trials. End-to-end median latency increased in every mode, including the single mode without retrieval. Hybrid went from 802 to 3,464 ms. These runs do not isolate the cause. A separate local check of the five sample queries repeated three times on a warm five-symbol index measured 34 ms median hybrid search time including query embedding.
+
+Generating new results uses [local retrieval](#python-retrieval-opt-in) and Ollama.
 
 From the project root, start Ollama with qwen2.5:7b and all-minilm already installed. Use only the bundled, trusted dataset. The command creates a new directory and refuses to overwrite an existing one.
 
@@ -85,7 +89,7 @@ Optional export-trace ID sends one trace to LANGFUSE_BASE_URL with LANGFUSE_PUBL
 
 ## Python retrieval (opt-in)
 
-Advanced retrieval, plan --hybrid and new benchmark runs require the optional retrieval extra. Review [open advisories](SECURITY.md) first. Keep it out of the core environment. The full research setup uses requirements.lock and the .[dev,retrieval] editable extra in a separate environment. Reading saved reports needs only the core. For semantic search install Ollama and run `ollama pull all-minilm` once. The embedding model is independent of AM_OLLAMA_MODEL. No remote embedding API is used.
+SQLite and NumPy are included in the standard installation. Lexical retrieval needs no embedding server. For semantic search install Ollama and run `ollama pull all-minilm` once. The embedding model is independent of AM_OLLAMA_MODEL. No remote embedding API is used.
 
 ```powershell
 .\.venv\Scripts\automaintainer retrieve --repo examples/sample_repository --query "Compute the difference between numbers"
@@ -95,9 +99,9 @@ Advanced retrieval, plan --hybrid and new benchmark runs require the optional re
 
 Use --mode lexical for symbol matching without model calls, semantic for vector similarity or hybrid (retrieve default) for both. Filter with --kind function or --kind class. Normal planning remains lexical. Hybrid planning requires successful embedding calls. If the model is unavailable, rerun plan without --hybrid. All modes share the heuristic credential filter. Hybrid planning prioritizes hits scoring at least 0.12 then fills remaining slots from the original scan. The planner consumes paths and symbol names. Evidence includes line ranges and relevance, not generated explanations or raw code.
 
-Each sync rescans at most 2,000 directories and 250,000 source bytes, skipping files over 64,000 bytes. It parses valid Python, with a 1,500-symbol cap. Only new or changed path/symbol/content keys need embeddings. Metadata updates cover line shifts, top-level imports and loose Git HEAD changes. Changed content is detected even without Git. Deleted or excluded chunks leave the active index. Embeddings use the symbol name and first 1,800 characters, subject to model truncation. Hybrid ranking combines 55% lexical overlap, 45% cosine similarity from up to 40 neighbors and a 0.03 boost for matching imported modules. Scores are ranking signals, not probabilities.
+Each sync rescans at most 2,000 directories and 250,000 source bytes, skipping files over 64,000 bytes. It parses valid Python, with a 1,500-symbol cap. Only new or changed path/symbol/content keys need embeddings. Metadata updates cover line shifts, top-level imports and loose Git HEAD changes. Changed content is detected even without Git. Deleted or excluded chunks leave the active index. Embeddings use the symbol name and first 1,800 characters, subject to model truncation. Hybrid ranking combines 55% lexical overlap, 45% cosine similarity across all eligible symbols and a 0.03 boost for matching imported modules. Scores are ranking signals, not probabilities.
 
-AM_INDEX selects a private external cache (default ~/.automaintainer-index). Collections are scoped to resolved root and model namespace. Use a fresh cache when replacing the embedding model or reusing a directory for another project. Use one writer per cache. The scanner follows SECURITY.md exclusions, not full gitignore rules. Treat vectors, metadata and local Ollama inputs as sensitive. Never index untrusted or credential-bearing projects.
+AM_INDEX selects a private external cache (default ~/.automaintainer-index). Each resolved root and model namespace gets its own vectors-v1-*.sqlite file. The first semantic sync rebuilds from source. Legacy Chroma files are neither loaded nor removed. Recreate older environments from the current lock to remove obsolete dependencies. Use a fresh cache when replacing the embedding model or reusing a directory for another project. Use one writer per cache. The scanner follows SECURITY.md exclusions, not full gitignore rules. Treat vectors, metadata and local Ollama inputs as sensitive. Never index untrusted or credential-bearing projects.
 
 Evaluation expects JSON records with query and expected relative file path. Rank 0 means missing from the first eight hits. Hit@1, recall@3 and mean reciprocal rank use distinct paths. On the five bundled examples baseline and symbol lexical each scored 3/5 first hits, semantic and hybrid each scored 5/5. This tiny demonstration does not establish general superiority.
 

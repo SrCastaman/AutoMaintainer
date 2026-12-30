@@ -26,3 +26,6 @@ COMPLETED AM-031 Dashboard
 COMPLETED AM-032 Independent phase 14 review
 COMPLETED AM-033 Public release preparation
 COMPLETED AM-034 Independent release readiness review
+
+IN_REVIEW AM-035 Apache-2.0 and SQLite retrieval
+IN_PROGRESS AM-036 Independent phase 16 review

@@ -1,55 +1,33 @@
 # Locked dependency review
 
-The full research lock has 121 Python pins. The core subset contains 69. The npm lock has 104 package entries. Scope includes development tools and optional platform binaries. Python uses installed distribution metadata matching requirements.lock. The dashboard uses package-lock.json. These are declarations, not a file-level audit of vendored components. Model weights are not bundled. Review model terms separately before distribution.
+Both locks have the same 70 Python pins, including NumPy. The npm lock has 104 package entries. Scope includes development tools and optional platform binaries. Python uses installed distribution metadata matching requirements.lock. The dashboard uses package-lock.json. These are declarations, not a file-level audit of vendored components. Model weights are not bundled. Review model terms separately before distribution.
 
-Keep applicable notices and license texts with any redistributed code or binaries. Check the MPL packages below for covered files and source availability before shipping bundles. Resolve dual license choices and bundled notices against the original distributions. No project license has been selected.
+Keep applicable notices and license texts with any redistributed code or binaries. Check the MPL packages below for covered files and source availability before shipping bundles. Resolve dual license choices and bundled notices against the original distributions. The project uses [Apache-2.0](../LICENSE).
 
 | Ecosystem | Package | Version | Declared license |
 |---|---|---|---|
-| Python | aiohappyeyeballs | 2.7.1 | Python Software Foundation License |
-| Python | aiohttp | 3.14.5 | Apache-2.0 AND MIT |
-| Python | aiohttp-retry | 2.9.1 | MIT License |
-| Python | aiosignal | 1.4.0 | Apache Software License |
 | Python | annotated-doc | 0.0.7 | MIT |
 | Python | annotated-types | 0.9.0 | MIT |
 | Python | anyio | 4.16.0 | MIT |
 | Python | ast_serialize | 0.13.1 | MIT |
-| Python | attrs | 26.1.0 | MIT |
-| Python | bcrypt | 5.1.0 | Apache-2.0 |
-| Python | build | 1.6.1 | MIT |
 | Python | certifi | 2026.11.20 | Mozilla Public License 2.0 (MPL 2.0) |
 | Python | cffi | 2.1.1 | MIT-0 |
 | Python | charset-normalizer | 3.5.3 | MIT |
-| Python | chromadb | 1.5.9 | Apache Software License |
 | Python | click | 8.5.1 | BSD-3-Clause |
 | Python | colorama | 0.4.6 | BSD License |
 | Python | coverage | 7.18.1 | Apache-2.0 |
 | Python | cryptography | 51.0.1 | Apache-2.0 OR BSD-3-Clause |
 | Python | distro | 1.9.0 | Apache Software License |
-| Python | durationpy | 0.12 | MIT |
 | Python | fastapi | 0.170.3 | MIT |
-| Python | filelock | 4.7.0 | MIT |
-| Python | flatbuffers | 26.12.11 | Apache 2.0 |
-| Python | frozenlist | 1.8.0 | Apache-2.0 |
-| Python | fsspec | 2026.9.0 | BSD-3-Clause |
-| Python | googleapis-common-protos | 1.76.0 | Apache-2.0 |
-| Python | grpcio | 1.86.1 | Apache-2.0 |
 | Python | h11 | 0.16.0 | MIT License |
-| Python | hf-xet | 1.8.2 | Apache-2.0 |
 | Python | httpcore | 1.0.9 | BSD-3-Clause |
 | Python | httpcore2 | 2.18.4 | BSD-3-Clause |
-| Python | httptools | 0.9.0 | MIT |
 | Python | httpx | 0.29.0 | BSD-3-Clause |
 | Python | httpx2 | 2.18.4 | BSD-3-Clause AND MIT |
-| Python | huggingface_hub | 2.8.0 | Apache Software License |
 | Python | idna | 3.22 | BSD-3-Clause |
-| Python | importlib_resources | 7.1.0 | Apache-2.0 |
 | Python | iniconfig | 2.3.1 | MIT |
 | Python | jsonpatch | 1.49 | BSD-3-Clause |
 | Python | jsonpointer | 3.13 | BSD-3-Clause |
-| Python | jsonschema | 4.26.0 | MIT |
-| Python | jsonschema-specifications | 2025.9.1 | MIT |
-| Python | kubernetes | 37.0.3 | Apache-2.0 |
 | Python | langchain-core | 1.9.8 | MIT License |
 | Python | langchain-protocol | 0.0.22 | MIT License |
 | Python | langgraph | 1.3.6 | MIT |
@@ -61,55 +39,30 @@ Keep applicable notices and license texts with any redistributed code or binarie
 | Python | markdown-it-py | 4.4.0 | MIT License |
 | Python | mdurl | 0.1.2 | MIT License |
 | Python | meteorjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
-| Python | mmh3 | 5.3.2 | MIT License |
-| Python | multidict | 7.3.0 | Apache-2.0 |
 | Python | mypy | 2.5.0 | MIT |
 | Python | mypy_extensions | 1.2.0 | MIT |
 | Python | numpy | 2.6.0 | BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0 |
-| Python | oauthlib | 4.0.1 | BSD-3-Clause |
-| Python | onnxruntime | 1.32.0 | MIT License |
 | Python | opentelemetry-api | 1.46.2 | Apache-2.0 |
-| Python | opentelemetry-exporter-otlp-common | 0.67b2 | Apache-2.0 |
-| Python | opentelemetry-exporter-otlp-proto-common | 1.46.2 | Apache-2.0 |
-| Python | opentelemetry-exporter-otlp-proto-grpc | 1.46.2 | Apache-2.0 |
-| Python | opentelemetry-proto | 1.46.2 | Apache-2.0 |
-| Python | opentelemetry-sdk | 1.46.2 | Apache-2.0 |
-| Python | opentelemetry-semantic-conventions | 0.67b2 | Apache-2.0 |
-| Python | orjson | 3.13.0 | MPL-2.0 AND (Apache-2.0 OR MIT) |
 | Python | ormsgpack | 1.13.1 | Apache-2.0 OR MIT |
-| Python | overrides | 7.7.0 | Apache License, Version 2.0 |
 | Python | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause |
 | Python | pathspec | 1.1.1 | Mozilla Public License 2.0 (MPL 2.0) |
 | Python | pluggy | 1.7.0 | MIT License |
-| Python | propcache | 0.5.4 | Apache-2.0 |
-| Python | protobuf | 7.37.1 | BSD-3-Clause |
-| Python | pybase64 | 1.6.0 | BSD-2-Clause AND (Apache-2.0 OR MIT) |
 | Python | pycparser | 3.12 | BSD-3-Clause |
 | Python | pydantic | 2.14.4 | MIT |
-| Python | pydantic-settings | 2.16.4 | MIT |
 | Python | pydantic_core | 2.50.5 | MIT |
 | Python | Pygments | 2.21.1 | BSD-2-Clause |
 | Python | PyJWT | 2.15.1 | MIT |
-| Python | PyPika | 0.51.1 | Apache Software License |
-| Python | pyproject_hooks | 1.3.3 | MIT |
 | Python | pytest | 9.2.0 | MIT |
 | Python | pytest-cov | 7.1.0 | MIT |
-| Python | python-dateutil | 4.0.0 | BSD-3-Clause |
-| Python | python-dotenv | 1.2.5 | BSD-3-Clause |
 | Python | PyYAML | 6.0.5 | MIT License |
-| Python | referencing | 0.37.0 | MIT |
 | Python | requests | 2.34.2 | Apache Software License |
-| Python | requests-oauthlib | 2.0.0 | BSD License |
 | Python | requests-toolbelt | 1.0.0 | Apache Software License |
 | Python | rich | 15.0.0 | MIT License |
-| Python | rpds-py | 2026.12.2 | MIT |
 | Python | ruff | 0.17.8 | MIT |
 | Python | shellingham | 1.5.4 | ISC License (ISCL) |
 | Python | sniffio | 1.3.1 | MIT License |
 | Python | starlette | 1.11.2 | BSD-3-Clause |
 | Python | tenacity | 9.2.1 | Apache-2.0 |
-| Python | tokenizers | 1.0.1 | Apache-2.0 |
-| Python | tqdm | 4.70.2 | MPL-2.0 AND MIT |
 | Python | tree-sitter | 0.27.0 | MIT License |
 | Python | tree-sitter-python | 0.25.0 | MIT |
 | Python | truststore | 0.10.5 | MIT |
@@ -117,15 +70,11 @@ Keep applicable notices and license texts with any redistributed code or binarie
 | Python | types-PyYAML | 6.0.12.20261229 | Apache-2.0 |
 | Python | typing-inspection | 0.4.5 | MIT |
 | Python | typing_extensions | 4.16.0 | PSF-2.0 |
-| Python | tzdata | 2026.6 | Apache-2.0 |
 | Python | urllib3 | 2.8.1 | MIT |
 | Python | uuid_utils | 1.3.0 | BSD-3-Clause |
 | Python | uvicorn | 0.58.0 | BSD-3-Clause |
-| Python | watchfiles | 1.3.0 | MIT License |
-| Python | websocket-client | 1.9.2 | Apache-2.0 |
 | Python | websockets | 17.4 | BSD-3-Clause |
 | Python | xxhash | 4.1.0 | BSD-2-Clause |
-| Python | yarl | 1.25.1 | Apache-2.0 |
 | Python | zstandard | 0.26.0 | BSD-3-Clause |
 | npm | @jridgewell/gen-mapping | 0.3.13 | MIT |
 | npm | @jridgewell/remapping | 2.3.5 | MIT |

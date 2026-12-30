@@ -15,4 +15,4 @@ npm.cmd --prefix dashboard ci --ignore-scripts
 npm.cmd --prefix dashboard run build
 ```
 
-Core checks skip optional index tests and live inference. For UI changes run the [Edge smoke check](README.md#optional-local-dashboard) and check keyboard focus and mobile width. Follow SECURITY.md for sensitive findings. Include test evidence, skips, remaining limitations and documentation changes in the pull request. Never push to someone else's repository or merge automatically.
+Core checks exercise SQLite retrieval with synthetic vectors and skip live inference. For UI changes run the [Edge smoke check](README.md#optional-local-dashboard) and check keyboard focus and mobile width. Follow SECURITY.md for sensitive findings. Include test evidence, skips, remaining limitations and documentation changes in the pull request. Never push to someone else's repository or merge automatically.

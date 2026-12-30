@@ -2,12 +2,12 @@
 
 ## Preview scope
 
-Use the core installation from a clean environment. A review of the full Python lock on 2026-12-30 found four distinct advisory identifiers for each of two optional packages. PyPI listed no fixed version at review time. This inventory does not establish reachability in the local CLI.
+Phase 16 removed ChromaDB and orjson from both locks and replaced the vector backend with SQLite and NumPy. The following advisories apply to historical dependencies. Upgrading an existing environment may leave old packages installed. Prefer a clean environment. Never open third-party SQLite indexes. Store AM_INDEX in an operator-controlled directory outside the target.
 
 - ChromaDB 1.5.9 — [PYSEC-2026-311](https://osv.dev/vulnerability/PYSEC-2026-311), [PYSEC-2026-3813](https://osv.dev/vulnerability/PYSEC-2026-3813), [PYSEC-2026-3814](https://osv.dev/vulnerability/PYSEC-2026-3814), [PYSEC-2026-3815](https://osv.dev/vulnerability/PYSEC-2026-3815).
 - orjson 3.13.0 — [PYSEC-2026-4403](https://osv.dev/vulnerability/PYSEC-2026-4403), [PYSEC-2026-4404](https://osv.dev/vulnerability/PYSEC-2026-4404), [PYSEC-2026-4405](https://osv.dev/vulnerability/PYSEC-2026-4405), [PYSEC-2026-4406](https://osv.dev/vulnerability/PYSEC-2026-4406).
 
-Keep advanced retrieval disabled while these findings remain open. The core lock excludes both packages. Local pip-audit on the core pins and npm audit on the dashboard reported no known vulnerabilities. A pattern scan of tracked files and local history found no matching credentials. These checks cannot rule out every secret or vulnerability. Recheck both locks with pip-audit and run npm audit in dashboard before distribution. The Python pins do not verify artifact hashes. CI runs on Windows with read-only repository permissions, pinned action commits and no project credentials. Do not give untrusted workflows secrets or access to self-hosted runners.
+Both current locks passed pip-audit locally. Repeat dependency audits before distribution, including the dashboard. Track meteorjson separately as a temporary orjson fork. Advisory matching by package name alone cannot establish that inherited code is unaffected. The Python pins do not verify artifact hashes. CI runs on Windows with read-only repository permissions, pinned action commits and no project credentials. Do not give untrusted workflows secrets or access to self-hosted runners.
 
 Only use the dashboard on a trusted single-user workstation. Local processes can read its API and request cancellation. Keep it on loopback. Use trusted report files, keep AM_STORE_DIFFS disabled and protect local output. Ollama receives issue text when enabled. Optional embeddings send selected code chunks to local Ollama. Only export trace metadata to a trusted Langfuse endpoint. Use private reporting to the owner for sensitive findings and omit credentials and source data from public issues.
 

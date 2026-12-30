@@ -393,3 +393,7 @@ Do not select a final legal license on behalf of the owner without
 confirmation.
 
 ---
+
+### PHASE 16 — DEPENDENCY REMEDIATION
+
+Apply the approved Apache-2.0 license. Replace ChromaDB with SQLite and NumPy, preserve retrieval behavior and verify clean installs, audits and benchmark results.

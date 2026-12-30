@@ -140,15 +140,10 @@ def run_trials(dataset: Path, output: Path, model: str, repeats: int) -> None:
                 raise ValueError("Invalid fixture")
             (root / name).write_bytes(source.encode())
         index = Index(root, Path(temp) / "vectors")
-        try:
-            index.sync()
-            for seed in range(42, 42 + repeats):
-                jobs = [(task, mode) for task in data["tasks"] for mode in MODES]
-                random.Random(seed).shuffle(jobs)
-                for task, mode in jobs:
-                    row = trial(index, data["files"], task, mode, seed, client, model)
-                    print(json.dumps(row), file=log, flush=True)
-        finally:
-            close = getattr(index.client, "close", None)
-            if close is not None:
-                close()
+        index.sync()
+        for seed in range(42, 42 + repeats):
+            jobs = [(task, mode) for task in data["tasks"] for mode in MODES]
+            random.Random(seed).shuffle(jobs)
+            for task, mode in jobs:
+                row = trial(index, data["files"], task, mode, seed, client, model)
+                print(json.dumps(row), file=log, flush=True)

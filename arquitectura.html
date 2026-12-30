@@ -2,7 +2,7 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:5vw 4vw;background:#f6f5ef;color:#162f32;font:17px/1.55 system-ui}header,section{border-bottom:1px solid #bdcbc6;padding-bottom:28px;margin-bottom:32px}h1{font-size:clamp(32px,6vw,72px);line-height:1.04;letter-spacing:-.05em;margin:24px 0}small,b,code{font: bold 14px monospace;color:#00705c}p{max-width:72ch}article{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}article div{flex:1 1 155px;background:#133438;color:white;padding:18px;border-radius:12px}article b{display:block;color:#9beaca;margin-bottom:14px}button{border:1px solid #75938b;background:transparent;padding:10px 15px;border-radius:30px;font:inherit;cursor:pointer;margin:4px}button[aria-pressed=true]{background:#126552;color:white}output{display:block;padding:20px;background:#deeee5;margin-top:12px;border-left:4px solid #00705c}details{border-top:1px solid #ccd4ce;padding:16px 0}summary{cursor:pointer;font-weight:600}summary b{margin:0 16px}i{float:right;font:13px monospace;color:#566567}pre{overflow:auto;background:#132f33;color:#ccf2df;padding:20px;border-radius:10px}@media(max-width:600px){i{float:none;display:block;margin-left:35px}}
 </style>
-<header><small>AUTOMAINTAINER / GUÍA DE ARQUITECTURA</small><h1>De una incidencia<br>a un plan de cambio</h1><p><a href="#lanzamiento">Fase 15 · Demo y capturas</a> · <a href="#panel">Panel local</a></p><p>Un único programa Python coordina módulos especializados. Puedes cambiar el modelo sin cambiar la búsqueda de archivos ni las reglas de aprobación.</p></header>
+<header><small>AUTOMAINTAINER / GUÍA DE ARQUITECTURA</small><h1>De una incidencia<br>a un plan de cambio</h1><p><a href="#indice16">Fase 16 · Índice local</a> · <a href="#lanzamiento">Fase 15 · Demo y capturas</a> · <a href="#panel">Panel local</a></p><p>Un único programa Python coordina módulos especializados. Puedes cambiar el modelo sin cambiar la búsqueda de archivos ni las reglas de aprobación.</p></header>
 <section><small>01 / FLUJO LOCAL</small><h2>¿Qué ocurre al ejecutar plan?</h2>
 <article><div><b>01 → cli.py</b>Lee la incidencia y valida los campos.</div><div><b>02 → analysis.py</b>Aplica reglas de riesgo y consulta al proveedor cuando procede.</div><div><b>03 → research.py</b>Busca archivos y funciones relacionados.</div><div><b>04 → architect()</b>Propone pasos, pruebas y reversión.</div><div><b>05 → workflow.py</b>Comprueba la política y devuelve JSON.</div></article>
 <p><strong>LangGraph</strong> dirige todo el recorrido. Cada transición actualiza SQLite. La cancelación se comprueba entre pasos. El plan termina antes de editar el código.</p>
@@ -190,7 +190,7 @@ $pr.comments | Format-Table path,line,side,body</pre>
 <article>
 <div><b>01 → Tree-sitter</b>Separa el código Python en clases, métodos y funciones. Conservamos la ruta, las líneas y las importaciones para saber de dónde procede cada resultado.</div>
 <div><b>02 → Ollama</b>Genera un vector por símbolo. Al repetir la búsqueda se revisan los archivos y solo se calculan vectores para fragmentos nuevos o modificados.</div>
-<div><b>03 → ChromaDB</b>Guarda vectores y metadatos en una colección por ruta de repositorio y modelo. Al sincronizar se retiran los símbolos que desaparecieron.</div>
+<div><b>03 → SQLite</b>Guarda vectores y metadatos en un archivo por ruta de repositorio y modelo. Al sincronizar se retiran los símbolos que desaparecieron.</div>
 <div><b>04 → Plan</b>La búsqueda híbrida combina coincidencias de palabras y similitud semántica. Con --hybrid el planificador usa las rutas y símbolos recuperados.</div>
 </article>
 <h3>Explora cinco búsquedas reales</h3>
@@ -329,9 +329,40 @@ vista15.onchange=()=>{
 };vista15.onchange();
 </script>
 <details><summary>Qué comprueba la integración continua</summary><p>El flujo de GitHub Actions instala el entorno básico, valida las dependencias, el formato y los tipos, ejecuta las pruebas y la demo y compila el panel. En Windows, el entorno básico pasó 105 pruebas y omitió 7 opcionales. El entorno completo pasó 112 con Qwen local. Edge comprobó ambas capturas. Estos resultados son locales. <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52729648537">GitHub Actions también pasó en Windows para b77e504</a>.</p></details>
-<details open><summary>Estado de distribución</summary><p>La instalación básica excluye ChromaDB y orjson. La búsqueda avanzada y los nuevos experimentos requieren esas dependencias con avisos abiertos. Puedes consultar los informes existentes sin instalarlas. La revisión independiente AM-034 verificó la preparación en ba9806c. Antes de distribuir una versión, hay que repetir las pruebas y auditorías sobre el commit elegido, decidir la licencia y obtener la autorización del propietario.</p></details>
+<details open><summary>Estado de distribución</summary><p>La revisión AM-034 verificó la preparación de la fase 15. En la fase 16 se adoptó <a href="LICENSE">Apache 2.0</a> y se retiraron ChromaDB y orjson. La publicación de una versión sigue pendiente de autorización.</p></details>
 <p><a href="docs/architecture.md">Diagramas</a> · <a href="docs/configuration.md">Configuración</a> · <a href="docs/dependencies.md">Licencias de dependencias</a> · <a href="SECURITY.md">Seguridad</a> · <a href="docs/release-notes.md">Notas de versión</a></p></section>
-<section><small>13 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 15.</p>
+<section id="indice16"><small>13 / FASE 16 · BÚSQUEDA LOCAL Y LICENCIA</small>
+<h2>¿Cómo encuentra el agente el código relevante?</h2>
+<p>Imagina que la incidencia dice «diferencia» y el código usa <code>subtract</code>. Una búsqueda por palabras puede perder esa relación. El modelo local convierte cada símbolo y la consulta en vectores para comparar su significado.</p>
+<article><div><b>1 · Tree-sitter</b>Localiza clases y funciones. Si cambian las líneas o las dependencias, actualiza sus metadatos.</div><div><b>2 · Ollama y SQLite</b>El modelo all-minilm calcula los vectores que faltan. SQLite conserva vectores y metadatos por repositorio y modelo. Si un lote falla, se revierte la sincronización.</div><div><b>3 · NumPy</b>Compara la consulta con todos los símbolos elegibles, hasta 1.500. La búsqueda léxica funciona sin modelo ni índice persistente.</div></article>
+<h3>Prueba el cálculo de la puntuación híbrida</h3>
+<p>Ejemplo ilustrativo para un símbolo, antes del ajuste por dependencias. La puntuación ordena resultados y no representa una probabilidad.</p>
+<label for="lex16">Coincidencia de palabras (55 %)</label><br><input style="width:min(100%,420px)" id="lex16" type="range" min="0" max="100" value="20"><br>
+<label for="sem16">Similitud del coseno (45 %)</label><br><input style="width:min(100%,420px)" id="sem16" type="range" min="-100" max="100" value="80">
+<output id="total16" for="lex16 sem16" aria-live="polite"></output>
+<script>
+const lex16=document.getElementById('lex16'),sem16=document.getElementById('sem16');
+function puntuar16(){
+ const l=Number(lex16.value)/100,s=Number(sem16.value)/100;
+ document.getElementById('total16').textContent='0,55 × '+l.toFixed(2).replace('.',',')+' + 0,45 × '+s.toFixed(2).replace('.',',')+' = '+(0.55*l+0.45*s).toFixed(4).replace('.',',');
+}
+lex16.oninput=sem16.oninput=puntuar16;puntuar16();
+</script>
+<h3>Comprobaciones</h3>
+<p>Las cinco consultas de ejemplo dieron 5/5 aciertos en primera posición con la búsqueda semántica y la híbrida, y 3/5 con la léxica. Pasaron 118 pruebas con Ollama y 117 en el entorno limpio sin inferencia en vivo.</p>
+<h3>¿Se mantienen los resultados de la fase 13?</h3>
+<p>Se repitieron las diez tareas con dos semillas por variante. La tabla compara las medianas de tiempo por ejecución completa, incluida la inferencia. Las dos tandas dieron los mismos aciertos.</p>
+<div style="overflow:auto"><table><thead><tr><th>Variante</th><th>Aciertos</th><th>Fase 13</th><th>Fase 16</th></tr></thead><tbody>
+<tr><th>Único</th><td>10/20</td><td>987 ms</td><td>4.815 ms</td></tr>
+<tr><th>Léxica</th><td>18/20</td><td>837 ms</td><td>3.620 ms</td></tr>
+<tr><th>Semántica</th><td>18/20</td><td>809 ms</td><td>3.432 ms</td></tr>
+<tr><th>Híbrida</th><td>18/20</td><td>802 ms</td><td>3.464 ms</td></tr></tbody></table></div>
+<p>El tiempo aumentó incluso en la variante sin búsqueda. La comparación no permite atribuir la causa al índice. Al medir solo la búsqueda híbrida en el índice de cinco símbolos ya sincronizado, la mediana de 15 consultas fue de 34 ms.</p>
+<p><a href="reports/phase16/report.html">Informe de la fase 16</a> · <a href="reports/phase16/trials.csv">Datos CSV</a> · <a href="reports/phase13-repeat/report.html">Referencia de la fase 13</a></p>
+<p>La instalación pasa de 121 paquetes Python en el entorno completo anterior a 70 en el actual. Las auditorías de los paquetes fijados y del panel no detectaron vulnerabilidades conocidas. ChromaDB y orjson se retiraron de ambas listas.</p>
+<details><summary>Si ya usabas el índice anterior</summary><p>Usa un entorno virtual limpio con el archivo de dependencias actual. La primera búsqueda semántica vuelve a indexar el código desde el repositorio. Los archivos antiguos de ChromaDB no se leen ni se eliminan. La base de datos de ejecuciones permanece separada.</p></details>
+<p>El código propio se distribuye bajo <a href="LICENSE">Apache 2.0</a>. Las dependencias mantienen <a href="docs/dependencies.md">sus propias licencias</a>.</p></section>
+<section><small>14 / DESARROLLO INCREMENTAL</small><h2>Las 17 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 16.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -343,11 +374,11 @@ vista15.onchange=()=>{
 <details open><summary><b>08</b>Lectura de GitHub <i>Verificada sin conexión</i></summary><p>El receptor valida eventos y analiza incidencias y solicitudes de cambio en modo de solo lectura. <a href="#github">Simular una entrega</a>.</p></details>
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
-<details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
+<details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama, NumPy y SQLite permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
 <details open><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
 <details open><summary><b>13</b>Evaluación <i>Verificada</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Verificada</i></summary><p>Consultar solicitudes y cancelar ejecuciones. <a href="#panel">Abrir instrucciones</a>.</p></details>
-<details ><summary><b>15</b>Preparación del lanzamiento <i>Verificada</i></summary><p><a href="#lanzamiento">Ejecutar la demo y consultar capturas y límites de distribución.</a></p></details></section>
+<details ><summary><b>15</b>Preparación del lanzamiento <i>Verificada</i></summary><p><a href="#lanzamiento">Ejecutar la demo y consultar capturas y límites de distribución.</a></p></details><details open><summary><b>16</b>Índice SQLite y licencia Apache 2.0 <i>En revisión</i></summary><p><a href="#indice16">Explorar el índice y la puntuación híbrida.</a> <a href="LICENSE">Licencia del proyecto</a>.</p></details></section>
 <small>12 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

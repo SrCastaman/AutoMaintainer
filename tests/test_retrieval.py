@@ -1,5 +1,5 @@
+import sqlite3
 from contextlib import closing
-from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
@@ -8,16 +8,11 @@ from automaintainer.domain import Issue
 from automaintainer.retrieval import Index, chunks, evaluate_cases
 from automaintainer.workflow import Store, execute
 
-requires_index = pytest.mark.skipif(
-    find_spec("chromadb") is None, reason="Optional retrieval backend"
-)
-
 
 def vectors(texts: list[str]) -> list[list[float]]:
     return [[1.0, 0.0] if "subtract" in s or "difference" in s else [0.0, 1.0] for s in texts]
 
 
-@requires_index
 def test_incremental(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -45,10 +40,10 @@ def test_incremental(tmp_path: Path) -> None:
     assert index.search("subtract")[0].path == "new.py"
     (root / "new.py").unlink()
     assert index.sync()["removed"] == 2 and not index.search("difference")
-    assert index.collection.count() == 0
+    with closing(sqlite3.connect(index.path)) as db:
+        assert db.execute("SELECT COUNT(*) FROM symbols").fetchone() == (0,)
 
 
-@requires_index
 def test_isolation(tmp_path: Path) -> None:
     for folder in ["one", "two"]:
         root = tmp_path / folder
@@ -56,7 +51,8 @@ def test_isolation(tmp_path: Path) -> None:
         (root / "same.py").write_text(f"def {folder}(): return 1")
         index = Index(root, tmp_path / "db", vectors, "fake")
         assert index.sync()["embedded"] == 1
-        assert index.collection.count() == 1
+        with closing(sqlite3.connect(index.path)) as db:
+            assert db.execute("SELECT COUNT(*) FROM symbols").fetchone() == (1,)
         assert index.search(folder)[0].symbol == folder
     with pytest.raises(ValueError):
         Index(root, root / "cache", vectors)
@@ -83,7 +79,6 @@ def test_exclusions(tmp_path: Path) -> None:
     assert not research(Issue(title="hidden", body="hidden"), tmp_path)[1]
 
 
-@requires_index
 def test_baseline_does_not_inject_query(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     root.mkdir()
@@ -95,7 +90,6 @@ def test_baseline_does_not_inject_query(tmp_path: Path) -> None:
     assert evaluate_cases(index, cases)["baseline"]["ranks"] == [0]
 
 
-@requires_index
 def test_metrics(tmp_path: Path) -> None:
     index = Index(Path("examples/retrieval"), tmp_path / "db", vectors, "fake")
     index.sync()
@@ -106,7 +100,6 @@ def test_metrics(tmp_path: Path) -> None:
     assert metrics["hybrid"]["hit_at_1"] == 1
 
 
-@requires_index
 def test_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "automaintainer.retrieval.Index",
@@ -124,7 +117,6 @@ def test_workflow(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert state.evidence[0].relevance
 
 
-@requires_index
 def test_lexical_without_model(tmp_path: Path) -> None:
     def offline(_: list[str]) -> list[list[float]]:
         raise AssertionError("Unexpected embedding call")
@@ -133,10 +125,52 @@ def test_lexical_without_model(tmp_path: Path) -> None:
     assert index.sync(lexical_only=True)["embedded"] == 0
     assert index.search("fahrenheit", "lexical")[0].symbol == "celsius_to_fahrenheit"
 
+    assert not index.path.exists()
 
-def test_missing_optional_backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    import sys
 
-    monkeypatch.setitem(sys.modules, "chromadb", None)
-    with pytest.raises(RuntimeError, match="Optional retrieval"):
-        Index(tmp_path, tmp_path.parent / "index", vectors)
+def test_cache_persistence_and_model_isolation(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "sample.py").write_text("def subtract(x,y): return x-y")
+    cache = tmp_path / "db"
+    initial = Index(root, cache, vectors, "one")
+    assert initial.sync()["embedded"] == 1
+    reopened = Index(root, cache, vectors, "one")
+    assert reopened.sync()["embedded"] == 0
+    assert reopened.search("difference", "semantic")[0].similarity == 1
+    other = Index(root, cache, vectors, "two")
+    assert other.path != initial.path and other.sync()["embedded"] == 1
+    assert b"return x-y" not in initial.path.read_bytes()
+
+
+@pytest.mark.parametrize("bad", [[], [0, 0], [float("inf"), 1], [float("nan"), 1], [1, 2, 3]])
+def test_transaction_rolls_back_bad_vectors(tmp_path: Path, bad: list[float]) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    path = root / "ops.py"
+    source = "def subtract(x,y): return x-y\ndef add(x,y): return x+y"
+    path.write_text(source)
+    index = Index(root, tmp_path / "db", vectors)
+    index.sync()
+    path.write_text(source.replace("x-y", "y-x"))
+    broken = Index(root, tmp_path / "db", lambda texts: [bad])
+    with pytest.raises(ValueError):
+        broken.sync()
+    path.write_text(source)
+    assert index.sync()["embedded"] == 0
+
+
+def test_exact_cosine_and_link_guard(tmp_path: Path) -> None:
+    root = tmp_path / "repo"
+    root.mkdir()
+    (root / "ops.py").write_text("def scale(): return 42")
+
+    def encoder(texts: list[str]) -> list[list[float]]:
+        return [[30, 40] if text == "query" else [5, 0] for text in texts]
+
+    index = Index(root, tmp_path / "cache", encoder)
+    index.sync()
+    assert index.search("query", "semantic")[0].similarity == 0.6
+    (root / "linked.sqlite").hardlink_to(index.path)
+    with pytest.raises(ValueError, match="Linked"):
+        index.sync()

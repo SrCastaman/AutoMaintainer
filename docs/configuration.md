@@ -13,7 +13,7 @@ Set environment variables in the process launching the CLI. There is no automati
 | AM_OLLAMA_MODEL | unset | Default deterministic classifier. Set a local model name to enable inference |
 | AM_TIMEOUT | 90 | Ollama request timeout in seconds, greater than 0 and at most 120 |
 | AM_RATE_PER_MILLION | 0 | Nonnegative token price estimate for analysis. Benchmark uses --rate separately |
-| AM_INDEX | ~/.automaintainer-index | Private optional retrieval cache |
+| AM_INDEX | ~/.automaintainer-index | Private SQLite retrieval cache, one file per repository and embedding model |
 | AM_GITHUB_CONFIG | unset | External JSON for the optional read-only webhook |
 | LANGFUSE_BASE_URL | unset | Explicit export destination, HTTPS or loopback HTTP |
 | LANGFUSE_PUBLIC_KEY | unset | Export client identifier |

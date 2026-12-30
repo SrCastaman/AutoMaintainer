@@ -40,6 +40,11 @@ try {
       index ? /approval.png$/ : /monitor.png$/,
     );
   }
+  const score = p.locator("#total16");
+  assert.match(await score.textContent(), /0,4700$/);
+  await p.locator("#lex16").press("End");
+  await p.locator("#sem16").press("Home");
+  assert.match(await score.textContent(), /0,1000$/);
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();

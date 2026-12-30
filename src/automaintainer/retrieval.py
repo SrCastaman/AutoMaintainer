@@ -1,15 +1,19 @@
-"""Optional local Python retrieval. Chroma stores vectors and metadata, not source text."""
+"""Local Python retrieval with per-repository SQLite caches and exact cosine scores."""
 
 import ast
 import hashlib
 import json
 import os
 import re
+import sqlite3
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
 import httpx
+import numpy as np
+from numpy.typing import NDArray
 
 from .domain import Evidence, Issue, Model, Repository
 from .research import research, revision, safe, sources
@@ -118,31 +122,27 @@ def chunks(root: Path, identity: str) -> Iterator[Chunk]:
             )
 
 
+def unit(raw: list[float]) -> NDArray[np.float32]:
+    vector = np.asarray(raw, dtype=np.float64)
+    if vector.ndim != 1 or not 1 <= vector.size <= 8192:
+        raise ValueError("Invalid embedding shape")
+    norm = np.linalg.norm(vector)
+    if not np.isfinite(norm) or norm <= 0:
+        raise ValueError("Invalid embedding norm")
+    return (vector / norm).astype("<f4")
+
+
 class Index:
     def __init__(
         self, root: Path, cache: Path, encoder: Embed = embed, model: str = "all-minilm-v1"
     ):
-        try:
-            import chromadb
-            from chromadb.config import Settings
-        except ModuleNotFoundError as error:
-            raise RuntimeError(
-                "Optional retrieval dependencies missing. See SECURITY.md and README.md."
-            ) from error
-
         if not root.is_dir() or not safe(root) or cache.resolve().is_relative_to(root.resolve()):
             raise ValueError("Use a regular repository and an external index directory")
         self.root = root.resolve()
         self.identity = digest(os.path.normcase(str(self.root)))
         self.encoder = encoder
-        self.client = chromadb.PersistentClient(
-            path=str(cache.resolve()), settings=Settings(anonymized_telemetry=False)
-        )
-        self.collection: Any = self.client.get_or_create_collection(
-            "am-" + digest(self.identity + model),
-            embedding_function=None,
-            metadata={"hnsw:space": "cosine"},
-        )
+        self.path = cache.resolve() / ("vectors-v1-" + digest(self.identity + model) + ".sqlite")
+        self.vectors: dict[str, NDArray[np.float32]] = {}
         self.items: dict[str, Chunk] = {}
 
     def sync(self, *, lexical_only: bool = False) -> dict[str, int]:
@@ -155,30 +155,60 @@ class Index:
             if len(current) > 1500:
                 raise ValueError("Symbol limit exceeded")
         if lexical_only:
+            self.vectors = {}
             self.items = current
             return {"indexed": len(current), "embedded": 0, "removed": 0, "metadata_updated": 0}
-        previous = self.collection.get(include=["metadatas"])
-        old = dict(zip(previous["ids"], previous["metadatas"], strict=True))
-        meta = {
-            k: {
-                **c.model_dump(exclude={"text", "dependencies"}),
-                "dependencies": json.dumps(c.dependencies),
-            }
-            for k, c in current.items()
-        }
-        new = sorted(current.keys() - old.keys())
-        removed = sorted(old.keys() - current.keys())
-        updated = [k for k in current.keys() & old.keys() if old[k] != meta[k]]
-        for i in range(0, len(new), 32):
-            keys = new[i : i + 32]
-            vectors = self.encoder(
-                [f"{current[k].symbol.replace('_', ' ')}\n{current[k].text[:1800]}" for k in keys]
+        try:
+            return self._sync_vectors(current)
+        except sqlite3.Error as error:
+            raise RuntimeError("Cannot synchronize local SQLite index") from error
+
+    def _sync_vectors(self, current: dict[str, Chunk]) -> dict[str, int]:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            path = Path(str(self.path) + suffix)
+            if not safe(path) or (path.exists() and path.stat().st_nlink != 1):
+                raise ValueError("Linked index file")
+        meta = {k: c.model_dump_json(exclude={"text"}) for k, c in current.items()}
+        with closing(sqlite3.connect(self.path)) as db, db:
+            db.execute("PRAGMA trusted_schema=OFF")
+            db.execute("BEGIN IMMEDIATE")
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS symbols(id TEXT PRIMARY KEY, metadata TEXT NOT NULL, vector BLOB NOT NULL)"
             )
-            self.collection.upsert(ids=keys, embeddings=vectors, metadatas=[meta[k] for k in keys])
-        if updated:
-            self.collection.update(ids=updated, metadatas=[meta[k] for k in updated])
-        if removed:
-            self.collection.delete(ids=removed)
+            old = dict(db.execute("SELECT id,metadata FROM symbols"))
+            new = sorted(current.keys() - old.keys())
+            removed = old.keys() - current.keys()
+            updated = [k for k in current.keys() & old.keys() if old[k] != meta[k]]
+            db.executemany("DELETE FROM symbols WHERE id=?", [(k,) for k in removed])
+            db.executemany(
+                "UPDATE symbols SET metadata=? WHERE id=?", [(meta[k], k) for k in updated]
+            )
+            vectors = {
+                k: np.frombuffer(blob, dtype="<f4")
+                for k, blob in db.execute("SELECT id,vector FROM symbols")
+            }
+            for i in range(0, len(new), 32):
+                keys = new[i : i + 32]
+                batch = self.encoder(
+                    [
+                        f"{current[k].symbol.replace('_', ' ')}\n{current[k].text[:1800]}"
+                        for k in keys
+                    ]
+                )
+                for key, raw in zip(keys, batch, strict=True):
+                    vector = unit(raw)
+                    vectors[key] = vector
+                    db.execute(
+                        "INSERT INTO symbols VALUES(?,?,?)", (key, meta[key], vector.tobytes())
+                    )
+            if vectors:
+                dims = {len(v) for v in vectors.values()}
+                if len(dims) != 1 or any(
+                    not np.isclose(np.linalg.norm(v), 1) for v in vectors.values()
+                ):
+                    raise ValueError("Invalid cached embeddings or model dimension change")
+        self.vectors = vectors
         self.items = current
         return {
             "indexed": len(current),
@@ -195,17 +225,14 @@ class Index:
             return []
         scores: dict[str, float] = {}
         if mode != "lexical":
-            result = self.collection.query(
-                query_embeddings=self.encoder([query]),
-                n_results=min(40, len(eligible)),
-                where={"kind": kind} if kind else None,
-                include=["distances"],
+            if not self.vectors:
+                raise ValueError("Run semantic sync first")
+            (raw,) = self.encoder([query])
+            query_vector = unit(raw)
+            matrix = np.stack([self.vectors[k] for k in eligible])
+            scores = dict(
+                zip(eligible, np.clip(matrix @ query_vector, -1, 1).tolist(), strict=True)
             )
-            scores = {
-                k: 1 - float(d)
-                for k, d in zip(result["ids"][0], result["distances"][0], strict=True)
-                if k in eligible
-            }
         terms = set(re.findall(r"[a-z_]\w{2,}", query.lower())) - {
             "the",
             "and",
