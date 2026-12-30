@@ -1,0 +1,20 @@
+{
+  "live_read_only": {
+    "repository": "SrCastaman/AutoMaintainer-Sandbox",
+    "issue": 1,
+    "base": "94b6b875cd8f5212a8bec7369931685cc93c544a",
+    "branch": "automaintainer/subtract-fix",
+    "merge_allowed": false,
+    "writes": 0,
+    "checks_passed": 4,
+    "status": "EXISTING",
+    "url": "https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2"
+  },
+  "mocked_api": [
+    "create branch and draft",
+    "reuse PR",
+    "retry after interruption",
+    "reject changed inputs"
+  ],
+  "live_creation_verified": false
+}

@@ -49,3 +49,4 @@ COMPLETED AM-050 Phase 21 persistent webhook recovery and authenticated dashboar
 COMPLETED AM-051 Phase 22 local Ollama patch generation, trusted QA and human decision gate
 COMPLETED AM-052 Phase 23 bounded Python arithmetic and comparison proposals
 COMPLETED AM-053 Phase 24 conditional validation and multi-file local review
+PARTIALLY_VERIFIED AM-054 Phase 25 Sandbox draft CLI and live duplicate detection

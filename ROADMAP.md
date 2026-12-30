@@ -429,3 +429,7 @@ Extend local proposals to arithmetic and comparison errors across Python modules
 ## Phase 24 — Conditional and multi-file proposals
 
 Handle bounded Python branches and input guards. Verify each function and the combined preview before a single local decision. Recheck all inputs on approval. Do not execute target code or publish patches.
+
+## Phase 25 — Approved Sandbox drafts
+
+Check the approved live Sandbox calculator proposal against the current issue and main. Reuse an equivalent open PR or explicitly create a new branch and draft. Never merge, overwrite a branch or grant publication to webhooks.

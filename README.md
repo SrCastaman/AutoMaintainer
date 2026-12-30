@@ -2,7 +2,7 @@
 
 Licensed under the [Apache License 2.0](LICENSE). Third-party components retain their own terms.
 
-Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Remote publication is disabled.
+Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Publication is off by default. Phase 25 permits explicitly requested drafts for the fixed Sandbox calculator only.
 
 ## Continuous security
 
@@ -174,7 +174,7 @@ $r = .\.venv\Scripts\automaintainer review-patch --issue examples/issues/bug.jso
 $r.decision
 ```
 
-The command runs fresh planning and QA, then verifies the final calculator diff, execution identity, baseline, requirements and regression results separately from path and credential checks. APPROVED means local acceptance only. REJECTED and WAITING_FOR_APPROVAL stop execution. No command grants approval or enables publication. Save stdout for review evidence. SQLite stores planning and review summaries.
+The command runs fresh planning and QA, then verifies the final calculator diff, execution identity, baseline, requirements and regression results separately from path and credential checks. APPROVED means local acceptance only. REJECTED and WAITING_FOR_APPROVAL stop execution. The review command does not record human consent or publish. Save stdout for review evidence. SQLite stores planning and review summaries.
 
 The optional repository file is `.automaintainer.yml`. See [.automaintainer.example.yml](.automaintainer.example.yml). Only the following fields are supported. Unknown fields, duplicate keys, aliases and invalid types fail closed.
 
@@ -297,7 +297,7 @@ Inspect the printed diff and execution ID. Set AM_STORE_DIFFS=1 before generatio
 .\.venv\Scripts\automaintainer decide ID --repo .sandbox/checkout --reject
 ```
 
-Approval never applies or publishes the patch. This command is separate from automated webhook classification and from accepting past solutions into memory.
+Approval alone never applies or publishes the patch. This command is separate from automated webhook classification and from accepting past solutions into memory.
 
 ### Phase 23 — Local Python operator proposals
 
@@ -338,3 +338,19 @@ After reviewing every file in the CLI output or dashboard Approvals, replace ID 
 ```
 
 Approval rechecks the input files, policy, repository revision, issue and examples. The decision is local. No edits are applied or sent to GitHub. See reports/phase24/validation.json for the isolated model run.
+
+### Phase 25 — Explicit Sandbox draft
+
+Only a human-approved live calculator proposal for SrCastaman/AutoMaintainer-Sandbox is eligible. Local files, batch edits, automated reviews and webhook results cannot publish. Check a previously approved ID first, from the original checkout and database.
+
+```powershell
+.\.venv\Scripts\automaintainer sandbox-draft ID --repo .sandbox/checkout
+```
+
+This command uses public reads, rechecks the proposal, issue, main, source and four fixture tests, and returns EXISTING or PREVIEW. An equivalent open PR on the same base is reused even if its branch name differs. No writes are made by default.
+
+For an authorized new draft, provide AM_SANDBOX_TOKEN to the CLI process via a secret manager. Use a short-lived fine-grained token limited to this Sandbox with Contents and Pull requests read/write, Issues read and Metadata read. Keep the GitHub App read-only. Never put the token into a command argument, file in the project or chat. The CLI does not verify the token's scope. Explicit publication is unavailable with a repository policy file. The default local policy and all webhook actions remain dry-run.
+
+For a pending live proposal use `decide ID --repo .sandbox/checkout --approve --publish` to record consent and request the draft together. For an already approved proposal, or after a failed remote step, use `sandbox-draft ID --repo .sandbox/checkout --publish` only with separate publication authorization. If no equivalent PR exists, GitHub receives the fixed change on a deterministic new branch and a draft targeting main. No force updates, merges, comments or deletions are supported.
+
+Local approval persists if publication fails. Network operations are not atomic. Inspect the remote before retrying. An interrupted attempt can leave Git objects or a branch. Retries reuse a matching branch only after checking its parent, message and contents. Closed or conflicting generated branches require manual review. The detector stops at 100 PRs targeting main. Live creation remains unverified. See reports/phase25/validation.json.

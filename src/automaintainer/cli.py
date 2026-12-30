@@ -255,13 +255,18 @@ def decide(
     repo: Path = typer.Option(...),
     approve: bool = typer.Option(False),
     reject: bool = typer.Option(False),
+    publish: bool = typer.Option(
+        False, "--publish", help="After approval, request a Sandbox draft using AM_SANDBOX_TOKEN."
+    ),
     issue: Path | None = None,
     checks: Path | None = None,
 ) -> None:
-    """Record one local human decision. Never apply or publish a patch."""
+    """Record one local decision. Publication requires a separate explicit flag."""
     from . import proposals
     from .operators import load_checks
 
+    if publish and (not approve or reject or issue or checks):
+        raise typer.BadParameter("--publish requires --approve on a live Sandbox proposal")
     if approve == reject:
         raise typer.BadParameter("Choose exactly one of --approve and --reject")
     try:
@@ -287,7 +292,41 @@ def decide(
         raise typer.BadParameter(
             "Missing, stale, unauthorized or already decided proposal"
         ) from None
+    if publish:
+        typer.echo("Local approval recorded. Checking Sandbox draft.", err=True)
+        sandbox_draft(key, repo, True)
+        return
     typer.echo(json.dumps({"status": status, "publication_allowed": False}))
+
+
+@app.command()
+def sandbox_draft(
+    key: str,
+    repo: Path = typer.Option(...),
+    publish: bool = typer.Option(
+        False, "--publish", help="Create a branch and draft in the designated Sandbox only."
+    ),
+) -> None:
+    """Check an approved live calculator proposal. Read-only unless --publish is supplied."""
+    from .drafts import draft
+
+    try:
+        with closing(database(repo)) as store:
+            result = draft(repo, store, key, publish)
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        OSError,
+        AttributeError,
+        IndexError,
+        httpx.HTTPError,
+        subprocess.SubprocessError,
+    ):
+        raise typer.BadParameter(
+            "Draft not confirmed. Check the approval, source, AM_SANDBOX_TOKEN and remote state. Inspect Sandbox branches and PRs before retrying."
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
 
 
 @app.command()

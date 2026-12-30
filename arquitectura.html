@@ -57,7 +57,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -80,9 +80,9 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <p>El <a href="#panel">panel</a> muestra el historial y permite solicitar una cancelación. Los vectores de búsqueda se guardan en un <a href="#indice16">índice separado</a>.</p>
 </div><div class="box"><h2>03 / Hasta dónde llega hoy</h2>
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
-<p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas automáticas</a> se limitan a cuatro variantes de la calculadora de ejemplo.</p>
-<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. El borrador se creó con autorización expresa. El agente no publica ni fusiona cambios por sí solo.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#batch24">Cambios coordinados</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas ejecutables</a> usan variantes conocidas de la calculadora. Los <a href="#batch24">cambios coordinados</a> se comprueban con ejemplos sin ejecutar el proyecto.</p>
+<p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. La <a href="#draft25">fase 25</a> detectó el borrador existente. Crear uno nuevo exige una orden explícita. No se permiten fusiones.</p></div></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#draft25">Borrador en GitHub</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -522,6 +522,22 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="draft25"><small>FASE 25 · GITHUB SANDBOX</small>
+<h1>De la aprobación local al borrador</h1>
+<div class="map"><small>SOLO EN EL SANDBOX · SIN FUSIÓN</small><div class="flow">
+<a href="#propose22"><strong>1 · Comprobar la aprobación</strong>Se revisan la decisión humana, la incidencia y el archivo original. Se repiten los cuatro casos de la calculadora.</a>
+<a href="#draft25"><strong>2 · Buscar el cambio</strong>Si una PR abierta contiene ya la corrección, se muestra su enlace y no se escribe en GitHub.</a>
+<a href="#draft25"><strong>3 · Publicar con permiso</strong>Solo una orden explícita puede crear la rama y abrir una PR en borrador. La rama principal se mantiene intacta.</a></div></div>
+<div class="box"><h2>Resultado real · PR #2 encontrada</h2>
+<p>La aprobación de la incidencia #1 sigue siendo válida. Los cuatro casos pasaron y GitHub ya tenía <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/2/files">la misma corrección en el borrador #2</a>. Resultado <code>EXISTING</code> · 0 escrituras. No se creó otra rama ni otra PR.</p>
+<p>La creación y los reintentos se comprobaron con una API simulada. Queda pendiente crear un borrador real desde este flujo con otra propuesta autorizada. <a href="reports/phase25/validation.json">Ver evidencias</a></p></div>
+<details><summary>Comprobar una propuesta sin publicar</summary>
+<p>Desde la carpeta del proyecto, sustituye ID por el identificador de una propuesta del Sandbox que ya tenga aprobación humana. No necesitas un token para esta consulta pública.</p>
+<pre>.\.venv\Scripts\automaintainer sandbox-draft ID --repo .sandbox/checkout</pre>
+<p>Si no existe una PR equivalente, el comando muestra PREVIEW y el cambio previsto. Si han cambiado la incidencia o la revisión de main, se detiene.</p></details>
+<details><summary>Qué permite la publicación explícita</summary>
+<p>Solo se admite el ejemplo verificado de <code>calculator.py</code> en el Sandbox. La orden <code>decide --approve</code> conserva su efecto local. Añadir <code>--publish</code> solicita la creación de una rama y una PR en borrador. Requiere una credencial separada de alcance limitado. La App y los webhooks conservan sus permisos de lectura.</p>
+<p>Si falla la creación de la PR, revisa las ramas antes de reintentar. El comando puede recuperar la rama si conserva el contenido y el historial esperados. No fuerza actualizaciones ni fusiona cambios.</p></details></section>
 <section id="batch24"><small>FASE 24 · PROPUESTAS EN VARIOS ARCHIVOS</small>
 <h1>Un pedido, tres funciones y una decisión</h1>
 <div class="map"><small>DOS ARCHIVOS · TRES FUNCIONES · UNA APROBACIÓN</small><div class="flow">
@@ -613,7 +629,7 @@ $d = "examples/orders"
 .\.venv\Scripts\automaintainer propose --repo .sandbox/checkout --sandbox-issue 1</pre>
 <p>En <a href="#panel">el panel</a>, abre <b>Approvals</b>. Compara el cambio, las pruebas y el identificador de ejecución. Para decidir, usa el identificador completo en la terminal y elige una sola opción, <code>--approve</code> o <code>--reject</code>.</p>
 <pre>.\.venv\Scripts\automaintainer decide ID --repo .sandbox/checkout --approve</pre>
-<p>La aprobación exige que sigan coincidiendo la incidencia, la revisión de Git, el archivo y los permisos necesarios. Solo registra la decisión. No crea una rama ni una PR.</p></details>
+<p>La aprobación local comprueba la incidencia, la revisión de Git, el archivo y los permisos. Consulta la <a href="#draft25">fase 25</a> para el paso opcional de publicación.</p></details>
 <p><a href="reports/phase22/validation.json">Ver resultados de la fase 22</a></p></section>
 <section id="queue21"><small>FASE 21 · PANEL Y RECUPERACIÓN</small>
 <h1>Qué ocurre si se interrumpe el análisis</h1>
