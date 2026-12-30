@@ -17,6 +17,7 @@ from numpy.typing import NDArray
 
 from .domain import Evidence, Issue, Model, Repository
 from .research import research, revision, safe, sources
+from .screening import unsafe_context
 
 Embed = Callable[[list[str]], list[list[float]]]
 
@@ -218,6 +219,8 @@ class Index:
         }
 
     def search(self, query: str, mode: str = "hybrid", kind: str | None = None) -> list[Hit]:
+        if unsafe_context(query):
+            raise ValueError("Unsafe query refused")
         if not self.items:
             return []
         eligible = {k: c for k, c in self.items.items() if not kind or c.kind == kind}

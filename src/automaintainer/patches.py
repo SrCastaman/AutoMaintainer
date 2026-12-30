@@ -92,8 +92,29 @@ def rewrite(source: str, change: Change) -> str:
 
 
 def git(cwd: Path, *args: str) -> str:
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
-    env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0")
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k.upper()
+        in {
+            "PATH",
+            "SYSTEMROOT",
+            "WINDIR",
+            "COMSPEC",
+            "PATHEXT",
+            "TEMP",
+            "TMP",
+            "TMPDIR",
+            "LANG",
+            "LC_ALL",
+        }
+    }
+    env.update(
+        GIT_CONFIG_NOSYSTEM="1",
+        GIT_CONFIG_GLOBAL=os.devnull,
+        GIT_TERMINAL_PROMPT="0",
+        GIT_ALLOW_PROTOCOL="file",
+    )
     return subprocess.run(
         ["git", "-c", "core.autocrlf=false", "-c", "core.hooksPath=" + os.devnull, *args],
         cwd=cwd,

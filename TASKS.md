@@ -29,3 +29,6 @@ COMPLETED AM-034 Independent release readiness review
 
 COMPLETED AM-035 Apache-2.0 and SQLite retrieval
 COMPLETED AM-036 Independent phase 16 review
+
+IN_REVIEW AM-037 Security hardening
+IN_PROGRESS AM-038 Independent security review

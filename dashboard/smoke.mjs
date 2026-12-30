@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
+const httpCredentials = { username: "am", password: readFileSync(0, "utf8") };
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { pathToFileURL } from "node:url";
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
-  const p = await browser.newPage();
+  const p = await browser.newPage({ httpCredentials });
   p.setDefaultTimeout(8000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -45,6 +47,18 @@ try {
   await p.locator("#lex16").press("End");
   await p.locator("#sem16").press("Home");
   assert.match(await score.textContent(), /0,1000$/);
+  for (const [index, expected] of [
+    "WAITING_FOR_APPROVAL",
+    "WAITING_FOR_APPROVAL",
+    "401",
+    "INFRA_ERROR",
+    "REJECTED",
+  ].entries()) {
+    await p.locator("#caso17").selectOption({ index });
+    assert(
+      (await p.locator("#respuesta17").textContent()).startsWith(expected),
+    );
+  }
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();

@@ -6,6 +6,10 @@ The project is licensed under [Apache-2.0](../LICENSE). The two installation loc
 
 The [controlled experiment](../reports/phase13-repeat/report.html) scored 10/20 for the single mode and 18/20 per staged mode. The same ten tasks were repeated. Routing and retrieval effects overlap. These scores do not estimate success on arbitrary repositories.
 
+## Security changes
+
+Restart earlier dashboard instances to enable authentication. The CLI supplies the temporary password for user am. Git child processes use a restricted environment. Suspected credential exposure and selected instruction overrides trigger local controls. QA adds an opt-in Docker runtime with no automatic fallback. See [security boundaries](../SECURITY.md).
+
 ## Before distribution
 
 - [Windows CI passed for b77e504](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52729648537). Recheck the intended release commit before distribution.

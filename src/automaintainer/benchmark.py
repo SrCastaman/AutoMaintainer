@@ -12,6 +12,7 @@ import httpx
 from .analysis import FakeProvider, analyst, sensitive
 from .domain import Issue, Model
 from .retrieval import Index
+from .screening import unsafe_context
 
 MODES = ("single", "lexical", "semantic", "hybrid")
 
@@ -138,6 +139,8 @@ def run_trials(dataset: Path, output: Path, model: str, repeats: int) -> None:
         for name, source in data["files"].items():
             if not name.removesuffix(".py").isidentifier() or not name.endswith(".py"):
                 raise ValueError("Invalid fixture")
+            if unsafe_context(source) or unsafe_context(name):
+                raise ValueError("Unsafe benchmark context")
             (root / name).write_bytes(source.encode())
         index = Index(root, Path(temp) / "vectors")
         index.sync()

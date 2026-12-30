@@ -397,3 +397,7 @@ confirmation.
 ### PHASE 16 — DEPENDENCY REMEDIATION
 
 Apply the approved Apache-2.0 license. Replace ChromaDB with SQLite and NumPy, preserve retrieval behavior and verify clean installs, audits and benchmark results.
+
+### PHASE 17 — SECURITY HARDENING
+
+Protect dashboard access, isolate trusted QA in an opt-in restricted container, screen untrusted inputs before inference, strengthen secret handling and verify policy boundaries.

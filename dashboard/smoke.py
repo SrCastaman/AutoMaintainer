@@ -28,12 +28,18 @@ with tempfile.TemporaryDirectory() as d:
     proc = subprocess.Popen(
         [cli, "dashboard", "--report", "reports/phase13-repeat/results.json", "--port", port],
         env=dict(os.environ, AM_DB=str(db)),
+        stderr=subprocess.PIPE,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:
+        assert proc.stderr is not None
+        line = proc.stderr.readline()
+        if not line.startswith(b"Dashboard user am | Password "):
+            raise RuntimeError("Monitor startup failed")
         subprocess.run(
             ["node", "smoke.mjs", "http://127.0.0.1:" + port],
             cwd="dashboard",
+            input=line.split()[-1],
             check=True,
             timeout=65,
         )

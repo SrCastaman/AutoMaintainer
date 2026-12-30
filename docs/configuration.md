@@ -4,6 +4,7 @@ Set environment variables in the process launching the CLI. There is no automati
 
 | Variable | Default | Scope |
 |---|---|---|
+| AM_QA_RUNTIME | local | local for fixed fixtures, docker for a preloaded restricted Linux image, disabled to prevent QA launches. Unknown values fail closed |
 | AM_DB | ~/.automaintainer.sqlite | Private SQLite state shared by CLI and dashboard |
 | AM_REDACTION | standard | Heuristic masking. Use strict for reduced snapshots. Existing rows and stdout are unaffected |
 | AM_STORE_DIFFS | off | Set 1 for standard snapshots only, up to 32,000 characters per patch |
@@ -19,4 +20,4 @@ Set environment variables in the process launching the CLI. There is no automati
 | LANGFUSE_PUBLIC_KEY | unset | Export client identifier |
 | LANGFUSE_SECRET_KEY | unset | Export secret. Supply through protected process configuration |
 
-See the [policy schema](../README.md#local-policy-and-final-review), [example YAML](../.automaintainer.example.yml) and [GitHub configuration](../README.md#optional-live-validation). Missing policy uses the global ceiling. A missing pinned file or a changed digest stops authorization. Publication stays disabled. Dashboard defaults to 127.0.0.1 on port 8765. Pass --report for a local results.json of at most 1 MiB. Stop with Ctrl+C.
+See the [policy schema](../README.md#local-policy-and-final-review), [example YAML](../.automaintainer.example.yml) and [GitHub configuration](../README.md#optional-live-validation). Missing policy uses the global ceiling. A missing pinned file or a changed digest stops authorization. Publication stays disabled. The dashboard generates a fresh password for user am on every launch and prints it to the terminal. It defaults to 127.0.0.1 on port 8765. Pass --report for a local results.json of at most 1 MiB. Stop with Ctrl+C.

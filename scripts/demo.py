@@ -64,10 +64,20 @@ def main() -> None:
                 "reports/phase13-repeat/results.json",
             ],
             env=env,
+            stderr=subprocess.PIPE,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
-            subprocess.run(["node", "dashboard/capture.mjs", port], check=True, timeout=60)
+            assert server.stderr is not None
+            line = server.stderr.readline()
+            if not line.startswith(b"Dashboard user am | Password "):
+                raise RuntimeError("Monitor startup failed")
+            subprocess.run(
+                ["node", "dashboard/capture.mjs", port],
+                input=line.split()[-1],
+                check=True,
+                timeout=60,
+            )
         finally:
             server.terminate()
             server.wait()

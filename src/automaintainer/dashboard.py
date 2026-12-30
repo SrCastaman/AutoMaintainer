@@ -1,7 +1,9 @@
 """Local-only monitor. Never open target files or execute target code."""
 
+import base64
 import json
 import math
+import secrets
 from collections.abc import Awaitable, Callable
 from contextlib import closing
 from pathlib import Path
@@ -14,9 +16,12 @@ from .observability import summary
 from .workflow import STAGES, Store
 
 
-def create_app(db: Path, assets: Path, report: Path | None, port: int) -> FastAPI:
+def create_app(db: Path, assets: Path, report: Path | None, port: int, password: str) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"127.0.0.1:{port}"
+    if not password.isascii() or not password.isalnum() or len(password) < 32:
+        raise ValueError("Invalid dashboard password")
+    expected = b"Basic " + base64.b64encode(("am:" + password).encode("ascii"))
     scores = {}
     if report:
         with report.open("rb") as stream:
@@ -50,6 +55,15 @@ def create_app(db: Path, assets: Path, report: Path | None, port: int) -> FastAP
             )
         ):
             return Response(status_code=403)
+        supplied = request.headers.get("authorization", "").encode("latin1")
+        if not secrets.compare_digest(supplied, expected):
+            return Response(
+                status_code=401,
+                headers={
+                    "WWW-Authenticate": 'Basic realm="AutoMaintainer"',
+                    "Cache-Control": "no-store",
+                },
+            )
         if request.method == "POST" and request.headers.get("x-am-action") != "cancel":
             return Response(status_code=403)
         response = await call_next(request)

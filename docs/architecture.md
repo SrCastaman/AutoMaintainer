@@ -31,7 +31,7 @@ flowchart LR
   A -->|Optional retrieval| D[(Private SQLite vectors)]
   B --> E[Local FastAPI monitor]
   F[Selected benchmark JSON] --> E
-  E --> G[Browser]
+  E -->|HTTP Basic on loopback| G[Browser]
   G -->|Cancellation request| E
   E -->|Flag| B
   B -->|Next checkpoint| A

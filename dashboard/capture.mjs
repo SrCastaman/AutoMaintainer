@@ -1,7 +1,10 @@
+import { readFileSync } from "node:fs";
+const httpCredentials = { username: "am", password: readFileSync(0, "utf8") };
 import { chromium } from "playwright-core";
 const browser = await chromium.launch({ channel: "msedge", headless: true });
 try {
   const page = await browser.newPage({
+    httpCredentials,
     viewport: { width: 1280, height: 940 },
     locale: "en-US",
     timezoneId: "UTC",

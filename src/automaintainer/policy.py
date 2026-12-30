@@ -11,6 +11,7 @@ import yaml
 from pydantic import ConfigDict, Field
 
 from .domain import Model
+from .screening import credential
 
 
 class Security(Model):
@@ -114,9 +115,7 @@ def security_review(policy: Policy, path: str, text: str = "") -> Decision:
         or matches(name, policy.security.forbidden_paths)
     ):
         return Decision(status="REJECTED", reason="Forbidden path")
-    if re.search(
-        r"BEGIN .*PRIVATE KEY|(?:password|api[_-]?key|secret|token)\s*[:=]\s*['\x22]\S+", text, re.I
-    ):
+    if credential(text) or credential(path):
         return Decision(status="REJECTED", reason="Possible secret")
     if re.search(
         r"(^|/)(auth|migrations|infrastructure|\.github/workflows)([./_-]|$)", name

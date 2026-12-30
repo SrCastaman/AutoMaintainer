@@ -28,6 +28,8 @@ def dashboard(
     report: Path | None = typer.Option(None, exists=True, dir_okay=False),
 ) -> None:
     """Serve the optional local monitor from a built checkout."""
+    import secrets
+
     import uvicorn
 
     from .dashboard import create_app
@@ -39,10 +41,12 @@ def dashboard(
         )
     db = Path(os.getenv("AM_DB", str(Path.home() / ".automaintainer.sqlite"))).resolve()
     try:
-        monitor = create_app(db, assets, report, port)
+        password = secrets.token_hex(24)
+        monitor = create_app(db, assets, report, port, password)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError):
         raise typer.BadParameter("Invalid benchmark results file") from None
-    uvicorn.run(monitor, host="127.0.0.1", port=port, proxy_headers=False)
+    typer.echo(f"Dashboard user am | Password {password}", err=True)
+    uvicorn.run(monitor, host="127.0.0.1", port=port, proxy_headers=False, access_log=False)
 
 
 @app.command()
@@ -348,15 +352,17 @@ def retrieve(
     import json
 
     from .retrieval import Index, cache_path
+    from .screening import unsafe_context
 
     authorize(repo, 1)
     if (
         mode not in {"lexical", "semantic", "hybrid"}
         or kind not in {None, "function", "class"}
         or not query.strip()
+        or unsafe_context(query)
     ):
         raise typer.BadParameter(
-            "Choose lexical, semantic or hybrid and optionally function or class"
+            "Choose a safe query, lexical, semantic or hybrid and optionally function or class"
         )
     try:
         index = Index(repo, cache_path())

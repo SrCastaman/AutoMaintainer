@@ -16,7 +16,14 @@ def test_local_dashboard(tmp_path: Path) -> None:
     assets.mkdir()
     (assets / "index.html").write_text("monitor")
     report = Path("reports/phase13-repeat/results.json")
-    client = TestClient(create_app(db, assets, report, 8765), base_url="http://127.0.0.1:8765")
+    client = TestClient(
+        create_app(db, assets, report, 8765, "a" * 48), base_url="http://127.0.0.1:8765"
+    )
+    assert client.get("/").status_code == 401
+    assert client.get("/api/runs").status_code == 401
+    assert client.post("/api/cancel/key", headers={"X-AM-Action": "cancel"}).status_code == 401
+    assert client.get("/api/runs", auth=("am", "b" * 48)).status_code == 401
+    client.auth = ("am", "a" * 48)
     assert client.get("/").text == "monitor"
     assert (
         client.get("/", headers={"sec-fetch-site": "cross-site", "sec-fetch-dest": "document"}).text
@@ -81,12 +88,15 @@ def test_invalid_scores(tmp_path: Path, value: str) -> None:
         + "}}}"
     )
     with pytest.raises(ValueError, match="Nonfinite"):
-        create_app(tmp_path / "db", tmp_path, report, 8765)
+        create_app(tmp_path / "db", tmp_path, report, 8765, "a" * 48)
 
 
 def test_cancel_before_terminal_commit(tmp_path: Path) -> None:
     db = tmp_path / "db"
-    client = TestClient(create_app(db, tmp_path, None, 8765), base_url="http://127.0.0.1:8765")
+    client = TestClient(
+        create_app(db, tmp_path, None, 8765, "a" * 48), base_url="http://127.0.0.1:8765"
+    )
+    client.auth = ("am", "a" * 48)
     state = ExecutionState()
     url = "/api/cancel/" + state.id
     headers = {"X-AM-Action": "cancel"}

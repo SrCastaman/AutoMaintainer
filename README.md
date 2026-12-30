@@ -38,9 +38,9 @@ npm.cmd --prefix dashboard run build
 automaintainer dashboard --report reports/phase13-repeat/results.json
 ```
 
-Open http://127.0.0.1:8765/ and stop with Ctrl+C. Omit --report for execution data alone. The React and TypeScript client polls FastAPI every five seconds. The repository filter uses hashed identifiers from the latest 100 snapshots in AM_DB. Active means last known graph state, including potentially interrupted runs. Cancellation requests take effect at graph checkpoints and cannot interrupt a model call or subsequent QA. Approval requests are read-only. Missing actual costs differ from estimated benchmark costs.
+Open http://127.0.0.1:8765/ and sign in as `am` with the random password printed to the launching terminal. Stop with Ctrl+C. Restarting rotates the password. Stop earlier dashboard processes before upgrading. Omit --report for execution data alone. The React and TypeScript client polls FastAPI every five seconds. The repository filter uses hashed identifiers from the latest 100 snapshots in AM_DB. Active means last known graph state, including potentially interrupted runs. Cancellation requests take effect at graph checkpoints and cannot interrupt a model call or subsequent QA. Approval requests are read-only. Missing actual costs differ from estimated benchmark costs.
 
-Use on a trusted single-user machine only. Any local process can access this unauthenticated service. Never forward its port. Use an operator-controlled database outside target repositories. Setting AM_STORE_DIFFS=1 for preview or QA retains up to 32,000 characters in new standard snapshots. Masking is heuristic and may leave private code or secrets. Strict redaction omits diffs. Changing settings does not erase existing snapshots. Apply the existing retention command to prune old records.
+Use on a trusted single-user machine only. Keep the terminal private. HTTP Basic authentication protects both the interface and API but provides no transport encryption. Never forward its port. Use an operator-controlled database outside target repositories. Setting AM_STORE_DIFFS=1 for preview or QA retains up to 32,000 characters in new standard snapshots. Masking is heuristic and may leave private code or secrets. Strict redaction omits diffs. Changing settings does not erase existing snapshots. Apply the existing retention command to prune old records.
 
 Optional Windows Edge check after building with the environment activated: `python dashboard/smoke.py`. It uses temporary synthetic records and a separate local server.
 
@@ -178,6 +178,16 @@ $env:AM_MAX_LEVEL = '1'
 The effective level is the lower of AM_MAX_LEVEL and repository level. For compatibility with explicit local commands, the ceiling and the unconfigured local sample default to 2 with dry-run enforced. Set AM_MAX_LEVEL to 0 for observation. The standalone analyze command reads issue JSON without a repository. Test and review commands remain limited to the calculator. Credential detection is heuristic.
 
 ## Controlled QA (Git required)
+
+Only four trusted arithmetic fixtures are eligible. The default local interpreter uses isolated Python with a five-second timeout. Set AM_QA_RUNTIME to disabled to prevent launching an interpreter or to docker for the restricted Linux container. With a trusted local Docker engine, prepare the pinned image once, then run
+
+```powershell
+docker pull docker.io/library/python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+$env:AM_QA_RUNTIME = 'docker'
+.\.venv\Scripts\automaintainer qa --issue examples/issues/bug.json --repo examples/sample_repository
+```
+
+Docker mode never pulls automatically or falls back to local execution. Missing engine or image results in an infrastructure error. See [runtime controls](SECURITY.md).
 
 Run the fixed arithmetic checks on the bundled fixture after installation.
 

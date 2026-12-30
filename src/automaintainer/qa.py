@@ -2,8 +2,11 @@
 
 import json
 import os
+import re
+import shutil
 import subprocess
 import sys
+from contextlib import suppress
 from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 from typing import Literal
@@ -18,11 +21,81 @@ FIX = BASE.replace("left + right", "left - right")
 PARTIAL = BASE.replace("left + right", "abs(left - right)")
 CONSTANT = BASE.replace("left + right", "3")
 CASES = ((5, 2, 3), (5, 0, 5), (2, 5, -3), (0, 0, 0))
-RUNNER = """
-import json
-import calculator
-print(json.dumps([calculator.subtract(a,b) for a,b,_ in CASES]))
-"""
+IMAGE = "docker.io/library/python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0"
+
+
+def _run_fixture(source: str, cwd: Path, env: dict[str, str]) -> bytes:
+    if source not in (BASE, FIX, PARTIAL, CONSTANT):
+        raise ValueError("Untrusted program")
+    runtime = os.getenv("AM_QA_RUNTIME", "local")
+    program = (
+        "import json\n"
+        + source
+        + "\nCASES="
+        + repr(CASES)
+        + "\nprint(json.dumps([subtract(a,b) for a,b,_ in CASES]))"
+    )
+    if runtime == "local":
+        command = [sys.executable, "-I", "-S", "-B", "-c", program]
+    elif runtime == "docker":
+        engine = shutil.which("docker")
+        if not engine or not Path(engine).is_absolute():
+            raise OSError("Docker unavailable")
+        env["PATH"] = os.environ.get("PATH", "")
+        cid = cwd / "cid"
+        command = [
+            engine,
+            "--config",
+            str(cwd),
+            "run",
+            "--pull=never",
+            "--rm",
+            "--cidfile",
+            str(cid),
+            "--network=none",
+            "--read-only",
+            "--cap-drop=ALL",
+            "--security-opt=no-new-privileges",
+            "--user=65534:65534",
+            "--pids-limit=16",
+            "--memory=128m",
+            "--memory-swap=128m",
+            "--cpus=0.5",
+            "--entrypoint=/usr/local/bin/python",
+            IMAGE,
+            "-I",
+            "-S",
+            "-B",
+            "-c",
+            program,
+        ]
+    else:
+        raise ValueError("QA runtime disabled or unknown")
+    try:
+        return subprocess.run(
+            command,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=5 if runtime == "local" else 15,
+            check=True,
+        ).stdout
+    except subprocess.TimeoutExpired:
+        if runtime == "docker" and cid.is_file():
+            identifier = cid.read_text(encoding="ascii").strip()
+            if re.fullmatch("[0-9a-f]{64}", identifier):
+                with suppress(OSError, subprocess.SubprocessError):
+                    subprocess.run(
+                        [command[0], "--config", str(cwd), "rm", "-f", identifier],
+                        cwd=cwd,
+                        env=env,
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        timeout=5,
+                        check=False,
+                    )
+        raise
 
 
 class Result(Model):
@@ -53,18 +126,7 @@ def check(source: str) -> Result:
     try:
         with TemporaryDirectory(prefix="am-qa-") as directory:
             cwd = Path(directory)
-            (cwd / "calculator.py").write_bytes(source.encode())
-            program = "import sys; sys.path.append('.'); CASES=" + repr(CASES) + "\n" + RUNNER
-            proc = subprocess.run(
-                [sys.executable, "-I", "-S", "-B", "-c", program],
-                cwd=cwd,
-                env=env,
-                stdin=subprocess.DEVNULL,
-                capture_output=True,
-                timeout=5,
-                check=True,
-            )
-            data = json.loads(proc.stdout)
+            data = json.loads(_run_fixture(source, cwd, env))
             if (
                 not isinstance(data, list)
                 or len(data) != len(CASES)

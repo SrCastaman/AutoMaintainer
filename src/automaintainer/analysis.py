@@ -1,13 +1,14 @@
 import re
 
 from .domain import AnalysisResult, Issue, Provider
+from .screening import normalized, unsafe_context
 
 
 def sensitive(issue: Issue) -> bool:
-    return bool(
+    return unsafe_context(issue.text) or bool(
         re.search(
             r"auth|credential|secret|password|permission|production|drop table|delete|deploy|payment|private key",
-            issue.text,
+            normalized(issue.text),
             re.IGNORECASE,
         )
     )
@@ -56,8 +57,36 @@ def analyst(issue: Issue, provider: Provider) -> AnalysisResult:
                 update={
                     "decision": "requires_human_review",
                     "risk": "high",
+                    "summary": "[REDACTED]",
+                    "requirements": [],
+                    "acceptance_criteria": [],
+                    "missing_information": [],
                     "reasoning_summary": "Sensitive operation requires approval",
                 }
             )
         )
-    return provider.analyze(issue)
+    result = AnalysisResult.model_validate(provider.analyze(issue).model_dump())
+    response_text = "\n".join(
+        [
+            result.summary,
+            *result.requirements,
+            *result.acceptance_criteria,
+            *result.missing_information,
+            result.reasoning_summary,
+        ]
+    )
+    if unsafe_context(response_text) or (
+        result.risk == "high" and result.decision == "investigate"
+    ):
+        return result.model_copy(
+            update={
+                "decision": "requires_human_review",
+                "risk": "high",
+                "summary": "[REDACTED]",
+                "requirements": [],
+                "acceptance_criteria": [],
+                "missing_information": [],
+                "reasoning_summary": "Provider response requires review",
+            }
+        )
+    return result

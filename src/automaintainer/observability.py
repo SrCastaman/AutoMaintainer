@@ -13,6 +13,7 @@ from uuid import uuid4
 import httpx
 
 from .domain import ExecutionState, Span
+from .screening import credential
 
 
 def repo_id(root: Path) -> str:
@@ -36,17 +37,7 @@ def masked(value: Any) -> Any:
         return [masked(v) for v in value]
     if not isinstance(value, str):
         return value
-    value = re.sub(
-        r"(?is)-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|$)",
-        "[REDACTED]",
-        value,
-    )
-    value = re.sub(
-        r"(?i)(?:\bbearer\s+|(?:\b|_)(?:password|api[_-]?key|secret|token)['\x22]?\s*[:=]\s*).+",
-        "[REDACTED]",
-        value,
-    )
-    return re.sub(r"(?:gh[pousr]_|github_pat_|sk-|AKIA)[\w-]{12,}", "[REDACTED]", value)
+    return "[REDACTED]" if credential(value) else value
 
 
 def snapshot(state: ExecutionState) -> str:
