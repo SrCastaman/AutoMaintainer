@@ -405,3 +405,7 @@ Protect dashboard access, isolate trusted QA in an opt-in restricted container, 
 ### PHASE 18 — CONTINUOUS SECURITY
 
 Run scheduled and change-triggered dependency, secret and static checks. Produce CycloneDX inventories. Configure Dependabot and document triage and activation.
+
+### PHASE 19 — REAL GITHUB VALIDATION
+
+Use the owner-designated sandbox for real repository reads, controlled local QA and authorized draft review. Distinguish public API, authenticated Git and GitHub App delivery. No merge or release.

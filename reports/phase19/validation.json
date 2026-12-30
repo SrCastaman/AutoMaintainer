@@ -1,0 +1,64 @@
+{
+  "repository": "SrCastaman/AutoMaintainer-Sandbox",
+  "base": "94b6b875cd8f5212a8bec7369931685cc93c544a",
+  "publication_allowed": false,
+  "fixtures": {
+    "bug": "COMPLETED",
+    "feature": "COMPLETED",
+    "ambiguous": "NEEDS_CLARIFICATION",
+    "infeasible": "REJECTED",
+    "approval": "WAITING_FOR_APPROVAL"
+  },
+  "commit_review": {
+    "files": 10,
+    "comments": [
+      {
+        "path": "calculator.py",
+        "line": 2,
+        "side": "RIGHT",
+        "body": "Addition contradicts subtract. Check both operand orders.",
+        "suggestion": null
+      }
+    ],
+    "skipped": 0
+  },
+  "plan": {
+    "provider": "Ollama",
+    "model": "qwen2.5:7b",
+    "mode": "hybrid",
+    "files": [
+      "calculator.py",
+      "test_calculator.py"
+    ]
+  },
+  "qa": {
+    "scope": "built-in calculator variants",
+    "baseline": [
+      7,
+      5,
+      7,
+      0
+    ],
+    "after": [
+      3,
+      5,
+      -3,
+      0
+    ],
+    "status": "VERIFIED",
+    "partial_attempts": [
+      "FAIL",
+      "PASS"
+    ]
+  },
+  "local_decision": "APPROVED",
+  "github_app_delivery": false,
+  "remote_pull": false,
+  "merged": false,
+  "dashboard": {
+    "anonymous_status": 401,
+    "authenticated_status": 200,
+    "approved_visible": true,
+    "retry_visible": true
+  }
+}

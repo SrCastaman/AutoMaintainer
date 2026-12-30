@@ -37,3 +37,6 @@ COMPLETED AM-039 Continuous security
 COMPLETED AM-040 Independent continuous security review
 
 COMPLETED AM-041 Pre-release project overview and demo repair
+
+PARTIALLY_VERIFIED AM-042 GitHub Sandbox validation
+IN_PROGRESS AM-043 Independent Sandbox review

@@ -110,6 +110,16 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("sandbox19");
+  for (const [index, expected] of [3, 5, -3, 0].entries()) {
+    await p.locator("#case19").selectOption({ index });
+    assert(
+      (await p.locator("#result19").textContent()).includes(
+        "Con el parche: " + expected + " · Esperado: " + expected,
+      ),
+    );
+  }
+  await openTopic("panel");
   const popup = p.waitForEvent("popup");
   await p.locator("#panel a").evaluate((a, url) => (a.href = url), url);
   await p.locator("#panel a").click();

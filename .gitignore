@@ -14,3 +14,4 @@ dist/
 *.key
 github.local.json
 node_modules/
+.sandbox/

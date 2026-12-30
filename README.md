@@ -134,6 +134,20 @@ $draft.comments
 
 The fixture represents a simulated collaborator (ID 33) issuing /agent fix on demo/sample. The file is test input, never a credential. The live webhook still denies write commands. Level 2 and dry-run mode are required. The CLI runs planning, trusted sample QA and final review before pushing a reviewed commit over the file protocol to a newly created disposable bare repository. The simulator uses an explicitly fictional Git author only in its temporary repositories. It verifies main before and after the push. The output contains draft text and proposed comments only. No GitHub writes, remote URL, merge, or persistent Git history are supported. Duplicate suppression is per issue within one simulation session. Each CLI invocation starts a new session. Save stdout to retain evidence.
 
+## Public Sandbox validation
+
+[Phase 19 evidence](reports/phase19/validation.json) covers a real public GitHub repository and a controlled local calculator review. The [seed commit](https://github.com/SrCastaman/AutoMaintainer-Sandbox/commit/94b6b875cd8f5212a8bec7369931685cc93c544a) deliberately contains a subtraction defect. From an installed checkout run the following in PowerShell. Skip cloning if this checkout is already present.
+
+```powershell
+git clone https://github.com/SrCastaman/AutoMaintainer-Sandbox.git .sandbox/checkout
+$env:AM_DB = "$PWD\.sandbox\runs.sqlite"
+.\.venv\Scripts\automaintainer sandbox-check --repo .sandbox/checkout
+```
+
+This opt-in command sends unauthenticated GET requests to api.github.com for the fixed public Sandbox. It checks the numeric repository ID, public visibility, main revision and seven reference files, inspects the actual commit diff and uses the deterministic provider on the five JSON examples. It writes local workflow snapshots. Use a fresh, trusted, unchanged main checkout. These checks do not certify every local file. Requests are subject to GitHub rate limits. No downloaded program is executed.
+
+Optional --issue NUMBER reads an existing open issue and plans locally. Optional --pull NUMBER reads an open PR based on the verified SHA and summarizes review findings without posting. Both paths have mocked coverage. Neither option authorizes writes or tests GitHub App delivery. See [live validation requirements](#optional-live-validation). The GitHub App still requires owner configuration and an authenticated delivery. No automatic publication or merge is enabled.
+
 ## GitHub webhook (read-only dry run)
 
 Run `.\.venv\Scripts\python -m pytest tests/test_webhook.py -q` offline. Tests sign examples/github/event.json, exercise FastAPI in process and verify RS256 app JWTs with a disposable key. HTTPX mocks installation grants, authorization and retrieval. No hosted installation has been verified.

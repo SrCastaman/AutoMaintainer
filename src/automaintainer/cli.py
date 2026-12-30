@@ -182,6 +182,28 @@ def run(
 
 
 @app.command()
+def sandbox_check(
+    repo: Path = typer.Option(...),
+    issue: int | None = typer.Option(None, min=1),
+    pull: int | None = typer.Option(None, min=1),
+) -> None:
+    """Verify public Sandbox samples and optionally read an open issue or PR. GET only."""
+    from .sandbox import check
+
+    authorize(repo, 1)
+    try:
+        with closing(database(repo)) as store:
+            result = check(repo, store, issue, pull)
+    except httpx.HTTPStatusError as error:
+        raise typer.BadParameter(f"GitHub returned HTTP {error.response.status_code}") from None
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, IndexError, httpx.HTTPError):
+        raise typer.BadParameter(
+            "Check GitHub availability and the Sandbox main checkout and inputs"
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
+
+
+@app.command()
 def pr_review(snapshot: Path = typer.Option(...)) -> None:
     """Review a saved PR snapshot without executing or posting anything."""
     try:

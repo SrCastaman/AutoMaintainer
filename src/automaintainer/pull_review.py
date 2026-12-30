@@ -82,10 +82,19 @@ def added(file: FileChange) -> list[tuple[int, str]]:
 
 
 def inspect_pr(snapshot: Snapshot, *, suggest: bool = False) -> Findings:
-    result = Findings(head=snapshot.head)
+    can_suggest = (
+        suggest
+        and not snapshot.external
+        and snapshot.branch == f"automaintainer/issue-{snapshot.number}"
+    )
+    return inspect_files(snapshot.head, snapshot.files, suggest=can_suggest)
+
+
+def inspect_files(head: str, files: list[FileChange], *, suggest: bool = False) -> Findings:
+    result = Findings(head=head)
     sources = {}
     tests = False
-    for file in snapshot.files:
+    for file in files:
         path = PurePosixPath(file.filename)
         if path.suffix != ".py":
             continue
@@ -119,11 +128,7 @@ def inspect_pr(snapshot: Snapshot, *, suggest: bool = False) -> Findings:
                 )
             ):
                 suggestion = None
-                if (
-                    suggest
-                    and not snapshot.external
-                    and snapshot.branch == f"automaintainer/issue-{snapshot.number}"
-                ):
+                if suggest:
                     suggestion = "    return left - right"
                 result.comments.append(
                     Comment(
