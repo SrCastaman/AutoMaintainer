@@ -22,6 +22,25 @@ from .workflow import Store, execute
 app = typer.Typer(pretty_exceptions_enable=False)
 
 
+@app.command()
+def benchmark(
+    output: Path = typer.Option(...),
+    dataset: Path = Path("benchmarks/tasks.json"),
+    model: str = "qwen2.5:7b",
+    repeats: int = typer.Option(2, min=1, max=10),
+    rate: float = typer.Option(0, min=0),
+) -> None:
+    """Run controlled local Ollama experiments in a new output directory."""
+    from .benchmark import run_trials
+    from .reporting import reports
+
+    try:
+        run_trials(dataset, output, model, repeats)
+        typer.echo(json.dumps(reports(output, rate), indent=2))
+    except (OSError, ValueError, RuntimeError, KeyError) as error:
+        raise typer.BadParameter(str(error)) from None
+
+
 def finish(
     state: ExecutionState, root: Path, stage: str, start: int, outcome: str, diff: str = ""
 ) -> None:
@@ -32,7 +51,7 @@ def finish(
             line.startswith(("+", "-")) for line in diff[diff.index("@@") :].splitlines()
         )
     if outcome not in {"VERIFIED", "APPROVED", "PREVIEW", "REHEARSED"}:
-        state.trace.failure = outcome
+        state.trace.failure = state.trace.failure or outcome
     with closing(database(root)) as store:
         store.save(state)
 

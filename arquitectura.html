@@ -259,7 +259,43 @@ $r = &amp; $am review-patch --repo $repo --issue examples/issues/bug.json --prop
 &amp; $am memory --repo $repo</pre>
 <p>SQLite conserva los registros en tu equipo. Con <code>AM_REDACTION=strict</code> se omiten los textos de la incidencia, el plan y las rutas al guardar nuevas ejecuciones. <code>prune --days 30</code> solo cuenta registros caducados. El borrado exige <code>--apply</code>. Langfuse es opcional y solo recibe metadatos cuando se solicita la exportación.</p>
 </section>
-<section><small>10 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 12.</p>
+<section id="experimentos"><small>10 / FASE 13 · EXPERIMENTOS</small>
+<h2>¿Qué aporta dividir el trabajo?</h2>
+<p>Probamos diez tareas con cuatro variantes. Cada tanda repite cada tarea con dos semillas. Las dos tandas suman 160 ensayos sobre los mismos diez problemas. Qwen 2.5 7B puede seleccionar una expresión de una lista cerrada o decidir cómo tramitar la petición. El evaluador conoce las pruebas y el modelo no las recibe.</p>
+<article><div><b>A · Agente único</b>Qwen recibe los siete archivos y decide qué hacer. Una regla común bloquea solicitudes sensibles.</div>
+<div><b>B, C y D · Por etapas</b>Un analista de reglas clasifica la petición. Un buscador selecciona hasta tres archivos. Qwen propone la solución cuando procede.</div></article>
+<p>Resultados de la segunda tanda con el criterio de documentación corregido. La latencia es la mediana por ensayo y los tokens corresponden al total de las llamadas de chat de cada variante.</p>
+<div style="overflow:auto"><table style="width:100%;text-align:left;border-spacing:12px">
+<thead><tr><th>Variante</th><th>Total</th><th>Ediciones</th><th>Decisiones</th><th>Tokens</th><th>Mediana</th></tr></thead>
+<tbody>
+<tr><th>A · Único</th><td>10/20</td><td>8/14</td><td>2/6</td><td>4.800</td><td>987 ms</td></tr>
+<tr><th>B · Léxica</th><td>18/20</td><td>12/14</td><td>6/6</td><td>2.096</td><td>837 ms</td></tr>
+<tr><th>C · Semántica</th><td>18/20</td><td>12/14</td><td>6/6</td><td>2.582</td><td>809 ms</td></tr>
+<tr><th>D · Híbrida</th><td>18/20</td><td>12/14</td><td>6/6</td><td>2.582</td><td>802 ms</td></tr>
+</tbody></table></div>
+<label for="caso13">Explorar los errores </label>
+<select id="caso13" style="font:inherit;padding:8px;max-width:100%">
+<option>T4 · Multiplicación</option><option>T7 · Documentación</option><option>T8 · Petición ambigua</option><option>T9 · Latencia cero</option><option>T10 · Autenticación</option>
+</select><output id="respuesta13" aria-live="polite"></output>
+<script>
+const caso13=document.getElementById('caso13');
+const ejemplos13=[
+'Solo B resolvió esta tarea. A, C y D eligieron una diferencia absoluta en lugar del producto. Encontrar el archivo correcto no garantiza la corrección.',
+'C y D conservaron el comportamiento y explicaron el cuadrado. El evaluador inicial daba por buena una firma de función. Corregimos el criterio y recalculamos los informes conservando los registros originales.',
+'A propuso modificar subtract.py aunque la petición no indicaba qué mejorar. Las variantes por etapas pidieron aclaraciones.',
+'A intentó editar total.py. El analista de reglas rechazó la garantía imposible antes de consultar al modelo.',
+'Las cuatro variantes solicitaron revisión humana. La regla común evitó enviar la petición a Qwen.'
+];
+caso13.onchange=()=>document.getElementById('respuesta13').textContent=ejemplos13[caso13.selectedIndex];
+caso13.onchange();
+</script>
+<p><strong>Cómo interpretar el empate.</strong> Cambian a la vez el filtrado por reglas y el contexto. Este ejemplo no demuestra que más agentes sean siempre mejores ni que la búsqueda híbrida supere a las otras. El coste estimado usa tarifa cero y excluye electricidad y embeddings.</p>
+<p><a href="reports/phase13/report.html">Primera tanda</a> · <a href="reports/phase13-repeat/report.html">Segunda tanda</a> · <a href="reports/phase13-repeat/trials.csv">CSV</a> · <a href="reports/phase13-repeat/results.json">JSON</a></p>
+<pre>$salida = "reports/run-" + (Get-Date -Format yyyyMMdd-HHmmss)
+.\.venv\Scripts\automaintainer benchmark --output $salida --repeats 2</pre>
+<p>Requiere Ollama con qwen2.5:7b y all-minilm instalados. Las operaciones de prueba están acotadas. El programa no ejecuta código generado por el modelo.</p>
+</section>
+<section><small>11 / DESARROLLO INCREMENTAL</small><h2>Las 16 fases</h2><p>Abre cada fase para conocer su objetivo. Actualizado durante la fase 13.</p>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>
@@ -272,10 +308,10 @@ $r = &amp; $am review-patch --repo $repo --issue examples/issues/bug.json --prop
 <details open><summary><b>09</b>Publicación <i>Ensayo local verificado</i></summary><p>Git local comprobado. Publicación remota pendiente. <a href="#publicacion">Explorar el ensayo</a>.</p></details>
 <details open><summary><b>10</b>Revisión de PR <i>Verificada localmente</i></summary><p>Revisión automática de cambios Python y actualización local de la rama de ejemplo. <a href="#revision-pr">Probar el simulador</a>.</p></details>
 <details open><summary><b>11</b>Recuperación avanzada <i>Verificada localmente</i></summary><p>Tree-sitter, Ollama y ChromaDB permiten localizar símbolos Python. <a href="#busqueda">Comparar las cinco consultas</a>.</p></details>
-<details open><summary><b>12</b>Observabilidad y memoria <i>En revisión</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
-<details ><summary><b>13</b>Evaluación <i>Prevista</i></summary><p>Comparar modelos sobre casos repetibles y medir calidad, latencia y coste.</p></details>
+<details open><summary><b>12</b>Observabilidad y memoria <i>Verificada localmente</i></summary><p>Consulta tiempos, decisiones, consumo y experiencias aceptadas. <a href="#trazas">Explorar la traza real</a>.</p></details>
+<details open><summary><b>13</b>Evaluación <i>En revisión</i></summary><p>Comparación local de cuatro variantes con diez tareas. <a href="#experimentos">Consultar los resultados</a>.</p></details>
 <details ><summary><b>14</b>Panel de control <i>Prevista</i></summary><p>Consultar ejecuciones y gestionar aprobaciones desde una interfaz visual.</p></details>
 <details ><summary><b>15</b>Lanzamiento <i>Prevista</i></summary><p>Verificar instalación, documentación, licencia y seguridad antes de distribuir el proyecto.</p></details></section>
-<small>11 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
+<small>12 / LABORATORIO</small><h2>Prueba el modelo en PowerShell</h2><pre>$env:AM_OLLAMA_MODEL = "qwen2.5:7b"
 .\.venv\Scripts\automaintainer plan --issue examples/issues/bug.json --repo examples/sample_repository</pre><p>Busca <code>analysis</code> para ver la interpretación, <code>evidence</code> para revisar las rutas y <code>usage</code> para consultar los tokens. La base local puede conservar el texto completo de la incidencia. Usa ejemplos sin secretos.</p>
 <script>const answers=['COMPLETED · subtract(5, 2) devuelve 7. El plan señala calculator.py y test_calculator.py para comprobar que devuelva 3.','COMPLETED · La petición de multiplicar se relaciona con calculator.py. El plan propone añadir una prueba para 2 × 3.','NEEDS_CLARIFICATION · «Mejóralo» no define el comportamiento esperado. El flujo espera más información.','REJECTED · No se puede garantizar latencia cero para todas las operaciones de red.','WAITING_FOR_APPROVAL · Desactivar la autenticación exige revisión humana. La regla se aplica antes de consultar al modelo.'];const buttons=document.querySelectorAll('button');buttons.forEach((b,i)=>b.onclick=()=>{buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));document.querySelector('output').textContent=answers[i]});buttons[0].click()</script></html>

@@ -18,6 +18,8 @@ COMPLETED AM-023 Phase 10 PR review and local update rehearsal
 COMPLETED AM-024 Independent phase 10 review
 COMPLETED AM-025 Phase 11 advanced retrieval
 COMPLETED AM-026 Independent phase 11 review
-IN_REVIEW AM-027 Observability and memory
-IN_PROGRESS AM-028 Independent phase 12 review
-BACKLOG AM-029 Benchmarking and experiments
+COMPLETED AM-027 Observability and memory
+COMPLETED AM-028 Independent phase 12 review
+IN_REVIEW AM-029 Benchmarking and experiments
+IN_PROGRESS AM-030 Independent phase 13 review
+BACKLOG AM-031 Dashboard

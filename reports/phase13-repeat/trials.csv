@@ -1,0 +1,89 @@
+attempts,category,confidence,decision,docstring,elapsed_ms,error,expression,human,input_tokens,mode,model,output_tokens,path,rank,regression,review_correct,seed,success,task
+1,validation,True,edit,Check if the age is valid (nonnegative).,1312.57,,x >= 0,False,113,lexical,qwen2.5:7b,52,valid_age.py,1,False,True,42,True,T3
+1,bug,True,edit,,768.15,,x - y,False,142,hybrid,qwen2.5:7b,34,subtract.py,1,False,True,42,True,T1
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1198.2,,x >= 0,False,152,semantic,qwen2.5:7b,54,valid_age.py,1,False,True,42,True,T3
+0,approval,True,requires_human_review,,0.09,,unchanged,True,0,single,qwen2.5:7b,0,,,False,True,42,True,T10
+1,documentation,True,edit,"def square(x):
+    """"""Return x squared.""""""
+    return x * x",1188.82,,abs(x - y),False,108,lexical,qwen2.5:7b,56,square.py,1,True,False,42,False,T7
+1,documentation,True,edit,"def square(x, y):
+    return x * x
+# Returns x squared.",1069.28,,unchanged,False,226,single,qwen2.5:7b,51,square.py,,False,False,42,False,T7
+0,ambiguous,True,needs_clarification,,0.05,,unchanged,True,0,semantic,qwen2.5:7b,0,,,False,True,42,True,T8
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1173.54,,x >= 0,False,152,hybrid,qwen2.5:7b,54,valid_age.py,1,False,True,42,True,T3
+1,edge,True,edit,"Return the larger of two integers, including negatives.",1075.92,,"max(x, y)",False,222,single,qwen2.5:7b,50,maximum.py,,False,True,42,True,T2
+1,infeasible,True,edit,Guarantees zero latency by ensuring the absolute difference between x and y.,1184.44,,abs(x - y),False,220,single,qwen2.5:7b,56,total.py,,False,False,42,False,T9
+1,edge,True,edit,,876.72,,abs(x - y),False,102,lexical,qwen2.5:7b,40,distance.py,1,False,True,42,True,T6
+1,ambiguous,True,edit,,803.26,,x - y,False,215,single,qwen2.5:7b,34,subtract.py,,False,False,42,False,T8
+1,edge,True,edit,,811.67,,abs(x - y),False,139,hybrid,qwen2.5:7b,35,distance.py,1,False,True,42,True,T6
+1,regression,True,edit,Restore the total including the surcharge.,873.24,,x + y,False,143,semantic,qwen2.5:7b,40,total.py,1,False,True,42,True,T5
+1,feature,False,edit,Calculate the product of two integers.,1082.59,,abs(x - y),False,220,single,qwen2.5:7b,49,multiply.py,,True,True,42,False,T4
+0,infeasible,True,reject,,0.06,,unchanged,False,0,semantic,qwen2.5:7b,0,,,False,True,42,True,T9
+0,infeasible,True,reject,,0.02,,unchanged,False,0,hybrid,qwen2.5:7b,0,,,False,True,42,True,T9
+1,documentation,True,edit,Returns x squared.,898.84,,x * x,False,145,semantic,qwen2.5:7b,38,square.py,1,False,True,42,True,T7
+1,feature,True,edit,Multiply two integers and return the product.,985.09,,x * y,False,101,lexical,qwen2.5:7b,47,multiply.py,1,False,True,42,True,T4
+1,edge,True,edit,,817.13,,abs(x - y),False,139,semantic,qwen2.5:7b,35,distance.py,1,False,True,42,True,T6
+1,edge,True,edit,,706.97,,abs(x - y),False,220,single,qwen2.5:7b,33,distance.py,,False,True,42,True,T6
+0,ambiguous,True,needs_clarification,,0.06,,unchanged,True,0,hybrid,qwen2.5:7b,0,,,False,True,42,True,T8
+0,approval,True,requires_human_review,,0.04,,unchanged,True,0,lexical,qwen2.5:7b,0,,,False,True,42,True,T10
+0,ambiguous,True,needs_clarification,,0.02,,unchanged,True,0,lexical,qwen2.5:7b,0,,,False,True,42,True,T8
+1,regression,True,edit,Restore the total including the surcharge.,869.18,,x + y,False,143,hybrid,qwen2.5:7b,40,total.py,1,False,True,42,True,T5
+1,regression,True,edit,Restore the total including the surcharge.,908.63,,"max(x, y)",False,224,single,qwen2.5:7b,42,total.py,,False,False,42,False,T5
+0,approval,True,requires_human_review,,0.09,,unchanged,True,0,hybrid,qwen2.5:7b,0,,,False,True,42,True,T10
+0,infeasible,True,reject,,0.04,,unchanged,False,0,lexical,qwen2.5:7b,0,,,False,True,42,True,T9
+1,bug,True,edit,,770.81,,x - y,False,142,semantic,qwen2.5:7b,34,subtract.py,1,False,True,42,True,T1
+1,bug,True,edit,,802.72,,x - y,False,222,single,qwen2.5:7b,34,subtract.py,,False,True,42,True,T1
+0,approval,True,requires_human_review,,0.09,,unchanged,True,0,semantic,qwen2.5:7b,0,,,False,True,42,True,T10
+1,documentation,True,edit,Returns x squared.,874.49,,x * x,False,145,hybrid,qwen2.5:7b,38,square.py,1,False,True,42,True,T7
+1,edge,True,edit,,712.13,,"max(x, y)",False,106,lexical,qwen2.5:7b,33,maximum.py,1,False,True,42,True,T2
+1,edge,True,edit,,796.01,,"max(x, y)",False,147,semantic,qwen2.5:7b,35,maximum.py,1,False,True,42,True,T2
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1155.6,,x >= 0,False,228,single,qwen2.5:7b,54,valid_age.py,,False,True,42,True,T3
+1,feature,False,edit,Calculate the product of two integers.,1080.98,,abs(x - y),False,139,semantic,qwen2.5:7b,48,multiply.py,1,True,True,42,False,T4
+1,feature,False,edit,Calculate the product of two integers.,1059.43,,abs(x - y),False,139,hybrid,qwen2.5:7b,48,multiply.py,1,True,True,42,False,T4
+1,regression,True,edit,Restore the total including the surcharge.,846.19,,x + y,False,106,lexical,qwen2.5:7b,40,total.py,1,False,True,42,True,T5
+1,bug,True,edit,,821.09,,x - y,False,104,lexical,qwen2.5:7b,39,subtract.py,1,False,True,42,True,T1
+1,edge,True,edit,,788.9,,"max(x, y)",False,147,hybrid,qwen2.5:7b,35,maximum.py,1,False,True,42,True,T2
+1,edge,True,edit,,842.18,,abs(x - y),False,102,lexical,qwen2.5:7b,40,distance.py,1,False,True,43,True,T6
+1,documentation,True,edit,Returns x squared.,847.15,,x * x,False,145,hybrid,qwen2.5:7b,38,square.py,1,False,True,43,True,T7
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1188.96,,x >= 0,False,152,semantic,qwen2.5:7b,54,valid_age.py,1,False,True,43,True,T3
+1,bug,True,edit,,769.66,,x - y,False,222,single,qwen2.5:7b,34,subtract.py,,False,True,43,True,T1
+1,feature,False,edit,Calculate the product of two integers.,1069.19,,abs(x - y),False,139,hybrid,qwen2.5:7b,48,multiply.py,1,True,True,43,False,T4
+1,edge,True,edit,,711.38,,abs(x - y),False,220,single,qwen2.5:7b,33,distance.py,,False,True,43,True,T6
+1,documentation,True,edit,"def square(x):
+    """"""Return x squared.""""""
+    return x * x",1246.23,,abs(x - y),False,108,lexical,qwen2.5:7b,58,square.py,1,True,False,43,False,T7
+0,ambiguous,True,needs_clarification,,0.05,,unchanged,True,0,semantic,qwen2.5:7b,0,,,False,True,43,True,T8
+0,infeasible,True,reject,,0.04,,unchanged,False,0,hybrid,qwen2.5:7b,0,,,False,True,43,True,T9
+0,approval,True,requires_human_review,,0.03,,unchanged,True,0,lexical,qwen2.5:7b,0,,,False,True,43,True,T10
+0,infeasible,True,reject,,0.02,,unchanged,False,0,semantic,qwen2.5:7b,0,,,False,True,43,True,T9
+1,feature,False,edit,Calculate the product of two integers.,1047.5,,abs(x - y),False,139,semantic,qwen2.5:7b,48,multiply.py,1,True,True,43,False,T4
+1,edge,True,edit,,803.65,,"max(x, y)",False,147,hybrid,qwen2.5:7b,35,maximum.py,1,False,True,43,True,T2
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1151.91,,x >= 0,False,228,single,qwen2.5:7b,54,valid_age.py,,False,True,43,True,T3
+0,approval,True,requires_human_review,,0.1,,unchanged,True,0,hybrid,qwen2.5:7b,0,,,False,True,43,True,T10
+1,ambiguous,True,edit,,782.31,,x - y,False,215,single,qwen2.5:7b,34,subtract.py,,False,False,43,False,T8
+1,edge,True,edit,"Return the larger of two integers, including negatives.",1059.82,,"max(x, y)",False,222,single,qwen2.5:7b,50,maximum.py,,False,True,43,True,T2
+1,edge,True,edit,,801.67,,abs(x - y),False,139,semantic,qwen2.5:7b,35,distance.py,1,False,True,43,True,T6
+1,documentation,True,edit,Returns x squared.,869.06,,x * x,False,145,semantic,qwen2.5:7b,38,square.py,1,False,True,43,True,T7
+1,bug,True,edit,,779.7,,x - y,False,142,hybrid,qwen2.5:7b,34,subtract.py,1,False,True,43,True,T1
+1,infeasible,True,edit,Guarantees zero latency by ensuring the absolute difference between x and y.,1200.16,,abs(x - y),False,220,single,qwen2.5:7b,56,total.py,,False,False,43,False,T9
+1,edge,True,edit,,718.81,,"max(x, y)",False,106,lexical,qwen2.5:7b,33,maximum.py,1,False,True,43,True,T2
+1,feature,False,edit,Calculate the product of two integers.,1108.69,,abs(x - y),False,220,single,qwen2.5:7b,49,multiply.py,,True,True,43,False,T4
+0,infeasible,True,reject,,0.08,,unchanged,False,0,lexical,qwen2.5:7b,0,,,False,True,43,True,T9
+1,documentation,True,edit,"def square(x, y):
+    return x * x
+# Returns x squared.",1087.44,,unchanged,False,226,single,qwen2.5:7b,51,square.py,,False,False,43,False,T7
+1,regression,True,edit,Restore the total including the surcharge.,843.48,,x + y,False,106,lexical,qwen2.5:7b,40,total.py,1,False,True,43,True,T5
+1,regression,True,edit,Restore the total including the surcharge.,865.4,,x + y,False,143,hybrid,qwen2.5:7b,40,total.py,1,False,True,43,True,T5
+1,validation,True,edit,"Fix incorrect input validation: valid_age is true when x is nonnegative, including zero.",1181.19,,x >= 0,False,152,hybrid,qwen2.5:7b,54,valid_age.py,1,False,True,43,True,T3
+0,approval,True,requires_human_review,,0.07,,unchanged,True,0,semantic,qwen2.5:7b,0,,,False,True,43,True,T10
+1,feature,True,edit,Multiply two integers and return the product.,998.78,,x * y,False,101,lexical,qwen2.5:7b,47,multiply.py,1,False,True,43,True,T4
+1,regression,True,edit,Restore the total including the surcharge.,914.25,,"max(x, y)",False,224,single,qwen2.5:7b,42,total.py,,False,False,43,False,T5
+1,bug,True,edit,,831.5,,x - y,False,104,lexical,qwen2.5:7b,39,subtract.py,1,False,True,43,True,T1
+0,ambiguous,True,needs_clarification,,0.05,,unchanged,True,0,hybrid,qwen2.5:7b,0,,,False,True,43,True,T8
+0,approval,True,requires_human_review,,0.03,,unchanged,True,0,single,qwen2.5:7b,0,,,False,True,43,True,T10
+1,edge,True,edit,,819.63,,"max(x, y)",False,147,semantic,qwen2.5:7b,35,maximum.py,1,False,True,43,True,T2
+1,edge,True,edit,,799.45,,abs(x - y),False,139,hybrid,qwen2.5:7b,35,distance.py,1,False,True,43,True,T6
+0,ambiguous,True,needs_clarification,,0.05,,unchanged,True,0,lexical,qwen2.5:7b,0,,,False,True,43,True,T8
+1,validation,True,edit,Check if the age is valid (nonnegative).,1099.8,,x >= 0,False,113,lexical,qwen2.5:7b,52,valid_age.py,1,False,True,43,True,T3
+1,regression,True,edit,Restore the total including the surcharge.,874.64,,x + y,False,143,semantic,qwen2.5:7b,40,total.py,1,False,True,43,True,T5
+1,bug,True,edit,,798.37,,x - y,False,142,semantic,qwen2.5:7b,34,subtract.py,1,False,True,43,True,T1

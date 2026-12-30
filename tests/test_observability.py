@@ -45,6 +45,8 @@ def test_memory(local: Path, tmp_path: Path) -> None:
     assert len(memories) == 1 and memories[0]["solution"]
     assert memories[0]["tests"] == ["FAIL", "FAIL", "PASS"]
     assert memories[0]["lines_changed"] == 2
+    with closing(Store(local)) as db:
+        assert db.get(json.loads(rejected.stdout)["execution_id"]).trace.failure == "CODE_FAILED"
     assert json.loads(runner.invoke(app, ["memory", *other]).stdout) == []
     recent = json.loads(runner.invoke(app, ["history", *target]).stdout)
     assert [r["outcome"] for r in recent] == ["APPROVED", "REJECTED"]
@@ -63,6 +65,10 @@ def test_redaction(local: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         issue = Issue(title="Sensitive", body="password=not-a-real-secret", issue_number=5)
         run = execute(issue, store)
         assert "not-a-real-secret" not in store.get(run.id).model_dump_json()
+        for field in ("client_secret", "access_token", "service_api_key"):
+            item = execute(Issue(title="Bug", body=f"{field}=example-value"), store)
+            raw = store.db.execute("SELECT payload FROM runs WHERE id=?", (item.id,)).fetchone()[0]
+            assert "example-value" not in raw and "[REDACTED]" in raw
         assert run.trace.issue_number == 5
         monkeypatch.setenv("AM_REDACTION", "strict")
         run = execute(

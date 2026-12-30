@@ -42,7 +42,7 @@ def masked(value: Any) -> Any:
         value,
     )
     value = re.sub(
-        r"(?i)\b(?:bearer\s+|(?:password|api[_-]?key|secret|token)['\x22]?\s*[:=]\s*).+",
+        r"(?i)(?:\bbearer\s+|(?:\b|_)(?:password|api[_-]?key|secret|token)['\x22]?\s*[:=]\s*).+",
         "[REDACTED]",
         value,
     )

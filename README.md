@@ -4,6 +4,23 @@ Planning rejects a database inside the target before opening SQLite. Use a dedic
 
 Issue triage, planning and isolated patch previews for trusted local samples. Python 3.14 on Windows was used to generate requirements.lock. No GitHub access or keys required.
 
+## Controlled maintenance benchmark
+
+From the project root, start Ollama with qwen2.5:7b and all-minilm already installed. Use only the bundled, trusted dataset. The command creates a new directory and refuses to overwrite an existing one.
+
+```powershell
+$out = "reports/run-" + (Get-Date -Format yyyyMMdd-HHmmss)
+.\.venv\Scripts\automaintainer benchmark --output $out --repeats 2
+```
+
+See [tasks and snapshot](benchmarks/tasks.json), [first report](reports/phase13/report.html) and [repeat report](reports/phase13-repeat/report.html). Each directory includes trials.jsonl (original observations), trials.csv, results.json and report.html. The first run completed all 80 observations before a Windows Chroma file lock interrupted temporary cleanup. Its report was reconstructed from the log. Explicit client closure fixed cleanup in the second run.
+
+Each seed (42 onwards) shuffles ten tasks across four modes. Single sends all seven files to one model. Staged workflows use the deterministic analyst, a lexical, semantic or hybrid researcher returning up to three files, then the same model for eligible edits. All modes apply the same sensitive-request gate. This isolates a bounded variation of the maintenance pipeline, not the complete production graph. Each task allows at most one chat request, 4096 context tokens, 160 generated tokens and temperature 0.1. The recorded Windows runs used Ollama qwen2.5:7b (845dbda0ea48) and all-minilm (1b226e2802db). Seeds do not guarantee identical outputs.
+
+The grader checks target, supplied context and independent arithmetic cases using a fixed operation vocabulary. It never executes model code. Tests and expected answers are excluded from prompts. T7 additionally requires an explanation of squaring x. The initial rubric mistakenly accepted a placeholder signature containing square. Reports regrade the preserved raw logs consistently with the corrected wording check. Use results.json or CSV for corrected scores. The rubric is heuristic.
+
+Success includes routing. Functional and regression rates use the seven edit tasks. Regression counts proposals breaking previously correct cases on the target. Human rate counts clarification or review. Review accuracy compares model confidence with the evaluator on scored chat responses only. Recall measures expected file presence in the top three for ranked tasks. Attempts count chat calls. Latency includes routing, retrieval, generation and grading but excludes index build and reporting. Token counts exclude embeddings and unreported usage. --rate sets an estimated price per million chat tokens (default zero, excluding electricity). Errors remain in the denominator. This small, repeated dataset does not establish general superiority or separate routing effects from retrieval.
+
 ## Local observability and repository memory
 
 ```powershell
