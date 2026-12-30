@@ -150,6 +150,10 @@ def draft(
         follow_redirects=False,
         timeout=12,
     ) as client:
+        # Use the authorized session for preflight as well as writes during publication.
+        token = os.environ.get("AM_SANDBOX_TOKEN") if publish else None
+        if token:
+            client.headers.update({"Authorization": "Bearer " + token})
         current(client, root, state, base, number)
         require(fetch(client, f"/contents/{FILE}?ref={base}", True) == BASE)
         found = existing(client, base, branch)
@@ -159,11 +163,8 @@ def draft(
             return linked("EXISTING", found[0])
         if not publish:
             return {**result, "status": "PREVIEW", "diff": diff}
-        token = os.environ.get("AM_SANDBOX_TOKEN")
         if not token:
             raise ValueError("Missing dedicated token")
-
-        client.headers.update({"Authorization": "Bearer " + token})
 
         def post(path: str, payload: dict[str, Any]) -> dict[str, Any]:
             require(approved(store, key, root) == state)

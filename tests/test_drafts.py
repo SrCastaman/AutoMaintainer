@@ -59,6 +59,8 @@ class Remote:
         self.ref = mode == "collision"
         self.open = mode == "equivalent"
         self.reads = 0
+        self.authenticated_reads = 0
+        self.all_reads = 0
 
     def request(self, req):
         assert req.url.host == "api.github.com"
@@ -99,6 +101,9 @@ class Remote:
             self.open = True
             return httpx.Response(201, json=pr)
         assert req.method == "GET"
+        self.all_reads += 1
+        if req.headers.get("authorization") == "Bearer test-only":
+            self.authenticated_reads += 1
         if path == "":
             self.reads += 1
             if self.mode == "redirect":
@@ -165,8 +170,10 @@ class Remote:
 def test_preview_create_and_repeat(ready):
     remote = Remote()
     assert remote.run(ready, False)["status"] == "PREVIEW"
-    assert not remote.writes
+    assert not remote.writes and remote.authenticated_reads == 0
+    preview_reads = remote.all_reads
     assert remote.run(ready)["status"] == "CREATED"
+    assert remote.authenticated_reads == remote.all_reads - preview_reads
     assert remote.run(ready)["status"] == "EXISTING"
     assert remote.writes == ["/git/trees", "/git/commits", "/git/refs", "/pulls"]
     assert (ready[0] / "calculator.py").read_text() == BASE

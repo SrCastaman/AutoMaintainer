@@ -142,6 +142,9 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("draft25");
+  await p.locator('#draft25 a[href$="/pull/3/files"]').waitFor();
+  assert.match(await p.locator("#draft25").innerText(), /0 escrituras/);
   await openTopic("sandbox19");
   for (const [index, expected] of [3, 5, -3, 0].entries()) {
     await p.locator("#case19").selectOption({ index });
