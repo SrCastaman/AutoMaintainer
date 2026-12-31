@@ -2,11 +2,11 @@
 
 Licensed under the [Apache License 2.0](LICENSE). Third-party components retain their own terms.
 
-Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Publication is off by default. Phase 25 permits explicitly requested drafts for the fixed Sandbox calculator only.
+Local issue triage, planning and isolated patch previews for trusted samples. [v0.1.0](https://github.com/SrCastaman/AutoMaintainer/releases/tag/v0.1.0) is the first prerelease. Publication is off by default. Phase 25 permits explicitly requested drafts for the fixed Sandbox calculator only.
 
 ## 0.1.0 preview status
 
-The [release rehearsal](docs/release-notes.md) covers a non-editable Python installation and the separate source dashboard. See the [local evidence and remaining checks](reports/phase42/validation.json). This preview keeps public release and automatic merging disabled.
+The [release rehearsal](docs/release-notes.md) covers a non-editable Python installation and the separate source dashboard. See the [local evidence and remaining checks](reports/phase42/validation.json). Download the source ZIP for the guide, examples and dashboard. The wheel contains the CLI. Automatic merging remains disabled.
 
 ## Continuous security
 

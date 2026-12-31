@@ -1,4 +1,4 @@
-# 0.1.0 preview · unreleased
+# v0.1.0 · First prerelease
 
 AutoMaintainer plans changes against static local examples, previews bounded patches and reviews a trusted calculator fixture. The local dashboard displays history, cancellation requests, approval stops and benchmark results. Planning and the five-issue demo need neither GitHub credentials nor a model.
 
@@ -39,8 +39,10 @@ All seven jobs passed for b0df706 on feature/sandbox-drafts. [Verify](https://gi
 
 The default branch advanced from 62d9994 to 8a813b1 without conflicts. [Verify on main](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52981938036) and [Continuous security on main](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52981938129) passed. The [integration record](../reports/phase42/main.json) also lists the first three Dependabot runs. Dependency update PRs are reviewed separately.
 
-### Before distribution
+### Distribution
 
-1. Review the final diff and confirm passing hosted checks for the exact distribution commit.
-2. Repeat [security checks](../SECURITY.md) on the candidate and review [third-party declarations](dependencies.md). Verify the intended archive excludes local databases, credentials and development environments.
-3. Confirm scope and obtain owner authorization for a tag and publication. This rehearsal does not merge, publish or enable remote writes.
+[Download v0.1.0](https://github.com/SrCastaman/AutoMaintainer/releases/tag/v0.1.0). The source ZIP contains the demo and guide. For the CLI alone, download the wheel and verify it against SHA256SUMS.txt. The release wheel uses Git line endings. Its digest differs from the earlier rehearsal build.
+
+`0e212da809ba9c06643e3e8a5b659fab1cc1818a0116498a464b0c2521624d24  automaintainer-0.1.0-py3-none-any.whl`
+
+Keep the original [security boundaries](../SECURITY.md) in place. Review [third-party declarations](dependencies.md) before redistribution.
