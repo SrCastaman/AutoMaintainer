@@ -447,3 +447,15 @@ Replace shipping with reservations in both paths for the second example. Use dec
 Provide one function with three or four integer parameters and a single return of two comparisons joined by and/or. Use single spaces, every parameter, and optional nonnegative decimal integer constants up to 1000000. Supply 4–24 distinct literal pytest rows in parameter order followed by strict boolean outcomes. Include true and false outcomes, boundaries and mixed conditions. The checker compares all 11 one-operator substitutions, rejects ambiguous, unsolved or already passing examples, and validates the model choice and resulting source. Nested conditions, arbitrary calls and multi-operator edits are excluded.
 
 The [fulfillment trial](reports/phase34/validation.json) is a static local demonstration with 14 cases. The package was never imported or executed.
+
+## Phase 35 — Nested Python decision trees
+
+With the phase 32 environment and Qwen 2.5 7B, run:
+
+```powershell
+automaintainer propose --repo examples/delivery --issue examples/delivery-issue.json --pytest-file tests/test_fees.py
+```
+
+The [fee trial](reports/phase35/validation.json) uses three integers and four possible fees. The first generation attempted an unnecessary third change and was rejected. The revised prompt only requests comparisons contradicted by the expected paths. The checker independently verifies the selected operators, reparses the edited tree and checks every example. For a local approval use decide ID --approve with the same options and database.
+
+Use a single plain function of three or four integers, at most 20 lines and 2048 ASCII characters. Each branch has one comparison or one distinct nonnegative integer return. Supply explicit else branches. Two to four comparisons may use a parameter on the left and a parameter or nonnegative integer on the right, with single spaces. Integer constants are capped at 1000000. Supply 4–24 distinct pytest cases covering all return values. At most two comparisons can change and exactly one candidate must pass. No target execution, arbitrary rewrites or GitHub publication.

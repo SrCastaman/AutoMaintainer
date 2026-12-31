@@ -16,7 +16,7 @@ COMPARISONS = ("<", "<=", ">", ">=", "==", "!=")
 
 class RuleCase(Model):
     inputs: tuple[Integer, ...] = Field(min_length=3, max_length=4)
-    expected: StrictBool
+    expected: StrictBool | Integer
 
 
 class RuleChecks(FunctionSpec):
@@ -155,6 +155,7 @@ def inspect_rule(root: Path, issue: Issue, checks: RuleChecks) -> Rule:
     source = checked_source(root, issue, checks)
     expr = rule_shape(source, checks.function)
     cases = checks.cases
+    require(all(type(c.expected) is bool for c in cases))
     require(all(len(c.inputs) == len(expr.params) for c in cases))
     require(len({c.inputs for c in cases}) == len(cases) and len({c.expected for c in cases}) == 2)
     if all(expr.result(c.inputs) == c.expected for c in cases):

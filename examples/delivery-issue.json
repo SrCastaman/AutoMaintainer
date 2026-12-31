@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect delivery fee at order and weight thresholds",
+  "body": "In src/delivery/fees.py delivery_fee fails at two inclusive boundaries. If total is greater than or equal to 100, charge 0 when weight is less than or equal to 5 and 6 otherwise. For smaller orders charge 4 if points are greater than or equal to 50, otherwise 9."
+}

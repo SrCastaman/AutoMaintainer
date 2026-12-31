@@ -74,6 +74,19 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "branches35") {
+        const report = JSON.parse(
+          readFileSync("../reports/phase35/validation.json", "utf8"),
+        );
+        assert.equal(report.results.length, 10);
+        for (const [index, row] of report.results.entries()) {
+          await p.locator("#case35").selectOption({ index });
+          assert.equal(
+            await p.locator("#result35").textContent(),
+            `Antes: ${row.before} € · Propuesta: ${row.after} € · Esperado: ${row.expected} €`,
+          );
+        }
+      }
       if (id === "rules34") {
         const report = JSON.parse(
           readFileSync("../reports/phase34/validation.json", "utf8"),

@@ -146,7 +146,9 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list
         rules = []
         for row in rows.elts:
             if not isinstance(row, ast.Tuple) or len(row.elts) != len(params):
-                raise InvalidExamples("Expected three or four integers and a boolean result.")
+                raise InvalidExamples(
+                    "Expected three or four integers and a boolean or integer result."
+                )
             rules.append(
                 RuleCase.model_validate(
                     {

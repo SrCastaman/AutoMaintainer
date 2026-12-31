@@ -469,3 +469,7 @@ Support literal pytest input/output pairs for bounded single-argument Python tra
 ## Phase 34 — Combined business rules
 
 Review Python predicates with three or four integer arguments. Verify one change to either comparison or their boolean connector against static examples. Require an unambiguous repair and a local human decision.
+
+## Phase 35 — Nested fee decisions
+
+Support Python if/elif/else trees with complete branch examples and one or two changed comparisons. Pin correct branches and require one unique local repair.
