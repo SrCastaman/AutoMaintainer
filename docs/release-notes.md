@@ -31,8 +31,12 @@ The check compares metadata, license bytes, console entry points, installed modu
 - Signed Sandbox deliveries and an explicitly authorized draft PR were demonstrated previously. The Sandbox draft still has no CI results for its head. Other branch runs cannot certify that draft.
 - Multi-repository analysis uses separate SQLite files and read scopes. The local rehearsal simulated GitHub. Live multi-repository onboarding and live Langfuse are unverified. Keep these limitations visible in release communications.
 
+### Hosted verification
+
+All seven jobs passed for b0df706 on feature/sandbox-drafts. [Verify](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456531) covered the Windows installation, demo, tests, dashboard build and Linux Docker job. [Continuous security](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456516) passed dependency, secret, Bandit and both CodeQL gates. See the [commit-specific record](../reports/phase42/github.json). This does not certify the separate Sandbox PR.
+
 ### Before distribution
 
-1. Review the final diff and run hosted verification and security workflows, including Linux Docker and CodeQL, on the exact candidate commit. The new Windows job checks the installed package before editable development tests.
+1. Review the final diff and confirm passing hosted checks for the exact distribution commit.
 2. Repeat [security checks](../SECURITY.md) on the candidate and review [third-party declarations](dependencies.md). Verify the intended archive excludes local databases, credentials and development environments.
 3. Confirm scope and obtain owner authorization for a tag and publication. This rehearsal does not merge, publish or enable remote writes.

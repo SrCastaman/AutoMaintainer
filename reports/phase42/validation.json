@@ -47,7 +47,7 @@
     "writes": 0
   },
   "pending": [
-    "Hosted checks and CodeQL on final commit",
+    "Recheck hosted workflows if the distribution commit changes",
     "Final distribution review",
     "Owner approval"
   ],
@@ -55,5 +55,6 @@
     "Live multi-repository GitHub App",
     "Live Langfuse",
     "General repository repair"
-  ]
+  ],
+  "hosted_verification": "github.json"
 }

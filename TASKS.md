@@ -67,3 +67,4 @@ COMPLETED AM-068 Phase 39 opt-in isolated Docker pytest replay of validated expr
 COMPLETED AM-069 Phase 40 bounded local correction from isolated pytest failures
 COMPLETED AM-070 Phase 41 read-only multi-repository webhook routing and revocation
 COMPLETED AM-071 Phase 42 local release rehearsal and installed package checks
+COMPLETED AM-072 Phase 42 hosted CI and security verification for b0df706

@@ -1,0 +1,27 @@
+{
+  "commit": "b0df70607f9f2b60b587c9a4db77ee425ff67698",
+  "branch": "feature/sandbox-drafts",
+  "workflows": [
+    {
+      "workflow": "Continuous security",
+      "url": "https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456516",
+      "conclusion": "success",
+      "jobs": [
+        "codeql (javascript-typescript)",
+        "secrets",
+        "bandit",
+        "codeql (python)",
+        "dependencies"
+      ]
+    },
+    {
+      "workflow": "Verify",
+      "url": "https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456531",
+      "conclusion": "success",
+      "jobs": [
+        "checks",
+        "isolated-qa"
+      ]
+    }
+  ]
+}

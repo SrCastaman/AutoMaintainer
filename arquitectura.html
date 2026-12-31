@@ -63,7 +63,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <section id="resumen">
 <small>ESTADO ACTUAL · FASES 0–42 · VERSIÓN PRELIMINAR</small>
 <h1>Del fallo a la revisión humana</h1>
-<p><strong>0.1.0 · Vista previa local.</strong> La demo funciona sin claves. La publicación oficial sigue pendiente. <a href="#release42">Ver comprobaciones de la fase 42</a></p>
+<p><strong>0.1.0 · Vista previa local.</strong> La demo funciona sin claves. GitHub verificó los siete controles de la fase 42. La publicación oficial sigue pendiente. <a href="#release42">Ver comprobaciones de la fase 42</a></p>
 <p class="intro">AutoMaintainer puede analizar incidencias y PR de varios repositorios con permisos independientes. Los avisos de GitHub Actions siguen limitados al Sandbox. Para las propuestas locales de Python, comprueba los ejemplos de forma estática. Con autorización, ejecuta una tabla de pytest en Docker y puede pedir a Qwen una segunda propuesta si se confirman fallos. <strong>La aprobación local no publica cambios.</strong></p>
 <div class="map"><small>01 / QUÉ OCURRE AL PEDIR UN PLAN</small>
 <div class="flow">
@@ -87,12 +87,14 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 </section>
 <section id="release42"><small>FASE 42 · PREPARACIÓN DEL LANZAMIENTO</small>
 <h2>¿Qué falta para publicar?</h2>
+<p id="remote42"><strong>7 de 7 controles superados</strong> en <a href="https://github.com/SrCastaman/AutoMaintainer/commit/b0df70607f9f2b60b587c9a4db77ee425ff67698"><code>b0df706</code></a> de <code>feature/sandbox-drafts</code>. <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456531">Ver CI</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456516">Ver seguridad</a></p>
 <p class="intro"><strong>0.1.0 se puede probar en local.</strong> La instalación limpia de la CLI superó los cinco casos de la demo. No se ha creado una etiqueta ni publicado una versión.</p>
 <div class="grid" id="checks42"><div class="box"><h2>Instalación verificada</h2>Python 3.14 en Windows. El paquete contiene los 39 módulos de la CLI y la licencia Apache 2.0. El panel, la guía y los ejemplos se usan desde el repositorio.</div>
 <div class="box"><h2>Pruebas locales</h2><strong id="count42">524 pruebas superadas</strong><p>También pasaron las tres pruebas seleccionadas de la calculadora en Docker. Los cinco ejemplos de la demo coinciden con lo esperado.</p></div>
 <div class="box"><h2>Seguridad</h2>Los inventarios coinciden con 70 componentes Python y 104 de npm. Las auditorías no notificaron vulnerabilidades conocidas en los archivos de versiones. Gitleaks no encontró secretos en el historial examinado.</div></div>
+<details id="hosted42"><summary>Qué comprobó GitHub</summary><ul><li>Windows · instalación, demo, análisis de código, pruebas y compilación del panel.</li><li>Linux · pruebas de la calculadora en Docker.</li><li>Seguridad · dependencias, Bandit, Gitleaks y CodeQL para Python y JavaScript/TypeScript.</li></ul><p><a href="reports/phase42/github.json">Registro de la verificación</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions?query=branch%3Afeature%2Fsandbox-drafts">Últimas ejecuciones de la rama</a></p></details>
 <h2>Pendiente antes de publicar</h2>
-<ol><li>Ejecutar las comprobaciones de GitHub Actions y CodeQL en el commit que se vaya a publicar.</li><li>Revisar el contenido del paquete definitivo y autorizar expresamente la publicación.</li></ol>
+<ol><li>Confirmar que la revisión elegida para distribuir tiene sus propios controles en verde. Estos resultados corresponden a AutoMaintainer, no a la PR del Sandbox.</li><li>Revisar el contenido del paquete definitivo y autorizar expresamente la publicación.</li></ol>
 <details><summary>Qué sigue sin validarse en directo</summary><p>La integración con varios repositorios se probó con la API de GitHub simulada. La PR #3 del Sandbox sigue sin resultados de CI en su rama. Langfuse tampoco se ha probado con el servicio real. Las correcciones de Python siguen limitadas a formatos compatibles.</p></details>
 <div class="links"><a class="cta" href="#demo">Probar la demo</a><a href="reports/phase42/validation.json">Ver evidencias</a><a href="docs/release-notes.md">Notas de versión</a></div>
 </section>
@@ -173,7 +175,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>La <a href="#release42">fase 42</a> recoge los resultados de la instalación y las pruebas locales. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
 <div class="box"><h2>Calidad de las propuestas</h2><p>En diez tareas de ejemplo con dos semillas, el modo único acertó 10 de 20 veces y cada modo por etapas 18 de 20. La muestra es pequeña y combina efectos de clasificación y búsqueda. No predice el rendimiento en otros proyectos.</p><p><a href="#experimentos">Consultar los experimentos</a></p></div>
-<div class="box"><h2>Seguridad continua</h2><p>Pasaron las auditorías locales. Falta repetir la validación alojada en GitHub para la versión final. Los filtros pueden fallar. Sigue pendiente vigilar la dependencia meteorjson y estudiar el aumento de latencia observado en la fase 16.</p><p><a href="#seguridad18">Ver controles</a> · <a href="#indice16">Comparar tiempos</a></p></div>
+<div class="box"><h2>Seguridad continua</h2><p>Pasaron las auditorías locales y los <a href="#release42">controles de GitHub de la fase 42</a>. Los filtros pueden fallar. Sigue pendiente vigilar la dependencia meteorjson y estudiar el aumento de latencia observado en la fase 16.</p><p><a href="#seguridad18">Ver controles</a> · <a href="#indice16">Comparar tiempos</a></p></div>
 <div class="box"><h2>Decisiones pendientes</h2><p>Falta validar Langfuse con el servicio real. Las auditorías semanales y Dependabot esperan la integración en <code>main</code>. La licencia Apache 2.0 está aplicada. No se ha publicado una versión oficial.</p><p><a href="#github">Revisar GitHub</a> · <a href="LICENSE">Licencia</a></p></div></div>
 <div class="links"><a class="cta" href="#demo">Explorar la demo</a><a href="#resumen">Volver al resumen</a></div></section>
 <section id="demo"><small>DEMO Y AYUDA · CINCO CASOS</small>
