@@ -35,6 +35,10 @@ The check compares metadata, license bytes, console entry points, installed modu
 
 All seven jobs passed for b0df706 on feature/sandbox-drafts. [Verify](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456531) covered the Windows installation, demo, tests, dashboard build and Linux Docker job. [Continuous security](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52979456516) passed dependency, secret, Bandit and both CodeQL gates. See the [commit-specific record](../reports/phase42/github.json). This does not certify the separate Sandbox PR.
 
+### Main integration
+
+The default branch advanced from 62d9994 to 8a813b1 without conflicts. [Verify on main](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52981938036) and [Continuous security on main](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52981938129) passed. The [integration record](../reports/phase42/main.json) also lists the first three Dependabot runs. Dependency update PRs are reviewed separately.
+
 ### Before distribution
 
 1. Review the final diff and confirm passing hosted checks for the exact distribution commit.

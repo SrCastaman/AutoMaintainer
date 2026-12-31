@@ -2,7 +2,7 @@
 
 ## Continuous security
 
-[Continuous security](.github/workflows/security.yml) runs on pushes and pull requests. After it reaches the default branch, GitHub can dispatch it manually or schedule it on Mondays at 05:23 UTC. [Dependabot](.github/dependabot.yml) checks Python manifests, the dashboard and GitHub Actions weekly on Mondays at 07:00 Europe/Madrid. The configuration requests pull requests, never automatic merges. Review changes and regenerate both Python lockfiles together. Dependabot support for project manifests does not guarantee updates to custom lock filenames.
+[Continuous security](.github/workflows/security.yml) runs on pushes and pull requests. The workflow is on main with manual dispatch and a Monday schedule at 05:23 UTC. [Dependabot](.github/dependabot.yml) checks Python manifests, the dashboard and GitHub Actions weekly on Mondays at 07:00 Europe/Madrid. The configuration requests pull requests, never automatic merges. Review changes and regenerate both Python lockfiles together. Dependabot support for project manifests does not guarantee updates to custom lock filenames.
 
 | Job | Failure condition | Response |
 |---|---|---|
