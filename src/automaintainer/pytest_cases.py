@@ -5,6 +5,7 @@ import hashlib
 import re
 from pathlib import Path
 
+from .loops import LoopCase, LoopChecks
 from .operators import Checks, Example, InvalidExamples, require
 from .patches import parse
 from .policy import load_policy, security_review
@@ -55,7 +56,9 @@ def annotation_supported(node: ast.expr | None, unary: bool) -> bool:
     )
 
 
-def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list[RuleCase]]:
+def table(
+    tree: ast.Module,
+) -> tuple[str, str, list[Example] | list[Pair] | list[RuleCase] | list[LoopCase]]:
     body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
     if (
         len(body) != 3
@@ -86,7 +89,16 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list
     require(
         2 <= len(params) <= 5
         and not test.type_params
-        and all(annotation_supported(arg.annotation, len(params) == 2) for arg in args.args)
+        and all(
+            annotation_supported(arg.annotation, len(params) == 2)
+            or (
+                len(params) == 3
+                and i == 0
+                and isinstance(arg.annotation, ast.Subscript)
+                and annotation_supported(arg.annotation, True)
+            )
+            for i, arg in enumerate(args.args)
+        )
         and (
             test.returns is None
             or isinstance(test.returns, ast.Constant)
@@ -142,6 +154,32 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list
             for node, param in zip([*call.args, assertion.comparators[0]], params, strict=True)
         )
     )
+    if len(params) == 3 and any(
+        isinstance(row, ast.Tuple) and row.elts and isinstance(row.elts[0], ast.List)
+        for row in rows.elts
+    ):
+        loops = []
+        for row in rows.elts:
+            if (
+                not isinstance(row, ast.Tuple)
+                or len(row.elts) != 3
+                or not isinstance(row.elts[0], ast.List)
+            ):
+                raise InvalidExamples(
+                    "Expected a list, a threshold and an integer result in each row."
+                )
+            loops.append(
+                LoopCase.model_validate(
+                    {
+                        "values": data_literal(row.elts[0]),
+                        "threshold": literal(row.elts[1]),
+                        "expected": literal(row.elts[2]),
+                    }
+                )
+            )
+        return target.module.replace(".", "/") + ".py", name, loops
+    if len(params) == 3:
+        require(not isinstance(args.args[0].annotation, ast.Subscript))
     if len(params) in (4, 5):
         rules = []
         for row in rows.elts:
@@ -181,7 +219,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list
     return target.module.replace(".", "/") + ".py", name, cases
 
 
-def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | RuleChecks:
+def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | RuleChecks | LoopChecks:
     require(
         safe(root)
         and len(test_file) <= 180
@@ -204,11 +242,15 @@ def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | Rule
     matches = [p for p in (module, "src/" + module) if p in files]
     if len(matches) != 1:
         raise InvalidExamples("Expected one source module at the project root or under src/.")
-    model: type[TransformChecks] | type[RuleChecks] | type[PytestChecks] = PytestChecks
+    model: type[LoopChecks] | type[TransformChecks] | type[RuleChecks] | type[PytestChecks] = (
+        PytestChecks
+    )
     if cases and isinstance(cases[0], Pair):
         model = TransformChecks
     elif cases and isinstance(cases[0], RuleCase):
         model = RuleChecks
+    elif cases and isinstance(cases[0], LoopCase):
+        model = LoopChecks
     return model.model_validate(
         {
             "path": matches[0],

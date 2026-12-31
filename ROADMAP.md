@@ -473,3 +473,7 @@ Review Python predicates with three or four integer arguments. Verify one change
 ## Phase 35 — Nested fee decisions
 
 Support Python if/elif/else trees with complete branch examples and one or two changed comparisons. Pin correct branches and require one unique local repair.
+
+## Phase 36 — Filtered integer loops
+
+Read static pytest examples for a single for loop. Verify a comparison and a sum or count accumulator, preserving human approval and repository isolation.

@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect order sum",
+  "body": "In src/orders/sum_orders.py the function sum_orders should sum the amounts of all orders greater than or equal to the minimum, including duplicates."
+}

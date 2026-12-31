@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect order count",
+  "body": "In src/orders/count_orders.py the function count_orders should count the number of orders greater than or equal to the minimum, including duplicates."
+}

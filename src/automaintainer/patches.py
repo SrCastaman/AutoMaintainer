@@ -125,6 +125,13 @@ def git(cwd: Path, *args: str) -> str:
     ).stdout.decode("utf8")
 
 
+def without_hunk_titles(diff: str) -> str:
+    """Drop Git's optional function context while preserving ranges and all body lines."""
+    return re.sub(
+        r"^(@@ -[0-9]+(?:,[0-9]+)? \+[0-9]+(?:,[0-9]+)? @@) [^\n]*", r"\1", diff, flags=re.MULTILINE
+    )
+
+
 def preview(
     run: ExecutionState,
     allowed: str,
@@ -190,6 +197,7 @@ def preview(
             copy.write_bytes(updated.encode())
             git(workspace, "diff", "--check")
             diff = git(workspace, "diff", "--no-ext-diff", "--no-color", "--", allowed)
+            diff = without_hunk_titles(diff)
             if (
                 not diff
                 or len(diff.encode()) > 16000

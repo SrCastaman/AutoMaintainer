@@ -60,3 +60,4 @@ COMPLETED AM-061 Phase 32 local Python operator proposals from static pytest par
 COMPLETED AM-062 Phase 33 bounded text, list and validation proposals from pytest pairs
 COMPLETED AM-063 Phase 34 local verification of compound Python business rules
 COMPLETED AM-064 Phase 35 bounded nested Python decision trees and two-line proposals
+COMPLETED AM-065 Phase 36 static proposals for filtered integer sums and counts

@@ -74,6 +74,36 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "loops36") {
+        const [sum, count] = JSON.parse(
+          readFileSync("../reports/phase36/validation.json", "utf8"),
+        ).trials;
+        for (const [index, row] of sum.results.entries()) {
+          await p.locator("#case36").selectOption({ index });
+          assert.equal(
+            await p.locator("#result36").textContent(),
+            `Propuesta: ${row.after} € · Pedidos: ${count.results[index].after}`,
+          );
+          assert.equal(
+            await p.locator("#before36").textContent(),
+            `Antes: ${row.before} € · Pedidos: ${count.results[index].before}`,
+          );
+        }
+        await p.locator("#case36").selectOption({ index: 1 });
+        await p.locator("#step36").press("Home");
+        for (const [amount, quantity] of [
+          [0, 0],
+          [10, 1],
+          [22, 2],
+          [32, 3],
+        ]) {
+          await p.locator("#step36").press("ArrowRight");
+          assert.equal(
+            await p.locator("#result36").textContent(),
+            `Propuesta: ${amount} € · Pedidos: ${quantity}`,
+          );
+        }
+      }
       if (id === "branches35") {
         const report = JSON.parse(
           readFileSync("../reports/phase35/validation.json", "utf8"),
