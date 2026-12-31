@@ -1,0 +1,18 @@
+{
+  "tag": "v0.1.0",
+  "commit": "8af9b49df7ea046edac252311cce000e0aaa6661",
+  "prerelease": true,
+  "published_at": "2026-12-31T14:48:33Z",
+  "url": "https://github.com/SrCastaman/AutoMaintainer/releases/tag/v0.1.0",
+  "wheel": "automaintainer-0.1.0-py3-none-any.whl",
+  "sha256": "0e212da809ba9c06643e3e8a5b659fab1cc1818a0116498a464b0c2521624d24",
+  "main_checks": [
+    52984268216,
+    52984268244
+  ],
+  "tag_checks": [
+    52984785583,
+    52984785530
+  ],
+  "public_downloads_verified": true
+}
