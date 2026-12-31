@@ -1,0 +1,57 @@
+[
+  {
+    "case": "threshold",
+    "model": "qwen2.5:7b",
+    "status": "WAITING_FOR_APPROVAL",
+    "validation": "STATIC_EXAMPLES",
+    "replacement": "days >= minimum",
+    "cases": 5,
+    "baseline_failures": 2,
+    "publication_allowed": false,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex b8b9fc5..327f107 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,2 +1,2 @@\n def eligible(days, minimum):\n-    return days > minimum\n+    return days >= minimum\n"
+  },
+  {
+    "case": "import",
+    "model": "qwen2.5:7b",
+    "status": "WAITING_FOR_APPROVAL",
+    "validation": "STATIC_EXAMPLES",
+    "replacement": "days >= minimum",
+    "cases": 5,
+    "baseline_failures": 2,
+    "publication_allowed": false,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex c4e534b..dab77ac 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,3 +1,3 @@\n from __future__ import annotations\n def eligible(days, minimum):\n-    return days > minimum\n+    return days >= minimum\n"
+  },
+  {
+    "case": "alias",
+    "model": "qwen2.5:7b",
+    "status": "WAITING_FOR_APPROVAL",
+    "validation": "STATIC_EXAMPLES",
+    "replacement": "days >= minimum",
+    "cases": 5,
+    "baseline_failures": 2,
+    "publication_allowed": false,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex b8b9fc5..327f107 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,2 +1,2 @@\n def eligible(days, minimum):\n-    return days > minimum\n+    return days >= minimum\n"
+  },
+  {
+    "case": "intermediate",
+    "model": "qwen2.5:7b",
+    "status": "WAITING_FOR_APPROVAL",
+    "validation": "STATIC_EXAMPLES",
+    "replacement": "days >= minimum",
+    "cases": 5,
+    "baseline_failures": 2,
+    "publication_allowed": false,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex a118b47..40c02fb 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,3 +1,3 @@\n def eligible(days, minimum):\n-    result = days > minimum\n+    result = days >= minimum\n     return result\n"
+  },
+  {
+    "case": "composite",
+    "model": "qwen2.5:7b",
+    "status": "WAITING_FOR_APPROVAL",
+    "validation": "STATIC_EXAMPLES",
+    "replacement": "days * 2 + minimum",
+    "cases": 5,
+    "baseline_failures": 4,
+    "publication_allowed": false,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex bf9ec1b..13cf385 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,2 +1,2 @@\n def eligible(days, minimum):\n-    return days + minimum\n+    return days * 2 + minimum\n"
+  }
+]

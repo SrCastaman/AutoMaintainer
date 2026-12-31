@@ -58,6 +58,8 @@ def annotation_supported(node: ast.expr | None, unary: bool) -> bool:
 
 def table(
     tree: ast.Module,
+    *,
+    aliases: bool = False,
 ) -> tuple[str, str, list[Example] | list[Pair] | list[RuleCase] | list[LoopCase]]:
     body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
     if (
@@ -74,10 +76,11 @@ def table(
         or not target.module
         or target.level
         or len(target.names) != 1
-        or target.names[0].asname
+        or (target.names[0].asname and not aliases)
     ):
         raise InvalidExamples("Use from package.module import function.")
     name = target.names[0].name
+    binding = target.names[0].asname or name
     if (
         not isinstance(test, ast.FunctionDef)
         or not test.name.startswith("test_")
@@ -104,8 +107,8 @@ def table(
             or isinstance(test.returns, ast.Constant)
             and test.returns.value is None
         )
-        and name not in params
-        and name not in ("pytest", test.name)
+        and binding not in params
+        and binding not in ("pytest", test.name)
         and not (args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs or args.defaults)
     )
     decorator = test.decorator_list[0]
@@ -144,7 +147,7 @@ def table(
     call = assertion.left
     require(
         isinstance(call.func, ast.Name)
-        and call.func.id == name
+        and call.func.id == binding
         and not call.keywords
         and len(call.args) == len(params) - 1
     )
@@ -219,7 +222,9 @@ def table(
     return target.module.replace(".", "/") + ".py", name, cases
 
 
-def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | RuleChecks | LoopChecks:
+def extract(
+    root: Path, test_file: str, *, aliases: bool = False
+) -> PytestChecks | TransformChecks | RuleChecks | LoopChecks:
     require(
         safe(root)
         and len(test_file) <= 180
@@ -237,7 +242,7 @@ def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | Rule
         and len(source) <= 32768
         and security_review(policy, test_file, source).status == "APPROVED"
     )
-    module, function, cases = table(parse(source))
+    module, function, cases = table(parse(source), aliases=aliases)
     require(source.isascii() or bool(cases and isinstance(cases[0], Pair)))
     matches = [p for p in (module, "src/" + module) if p in files]
     if len(matches) != 1:

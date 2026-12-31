@@ -74,6 +74,22 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "expr38") {
+        const trials = JSON.parse(
+          readFileSync("../reports/phase38/validation.json", "utf8"),
+        );
+        for (const [index, row] of trials.entries()) {
+          await p.locator("#case38").selectOption({ index });
+          assert.equal(
+            await p.locator("#after38").textContent(),
+            row.replacement,
+          );
+          assert.equal(
+            await p.locator("#score38").textContent(),
+            `${row.cases - row.baseline_failures}/5 → 5/5 ejemplos correctos`,
+          );
+        }
+      }
       if (id === "audit37") {
         const cases = JSON.parse(
           readFileSync("../reports/phase37/scope.json", "utf8"),

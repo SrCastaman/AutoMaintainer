@@ -475,3 +475,16 @@ The input function must take a list of integers and an integer threshold, initia
 ## Phase 37 capability audit
 
 See the [workflow boundaries and reproduction steps](reports/phase37/AUDIT.md). A completed plan, a statically verified proposal and a published Sandbox draft are separate outcomes.
+
+## Phase 38 — Local expression generation
+
+With the development environment active and qwen2.5:7b running locally, use `python scripts/trial_expressions.py` to reproduce the [five temporary trials](reports/phase38/validation.json). Each trial discards its store. For a persistent proposal, use a level 2 checkout and a local issue naming the source path and function. Adapt these paths and quote the exact replacement you reviewed.
+
+```text
+automaintainer propose --repo repo --issue issue.json --pytest-file test_eligibility.py --expression
+automaintainer decide ID --approve --repo repo --issue issue.json --pytest-file test_eligibility.py --replacement "days >= minimum"
+```
+
+The optional mode accepts one unannotated Python function with two integer arguments, a direct return or one returned assignment, and an optional future annotations import. The literal pytest table can use a direct import alias. Qwen receives the requirement, parameter names, current expression and examples. The verifier interprets a bounded AST using both parameters, small nonnegative integer literals, addition, subtraction, multiplication and single comparisons. It rejects calls, unknown names, unsupported syntax, wrong result types and candidates that fail any example.
+
+STATIC_EXAMPLES means the original failed at least one row and the proposal matched all supplied rows. The target suite never runs. Several formulas can fit the same examples. Review the diff for unseen inputs. Approval rechecks the local inputs and exact expression against the recorded digest. This mode cannot publish or write target files. Default proposal behavior and initial triage remain unchanged.
