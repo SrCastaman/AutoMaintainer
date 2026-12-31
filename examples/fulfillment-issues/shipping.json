@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect shipping rule",
+  "body": "In src/fulfillment/shipping.py the function free_shipping should return true only when BOTH total is greater than or equal to minimum AND weight is less than or equal to limit."
+}

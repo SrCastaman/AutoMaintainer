@@ -9,6 +9,7 @@ from .operators import Checks, Example, InvalidExamples, require
 from .patches import parse
 from .policy import load_policy, security_review
 from .research import safe, sources
+from .rules import RuleCase, RuleChecks
 from .transforms import Pair, TransformChecks
 
 
@@ -54,7 +55,7 @@ def annotation_supported(node: ast.expr | None, unary: bool) -> bool:
     )
 
 
-def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
+def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair] | list[RuleCase]]:
     body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
     if (
         len(body) != 3
@@ -83,7 +84,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
     args = test.args
     params = [p.arg for p in args.args]
     require(
-        len(params) in (2, 3)
+        2 <= len(params) <= 5
         and not test.type_params
         and all(annotation_supported(arg.annotation, len(params) == 2) for arg in args.args)
         and (
@@ -115,7 +116,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
         or not isinstance(rows, (ast.List, ast.Tuple))
     ):
         raise InvalidExamples(
-            "Use a comma-separated parameter string and a list of pairs or triples."
+            "Use a comma-separated parameter string and a list of literal tuples."
         )
     require([part.strip() for part in names.value.split(",")] == params)
     if len(test.body) != 1 or not isinstance(test.body[0], ast.Assert) or test.body[0].msg:
@@ -141,6 +142,20 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
             for node, param in zip([*call.args, assertion.comparators[0]], params, strict=True)
         )
     )
+    if len(params) in (4, 5):
+        rules = []
+        for row in rows.elts:
+            if not isinstance(row, ast.Tuple) or len(row.elts) != len(params):
+                raise InvalidExamples("Expected three or four integers and a boolean result.")
+            rules.append(
+                RuleCase.model_validate(
+                    {
+                        "inputs": [literal(item) for item in row.elts[:-1]],
+                        "expected": literal(row.elts[-1]),
+                    }
+                )
+            )
+        return target.module.replace(".", "/") + ".py", name, rules
     if len(params) == 2:
         pairs = []
         for row in rows.elts:
@@ -164,7 +179,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
     return target.module.replace(".", "/") + ".py", name, cases
 
 
-def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks:
+def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks | RuleChecks:
     require(
         safe(root)
         and len(test_file) <= 180
@@ -187,7 +202,11 @@ def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks:
     matches = [p for p in (module, "src/" + module) if p in files]
     if len(matches) != 1:
         raise InvalidExamples("Expected one source module at the project root or under src/.")
-    model = TransformChecks if cases and isinstance(cases[0], Pair) else PytestChecks
+    model: type[TransformChecks] | type[RuleChecks] | type[PytestChecks] = PytestChecks
+    if cases and isinstance(cases[0], Pair):
+        model = TransformChecks
+    elif cases and isinstance(cases[0], RuleCase):
+        model = RuleChecks
     return model.model_validate(
         {
             "path": matches[0],

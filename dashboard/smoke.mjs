@@ -74,6 +74,21 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "rules34") {
+        const report = JSON.parse(
+          readFileSync("../reports/phase34/validation.json", "utf8"),
+        );
+        const cases = report.trials.flatMap((t) => t.results);
+        assert.equal(cases.length, 14);
+        const label = (v) => (v ? "sí" : "no");
+        for (const [index, row] of cases.entries()) {
+          await p.locator("#case34").selectOption({ index });
+          assert.equal(
+            await p.locator("#result34").textContent(),
+            `Antes: ${label(row.original)} · Propuesta: ${label(row.proposed)} · Esperado: ${label(row.expected)}`,
+          );
+        }
+      }
       if (id === "data33") {
         assert.equal(await p.locator("#case33 option").count(), 16);
         for (const [index, expected] of [
@@ -191,6 +206,9 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("fases");
+  await p.locator('#fases a[href="#rules34"]').first().click();
+  await p.locator("#rules34").waitFor();
   await openTopic("review31");
   await p.locator("#review31 details summary").first().click();
   assert(

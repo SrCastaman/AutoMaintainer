@@ -433,3 +433,17 @@ Replace labels in both paths with quantities or codes for the other trials. Use 
 For one-input transformations use 4–24 distinct literal pairs and a single assertion such as `assert clean_label(value) == expected`. Use a source module containing one plain function and a single return expression. Allowed families include strip/lstrip/rstrip/lower/upper, isalpha/isdigit/isalnum, and integer lists sorted ascending or descending, reversed by slicing, or deduplicated in first-occurrence order. Text uses Python semantics, including Unicode digits. Examples accept printable strings up to 64 characters or up to 16 integers in the existing range. The serialized example budget is 3000 characters. Use synthetic data. Screened examples and the issue requirement go to local Ollama.
 
 [Catalog evidence](reports/phase33/validation.json) records initial rejections and the final three proposals. Verification compares fixed operations against examples without importing target code. It does not cover arbitrary functions or the full target test suite.
+
+## Phase 34 — Two-condition business rules
+
+With local Qwen and the environment from phase 32, run:
+
+```powershell
+automaintainer propose --repo examples/fulfillment --issue examples/fulfillment-issues/shipping.json --pytest-file tests/test_shipping.py
+```
+
+Replace shipping with reservations in both paths for the second example. Use decide ID --approve with the same options and database for a local decision. Publication is disabled.
+
+Provide one function with three or four integer parameters and a single return of two comparisons joined by and/or. Use single spaces, every parameter, and optional nonnegative decimal integer constants up to 1000000. Supply 4–24 distinct literal pytest rows in parameter order followed by strict boolean outcomes. Include true and false outcomes, boundaries and mixed conditions. The checker compares all 11 one-operator substitutions, rejects ambiguous, unsolved or already passing examples, and validates the model choice and resulting source. Nested conditions, arbitrary calls and multi-operator edits are excluded.
+
+The [fulfillment trial](reports/phase34/validation.json) is a static local demonstration with 14 cases. The package was never imported or executed.

@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect reservations rule",
+  "body": "In src/fulfillment/reservations.py the function can_reserve should return true if EITHER stock is at least requested OR backorder is greater than zero."
+}

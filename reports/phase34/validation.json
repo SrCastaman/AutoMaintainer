@@ -1,0 +1,231 @@
+{
+  "model": "qwen2.5:7b",
+  "target_execution": false,
+  "trials": [
+    {
+      "status": "WAITING_FOR_APPROVAL",
+      "model": "qwen2.5:7b",
+      "usage": {
+        "input_tokens": 389,
+        "output_tokens": 14,
+        "tokens": 403
+      },
+      "diff": "diff --git a/src/fulfillment/shipping.py b/src/fulfillment/shipping.py\nindex fa7ef4c..db53b82 100644\n--- a/src/fulfillment/shipping.py\n+++ b/src/fulfillment/shipping.py\n@@ -1,2 +1,2 @@\n def free_shipping(total: int, minimum: int, weight: int, limit: int) -> bool:\n-    return total > minimum and weight <= limit\n+    return total >= minimum and weight <= limit\n",
+      "files": [
+        "src/fulfillment/shipping.py"
+      ],
+      "functions": [
+        {
+          "path": "src/fulfillment/shipping.py",
+          "function": "free_shipping",
+          "cases": 7,
+          "before_failures": 2,
+          "after_failures": 0
+        }
+      ],
+      "cases": 7,
+      "baseline_failures": 2,
+      "tests": [
+        "FAIL",
+        "PASS"
+      ],
+      "review": "APPROVED",
+      "publication_allowed": false,
+      "parameters": [
+        "total",
+        "minimum",
+        "weight",
+        "limit"
+      ],
+      "results": [
+        {
+          "args": [
+            50,
+            50,
+            5,
+            5
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            50,
+            50,
+            2,
+            5
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            49,
+            50,
+            2,
+            5
+          ],
+          "original": false,
+          "proposed": false,
+          "expected": false
+        },
+        {
+          "args": [
+            51,
+            50,
+            6,
+            5
+          ],
+          "original": false,
+          "proposed": false,
+          "expected": false
+        },
+        {
+          "args": [
+            60,
+            50,
+            5,
+            5
+          ],
+          "original": true,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            80,
+            50,
+            1,
+            5
+          ],
+          "original": true,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            20,
+            50,
+            7,
+            5
+          ],
+          "original": false,
+          "proposed": false,
+          "expected": false
+        }
+      ]
+    },
+    {
+      "status": "WAITING_FOR_APPROVAL",
+      "model": "qwen2.5:7b",
+      "usage": {
+        "input_tokens": 370,
+        "output_tokens": 16,
+        "tokens": 386
+      },
+      "diff": "diff --git a/src/fulfillment/reservations.py b/src/fulfillment/reservations.py\nindex cc923de..4f65f9a 100644\n--- a/src/fulfillment/reservations.py\n+++ b/src/fulfillment/reservations.py\n@@ -1,2 +1,2 @@\n def can_reserve(stock: int, requested: int, backorder: int) -> bool:\n-    return stock >= requested and backorder > 0\n+    return stock >= requested or backorder > 0\n",
+      "files": [
+        "src/fulfillment/reservations.py"
+      ],
+      "functions": [
+        {
+          "path": "src/fulfillment/reservations.py",
+          "function": "can_reserve",
+          "cases": 7,
+          "before_failures": 4,
+          "after_failures": 0
+        }
+      ],
+      "cases": 7,
+      "baseline_failures": 4,
+      "tests": [
+        "FAIL",
+        "PASS"
+      ],
+      "review": "APPROVED",
+      "publication_allowed": false,
+      "parameters": [
+        "stock",
+        "requested",
+        "backorder"
+      ],
+      "results": [
+        {
+          "args": [
+            5,
+            5,
+            0
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            8,
+            5,
+            0
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            1,
+            5,
+            1
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "original": false,
+          "proposed": true,
+          "expected": true
+        },
+        {
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "original": false,
+          "proposed": false,
+          "expected": false
+        },
+        {
+          "args": [
+            4,
+            5,
+            0
+          ],
+          "original": false,
+          "proposed": false,
+          "expected": false
+        },
+        {
+          "args": [
+            5,
+            5,
+            1
+          ],
+          "original": true,
+          "proposed": true,
+          "expected": true
+        }
+      ]
+    }
+  ],
+  "cases": 14,
+  "before_failures": 6,
+  "after_failures": 0
+}

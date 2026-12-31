@@ -465,3 +465,7 @@ Read a bounded literal parameter table from a local Python project, resolve the 
 ## Phase 33 — Text, list and validation proposals
 
 Support literal pytest input/output pairs for bounded single-argument Python transformations. Independently validate the selected operation, reject ambiguous tables and preserve local human review.
+
+## Phase 34 — Combined business rules
+
+Review Python predicates with three or four integer arguments. Verify one change to either comparison or their boolean connector against static examples. Require an unambiguous repair and a local human decision.
