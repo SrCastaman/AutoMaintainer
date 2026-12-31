@@ -74,6 +74,23 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "repos41") {
+        const { rows } = JSON.parse(
+          readFileSync("../reports/phase41/validation.json", "utf8"),
+        );
+        assert.equal(await p.locator("#case41 option").count(), rows.length);
+        for (const [index, row] of rows.entries()) {
+          await p.locator("#case41").selectOption({ index });
+          const status = await p.locator("#status41").textContent();
+          assert.ok(status.startsWith(row.repository));
+          assert.ok(status.endsWith("HTTP " + row.http));
+          assert.ok(
+            (await p.locator("#calls41").textContent()).endsWith(
+              "· " + row.api_calls,
+            ),
+          );
+        }
+      }
       if (id === "retry40") {
         const trial = JSON.parse(
           readFileSync("../reports/phase40/validation.json", "utf8"),

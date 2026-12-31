@@ -1,0 +1,24 @@
+{
+  "repositories": [
+    {
+      "repository": "demo/alpha",
+      "repository_id": 22,
+      "installation_id": 11,
+      "actors": [
+        33
+      ],
+      "access": "issues",
+      "auto_analyze": true
+    },
+    {
+      "repository": "demo/beta",
+      "repository_id": 23,
+      "installation_id": 11,
+      "actors": [
+        33
+      ],
+      "access": "both",
+      "auto_analyze": true
+    }
+  ]
+}

@@ -65,3 +65,4 @@ COMPLETED AM-066 Phase 37 workflow audit and reproducible scope probes
 COMPLETED AM-067 Phase 38 opt-in local expression generation and static verification
 COMPLETED AM-068 Phase 39 opt-in isolated Docker pytest replay of validated expressions
 COMPLETED AM-069 Phase 40 bounded local correction from isolated pytest failures
+COMPLETED AM-070 Phase 41 read-only multi-repository webhook routing and revocation

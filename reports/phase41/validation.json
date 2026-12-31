@@ -1,0 +1,76 @@
+{
+  "github": "simulated",
+  "receiver": "ASGI",
+  "signed": true,
+  "rows": [
+    {
+      "case": "alpha",
+      "repository": "demo/alpha",
+      "event": "issues",
+      "http": 200,
+      "result": "ANALYZED",
+      "api_calls": 4
+    },
+    {
+      "case": "beta",
+      "repository": "demo/beta",
+      "event": "issues",
+      "http": 200,
+      "result": "ANALYZED",
+      "api_calls": 4
+    },
+    {
+      "case": "repeat",
+      "repository": "demo/alpha",
+      "event": "issues",
+      "http": 200,
+      "result": "DUPLICATE",
+      "api_calls": 0
+    },
+    {
+      "case": "pr_denied",
+      "repository": "demo/alpha",
+      "event": "pull_request",
+      "http": 403,
+      "result": "Unauthorized",
+      "api_calls": 0
+    },
+    {
+      "case": "pr_allowed",
+      "repository": "demo/beta",
+      "event": "pull_request",
+      "http": 200,
+      "result": "ANALYZED",
+      "api_calls": 6
+    },
+    {
+      "case": "revoke_in_flight",
+      "repository": "demo/alpha",
+      "event": "issues",
+      "http": 403,
+      "result": "Unauthorized",
+      "api_calls": 2
+    },
+    {
+      "case": "revoked",
+      "repository": "demo/alpha",
+      "event": "issues",
+      "http": 403,
+      "result": "Unauthorized",
+      "api_calls": 0
+    },
+    {
+      "case": "beta_active",
+      "repository": "demo/beta",
+      "event": "issues",
+      "http": 200,
+      "result": "ANALYZED",
+      "api_calls": 4
+    }
+  ],
+  "deliveries": {
+    "alpha": 1,
+    "beta": 3
+  },
+  "published": false
+}

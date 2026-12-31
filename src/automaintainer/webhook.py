@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 
 from .analysis import FakeProvider, analyst
 from .github import Denied, GitHub, InvalidIssue, Settings, Superseded, Unavailable
+from .registry import AppSettings, Registry, ScopedGitHub
 from .webhook_analysis import drain, reserve, start_worker
 
 
@@ -77,12 +78,19 @@ def target(event: str, data: dict[str, Any], config: Settings) -> tuple[int, boo
 
 
 def process(
-    api: GitHub, event: str, delivery: str, raw: bytes, tasks: BackgroundTasks
+    api: GitHub | Registry, event: str, delivery: str, raw: bytes, tasks: BackgroundTasks
 ) -> dict[str, Any]:
-    config = api.config
     try:
         data = json.loads(raw)
         envelope = Event.model_validate(data)
+        if isinstance(api, Registry):
+            api = api.select(
+                envelope.repository.id,
+                envelope.installation.id,
+                envelope.repository.full_name,
+                envelope.sender.id,
+            )
+        config = api.config
         if (
             envelope.repository.id != config.repository_id
             or envelope.repository.full_name.lower() != config.repository.lower()
@@ -111,8 +119,28 @@ def process(
     if not selected:
         return {"status": "IGNORED"}
     number, pull = selected
+    if isinstance(api, ScopedGitHub):
+        api.authorize(pull)
     digest = hashlib.sha256(raw).hexdigest()
     with closing(sqlite3.connect(config.database)) as db:
+        if isinstance(api, ScopedGitHub):
+            with db:
+                db.execute("BEGIN IMMEDIATE")
+                db.execute(
+                    "CREATE TABLE IF NOT EXISTS owner (singleton INTEGER PRIMARY KEY, app INTEGER, installation INTEGER, repo INTEGER)"
+                )
+                identity = (config.app_id, config.installation_id, config.repository_id)
+                row = db.execute(
+                    "SELECT app,installation,repo FROM owner WHERE singleton=1"
+                ).fetchone()
+                if row is None:
+                    if db.execute(
+                        "SELECT 1 FROM sqlite_master WHERE type='table' AND name!='owner'"
+                    ).fetchone():
+                        raise Denied
+                    db.execute("INSERT INTO owner VALUES(1,?,?,?)", identity)
+                elif row != identity:
+                    raise Denied
         db.execute(
             "CREATE TABLE IF NOT EXISTS deliveries (id TEXT PRIMARY KEY, digest TEXT UNIQUE, decision TEXT)"
         )
@@ -128,6 +156,8 @@ def process(
         ):
             raise Superseded
         with db:
+            if isinstance(api, ScopedGitHub):
+                api.check()
             if not db.execute(
                 "INSERT OR IGNORE INTO deliveries(id,digest) VALUES(?,?)", (delivery, digest)
             ).rowcount:
@@ -141,6 +171,8 @@ def process(
                     (number, review.base, review.head, review.model_dump_json()),
                 ).rowcount:
                     db.execute("UPDATE deliveries SET decision='DUPLICATE' WHERE id=?", (delivery,))
+                    if isinstance(api, ScopedGitHub):
+                        api.check()
                     return {"status": "DUPLICATE"}
             if config.webhook_ollama:
                 reserve(
@@ -165,6 +197,8 @@ def process(
                 }
             result = analyst(issue, FakeProvider())
             db.execute("UPDATE deliveries SET decision=? WHERE id=?", (result.decision, delivery))
+            if isinstance(api, ScopedGitHub):
+                api.check()
         return {
             "status": "ANALYZED",
             "number": number,
@@ -177,12 +211,14 @@ def process(
         }
 
 
-def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -> FastAPI:
-    api = GitHub(config, transport)
+def create_app(
+    config: Settings | AppSettings, transport: httpx.BaseTransport | None = None
+) -> FastAPI:
+    api = GitHub(config, transport) if isinstance(config, Settings) else Registry(config, transport)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        stop = start_worker(api) if config.webhook_ollama else None
+        stop = start_worker(api) if isinstance(api, GitHub) and api.config.webhook_ollama else None
         try:
             yield
         finally:
@@ -207,7 +243,9 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
         ):
             raise HTTPException(401, "Invalid signature")
         event = request.headers.get("x-github-event", "")
-        if event == "workflow_job" and not (config.webhook_ollama and config.ci_checkout):
+        if event == "workflow_job" and not (
+            isinstance(config, Settings) and config.webhook_ollama and config.ci_checkout
+        ):
             return {"status": "IGNORED"}
         if event not in {"issues", "issue_comment", "pull_request", "workflow_job"}:
             return {"status": "IGNORED"}
@@ -243,7 +281,10 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
 
 def factory() -> FastAPI:
     try:
-        settings = Settings.model_validate_json(Path(os.environ["AM_GITHUB_CONFIG"]).read_bytes())
+        from pydantic import TypeAdapter
+
+        adapter: TypeAdapter[Settings | AppSettings] = TypeAdapter(Settings | AppSettings)
+        settings = adapter.validate_json(Path(os.environ["AM_GITHUB_CONFIG"]).read_bytes())
+        return create_app(settings)
     except (OSError, ValueError, KeyError):
         raise RuntimeError("Missing or invalid AM_GITHUB_CONFIG") from None
-    return create_app(settings)

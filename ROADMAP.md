@@ -493,3 +493,7 @@ Require explicit opt-in for real pytest replay of a validated expression pair. C
 ## Phase 40 — Bounded correction after isolated failures
 
 Compare individual pytest rows, identify regressions and allow one opt-in model revision. Repeat the original and candidate checks before local review. See the [controlled trial](reports/phase40/validation.json).
+
+## Phase 41 — Repository isolation and revocation
+
+Support one GitHub App with a reloadable project and actor allowlist, per-event read permissions, separate delivery histories and revocation checks. Rehearse overlapping IDs and in-flight denial through signed local webhooks. [Evidence](reports/phase41/validation.json) uses simulated GitHub responses. Live onboarding of another repository and broader write permissions are outside this trial.

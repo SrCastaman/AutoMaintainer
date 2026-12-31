@@ -517,3 +517,32 @@ A passing first proposal follows the normal two-container path. For a failing ex
 The revised expression must pass static checks and a fresh pair of Docker runs. Original outcomes, image and pytest version must match across both pairs. Unsupported expressions, repository drift, infrastructure failures, inconsistent reports and exhausted retries stop the operation. Only the final verified replacement is eligible for the phase 38 local decision. The CLI reports attempts and failed_attempt on success. No retry is requested by default.
 
 Run `python scripts/trial_retry.py` to reproduce the [controlled regression trial](reports/phase40/validation.json) with Docker and Ollama. The script supplies an intentionally wrong first response, then requests the correction from local Qwen. Both the original and the seeded attempt passed three rows but the latter broke rows 3 and 5. The corrected expression passed all five. This demonstrates feedback handling on the supplied examples, not general model accuracy.
+
+## Phase 41 — Multiple repositories on one read-only receiver
+
+Run `python scripts/trial_registry.py` from the development checkout to reproduce the [offline evidence](reports/phase41/validation.json). The script creates disposable keys and SQLite files. It sends signed ASGI requests through the actual receiver with a simulated GitHub API. It never uses your GitHub credentials or a tunnel.
+
+The original single-repository configuration remains supported. To select the new mode, point AM_GITHUB_CONFIG at a separate private JSON file like this. Use absolute resolved paths outside all checkouts. Create the dedicated state directory first. Replace all example values locally.
+
+```json
+{
+  "app_id": 1,
+  "private_key": "C:/trusted/app.pem",
+  "webhook_secret": "replace-with-your-own-private-webhook-secret",
+  "registry": "C:/trusted/grants.json",
+  "state_dir": "C:/trusted/receiver-state"
+}
+```
+
+Copy [the registry example](examples/github/registry.example.json) to the registry path. Enter the numeric installation, repository and actor IDs and the owner/name for each project. One installation can cover multiple repositories. Choose issues, pull_requests or both for access. Each actor must also have write or admin permission on that repository. auto_analyze defaults to false and controls opened and edited issues. Labels, explicit commands and PR events still use the existing event rules. Start the existing webhook factory with the development environment active.
+
+```powershell
+$env:AM_GITHUB_CONFIG = 'C:/trusted/multi.local.json'
+python -m uvicorn automaintainer.webhook:factory --factory --host 127.0.0.1 --port 8000
+```
+
+Replace the registry file atomically to add or remove a repository, change its allowed actors or restrict access without restarting. An empty repositories array denies all projects. The registry accepts up to 100 unique repositories and 100 actors per entry. Invalid configuration stops startup or returns 503 during live reload. Missing grants return 403. Credentials and state directory changes require restarting.
+
+The receiver checks signatures, routes by installation ID, repository ID and name, and requests a fresh token for a single repository with metadata and the selected read scope. It checks actor permission before retrieving issue or PR content. Each app, installation and repository tuple has a separate owner-bound SQLite file. Local deterministic analysis and read-only PR findings are available. Background Ollama jobs, CI repair, host execution and publication are excluded. Existing Sandbox workflows retain their original configuration.
+
+The controlled trial used the same delivery ID and issue number in two projects. Revoking Alpha during a read prevented a new decision there. Beta continued processing. Live multi-repository GitHub permissions, token responses and deliveries remain unverified.

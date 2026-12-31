@@ -85,6 +85,9 @@ class GitHub:
             raise Unavailable
         return response.json()
 
+    def permissions(self) -> dict[str, str]:
+        return {"issues": "read", "pull_requests": "read", "metadata": "read"}
+
     def authenticate(self) -> str:
         config = self.config
         now = int(time.time())
@@ -93,7 +96,7 @@ class GitHub:
             config.private_key.read_bytes(),
             algorithm="RS256",
         )
-        permissions = {"issues": "read", "pull_requests": "read", "metadata": "read"}
+        permissions = self.permissions()
         grant = self.request(
             f"/app/installations/{config.installation_id}/access_tokens",
             signed,

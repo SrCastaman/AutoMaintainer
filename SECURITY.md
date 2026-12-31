@@ -60,3 +60,9 @@ The output contains the proposed diff and row outcomes. Protect it as repository
 ## Diagnostic execution and retries
 
 Adding --retry to --expression --run-isolated authorizes at most two model calls and four Docker runs. It permits a failing but structurally validated first expression inside the same isolation boundary for diagnosis. Untrusted logs are never forwarded to the model. The successful CLI response can include the failed expression and example data. Protect it like the diff. This option grants no additional host or publication privileges.
+
+## Multi-repository receiver
+
+Use a trusted App configuration and a private registry and state directory outside every checkout. Grant write access to these files only to trusted administrators and the receiver as necessary. Do not mix the state directory with existing databases or use links. Per-project files and owner checks isolate application data within one trusted OS account. They do not protect against a malicious local administrator.
+
+The receiver reloads grants before and after each GitHub API call and before committing an analysis. Removing an actor or project takes effect at the next check. A request already sent cannot be recalled. The file check and SQLite commit are separate operations. Revocation does not erase historical records or revoke GitHub credentials. For an immediate shutdown stop the receiver, revoke installation access in GitHub and secure or remove retained data under your retention policy. The registry is local and does not automatically track installation lifecycle events.
