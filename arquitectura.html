@@ -525,16 +525,27 @@ caso18.onchange();
 <section id="hook30"><small>FASE 30 · WEBHOOK DE GITHUB ACTIONS</small>
 <h2>¿Cómo empieza el análisis automáticamente?</h2>
 <p>Aviso firmado → Cola local → Verificación en GitHub → <a href="#repair29">Propuesta de Qwen</a> → Decisión humana.</p>
-<div class="box"><h3>Un aviso repetido, una sola propuesta</h3>
+<div class="box"><h3>Prueba real superada · 31/12/2026</h3>
+<p>GitHub repitió el <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061/job/163709725558">trabajo de resta</a> en la versión con el error. La prueba falló como se esperaba. La App envió tres avisos por HTTPS y el receptor respondió <strong>HTTP 200</strong> a los tres.</p>
+<p>En cola → En ejecución → Finalizado con fallo. Solo el último aviso inició el análisis. Qwen propuso restar en lugar de sumar y pasaron los cuatro casos. La única propuesta quedó pendiente de aprobación local. <a href="reports/phase30/live.json">Ver resultado real</a>.</p>
+<p>La rama ya incluye la corrección de la fase 28. No se modificó código en GitHub. El túnel de prueba es temporal y debe estar activo para recibir nuevas entregas.</p></div>
+<details><summary>Ensayo local anterior y control de duplicados</summary>
 <p>Recreamos localmente un aviso firmado con los datos del <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061/job/163655185808">fallo real de la resta</a>. La primera entrega entró en la cola. Al repetirla, el receptor respondió <code>DUPLICATE</code>.</p>
 <p>El agente consultó GitHub y confirmó qué paso falló. Qwen generó una corrección, las cuatro comprobaciones pasaron y el resultado quedó en <strong>WAITING_FOR_APPROVAL</strong>. El agente no publica ni fusiona desde el webhook.</p>
-<p><strong>Pendiente en GitHub</strong> · La App aún debe enviar una entrega real por HTTPS. <a href="reports/phase30/validation.json">Ver evidencia de la prueba local</a>.</p></div>
+<p><a href="reports/phase30/validation.json">Ver evidencia de la prueba local</a>.</p></details>
 <details><summary>Cómo activarlo y consultar la cola</summary>
-<p>La App necesita lectura de Actions y la suscripción <a href="https://docs.github.com/en/webhooks/webhook-events-and-payloads#workflow_job">Workflow job</a>. Para el asistente de Windows, define <code>AM_CI_CHECKOUT</code> con la ruta de la copia local antes de iniciarlo. En el receptor independiente usa <code>ci_checkout</code> y <code>webhook_ollama</code> activado.</p>
+<p>La App necesita lectura de Actions y la suscripción <a href="https://docs.github.com/en/webhooks/webhook-events-and-payloads#workflow_job">Workflow job</a>. Configúralo en el registro de la App siguiendo la <a href="https://docs.github.com/en/apps/maintaining-github-apps/modifying-a-github-app-registration">guía de GitHub</a>.</p>
+<ol><li>Abre <b>Developer settings → GitHub Apps → Edit → Permissions &amp; events</b>.</li>
+<li>Despliega <b>Repository permissions</b>. En <b>Actions</b> elige <b>Read-only</b>.</li>
+<li>En <b>Subscribe to events</b> marca <b>Workflow job</b>. Guarda con <b>Save changes</b>.</li>
+<li>En la instalación del Sandbox acepta el cambio de permisos. Confirma la URL del túnel antes de activar el receptor.</li></ol>
+<p>Para el asistente de Windows, define <code>AM_CI_CHECKOUT</code> con la ruta de la copia local antes de iniciarlo. En el receptor independiente usa <code>ci_checkout</code> y <code>webhook_ollama</code> activado.</p>
 <p>Solo se analiza el trabajo de resta del propietario en la rama de prueba. Si la revisión local no coincide, se cancela el análisis. No se descargan cambios automáticamente.</p>
 <p>En este equipo puedes ver el resultado del ensayo en PowerShell desde la raíz del proyecto.</p>
 <pre>.venv\Scripts\automaintainer sandbox-inbox --db .sandbox/ci30-1a30a3da065b4f65a9d394c4ceb95280.sqlite</pre>
-<p>La base del ensayo es local. Para otras sesiones, indica la ruta de su base de eventos. La lista muestra el resultado del procesamiento y el identificador de propuesta.</p></details>
+<p>Para consultar las entregas del asistente de Windows usa su propia base de eventos. La lista muestra el resultado del procesamiento y el identificador de propuesta.</p>
+<pre>.venv\Scripts\automaintainer sandbox-inbox --db "$env:LOCALAPPDATA\AutoMaintainer\sandbox-app\sandbox.db"</pre>
+<p>Cuando el receptor esté activo, repite el <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061">trabajo fallido original</a>. Es normal que vuelva a fallar en esa revisión. La prueba del receptor se completa cuando GitHub confirma la entrega y aparece una única propuesta para el nuevo trabajo.</p></details>
 </section>
 <section id="repair29"><small>FASE 29 · REVISIÓN HUMANA</small>
 <h2>¿Qué hace el agente cuando falla una prueba?</h2>

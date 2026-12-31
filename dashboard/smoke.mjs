@@ -143,6 +143,8 @@ try {
   }
   await openTopic("panel");
   await openTopic("hook30");
+  assert.match(await p.locator("#hook30").innerText(), /HTTP 200/);
+  await p.locator("#hook30 details summary").first().click();
   assert.match(await p.locator("#hook30").innerText(), /DUPLICATE/);
   assert.match(await p.locator("#hook30").innerText(), /WAITING_FOR_APPROVAL/);
   await openTopic("repair29");

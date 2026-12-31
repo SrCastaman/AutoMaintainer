@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect subtract result in CI job 163709725558",
+  "body": "subtract(5, 2) returns 7 but should return 3 in calculator.py."
+}

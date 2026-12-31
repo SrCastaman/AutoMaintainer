@@ -1,0 +1,32 @@
+{
+  "source": "GitHub App via temporary ngrok HTTPS endpoint",
+  "github_delivery_verified": true,
+  "run_id": 52864810061,
+  "attempt": 2,
+  "job": 163709725558,
+  "url": "https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061/job/163709725558",
+  "head": "bb4438b9fc140019a4f3003bf0a08baae6583bf8",
+  "conclusion": "failure",
+  "failed_steps": [
+    "Check four cases without importing repository code"
+  ],
+  "delivery_http": {
+    "completed": 200,
+    "in_progress": 200,
+    "queued": 200
+  },
+  "local_jobs": 1,
+  "model": "qwen2.5:7b",
+  "usage": {
+    "input_tokens": 104,
+    "output_tokens": 58,
+    "tokens": 162
+  },
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "technical_review": "APPROVED",
+  "status": "WAITING_FOR_APPROVAL",
+  "publication_allowed": false
+}
