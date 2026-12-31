@@ -477,3 +477,7 @@ Support Python if/elif/else trees with complete branch examples and one or two c
 ## Phase 36 — Filtered integer loops
 
 Read static pytest examples for a single for loop. Verify a comparison and a sum or count accumulator, preserving human approval and repository isolation.
+
+## Phase 37 — Capability audit
+
+Trace the boundaries between analysis, proposals, QA and publication. Reproduce limits with controlled variations before expanding repair support. See [AM-066](reports/phase37/AUDIT.md).

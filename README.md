@@ -471,3 +471,7 @@ automaintainer propose --repo examples/orders_loop --issue examples/orders-loop-
 Replace sum with count in both paths for the second proposal. Use decide ID --approve with the same options and database to record a local decision. The [trial report](reports/phase36/validation.json) contains both verified changes.
 
 The input function must take a list of integers and an integer threshold, initialize a local accumulator to zero, iterate over the list once, compare the current value with the threshold, add either the value or 1, and return the accumulator. The module is limited to 20 lines and 2048 ASCII characters. Provide 4–24 distinct pytest triples (literal list of at most 16 integers, threshold, integer result). Include an empty list and an item equal to the threshold. Only a unique correction among six comparisons and two updates is accepted. The checker uses fixed operations without running target code or applying edits.
+
+## Phase 37 capability audit
+
+See the [workflow boundaries and reproduction steps](reports/phase37/AUDIT.md). A completed plan, a statically verified proposal and a published Sandbox draft are separate outcomes.

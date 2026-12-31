@@ -74,6 +74,17 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "audit37") {
+        const cases = JSON.parse(
+          readFileSync("../reports/phase37/scope.json", "utf8"),
+        );
+        assert.equal(await p.locator("#cases37 li").count(), cases.length);
+        const summary = p.locator("#audit37 summary");
+        await summary.click();
+        assert.equal(await p.locator("#cases37").isVisible(), false);
+        await summary.click();
+        assert.equal(await p.locator("#cases37").isVisible(), true);
+      }
       if (id === "loops36") {
         const [sum, count] = JSON.parse(
           readFileSync("../reports/phase36/validation.json", "utf8"),

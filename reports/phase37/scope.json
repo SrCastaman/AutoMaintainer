@@ -1,0 +1,55 @@
+[
+  {
+    "case": "threshold",
+    "proposal": "WAITING_FOR_APPROVAL",
+    "plan": "COMPLETED",
+    "provider": "FakeProvider",
+    "primary": "eligibility.py",
+    "scope": "SUPPORTED",
+    "model": "qwen2.5:7b",
+    "cases": 5,
+    "original_failures": 2,
+    "diff": "diff --git a/eligibility.py b/eligibility.py\nindex b8b9fc5..327f107 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,2 +1,2 @@\n def eligible(days, minimum):\n-    return days > minimum\n+    return days >= minimum\n",
+    "publication_allowed": false
+  },
+  {
+    "case": "import",
+    "proposal": "NOT_REQUESTED",
+    "plan": "COMPLETED",
+    "provider": "FakeProvider",
+    "primary": "eligibility.py",
+    "scope": "SOURCE_UNSUPPORTED"
+  },
+  {
+    "case": "alias",
+    "proposal": "NOT_REQUESTED",
+    "plan": "COMPLETED",
+    "provider": "FakeProvider",
+    "primary": "eligibility.py",
+    "scope": "TEST_FORMAT_UNSUPPORTED"
+  },
+  {
+    "case": "intermediate",
+    "proposal": "NOT_REQUESTED",
+    "plan": "COMPLETED",
+    "provider": "FakeProvider",
+    "primary": "eligibility.py",
+    "scope": "SOURCE_UNSUPPORTED"
+  },
+  {
+    "case": "spanish",
+    "proposal": "NOT_REQUESTED",
+    "plan": "NEEDS_CLARIFICATION",
+    "provider": "FakeProvider",
+    "primary": null,
+    "scope": "STOPPED_AT_TRIAGE"
+  },
+  {
+    "case": "sensitive",
+    "proposal": "NOT_REQUESTED",
+    "plan": "WAITING_FOR_APPROVAL",
+    "provider": "FakeProvider",
+    "primary": null,
+    "scope": "STOPPED_AT_TRIAGE"
+  }
+]
