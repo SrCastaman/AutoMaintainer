@@ -300,6 +300,22 @@ def decide(
 
 
 @app.command()
+def sandbox_inbox(db: Path = typer.Option(..., exists=True, dir_okay=False)) -> None:
+    """List recent Sandbox CI deliveries and local proposal IDs, without starting analysis."""
+    import sqlite3
+
+    try:
+        with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT job,head,state AS processing_result,proposal FROM ci_jobs ORDER BY rowid DESC LIMIT 20"
+            ).fetchall()
+    except sqlite3.Error:
+        raise typer.BadParameter("No readable CI queue in this database.") from None
+    typer.echo(json.dumps([dict(row) for row in rows], indent=2))
+
+
+@app.command()
 def sandbox_repair(repo: Path = typer.Option(...)) -> None:
     """Inspect one checked-out Sandbox revision and propose a local fix for a verified CI failure."""
     from .ci_repair import repair

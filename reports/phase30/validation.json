@@ -1,0 +1,26 @@
+{
+  "source": "Locally signed replay using public GitHub job metadata",
+  "job": 163655185808,
+  "head": "bb4438b9fc140019a4f3003bf0a08baae6583bf8",
+  "first": {
+    "status": "QUEUED",
+    "dry_run": true,
+    "publication_allowed": false
+  },
+  "repeat": {
+    "status": "DUPLICATE"
+  },
+  "status": "WAITING_FOR_APPROVAL",
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "review": "APPROVED",
+  "model": "qwen2.5:7b",
+  "usage": {
+    "input_tokens": 104,
+    "output_tokens": 58,
+    "tokens": 162
+  },
+  "github_delivery_verified": false
+}

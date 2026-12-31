@@ -387,3 +387,13 @@ Use a separate detached checkout of the Sandbox at bb4438b9fc140019a4f3003bf0a08
 The command checks the public job, failing step, workflow digest and exact calculator source. It uses a fixed issue for this known failure, without feeding logs to Qwen. It checks CI again before saving a local proposal. Exit 0 means WAITING_FOR_APPROVAL or successful CI with NO_PROPOSAL. Exit 1 means no eligible repair and unsuccessful or incomplete checks. Exit 2 means verification or generation was unavailable.
 
 For the recorded job, use `automaintainer decide ID --repo PATH --issue reports/phase29/issue.json --approve` or `automaintainer decide ID --repo PATH --reject` with the same database. For another job, save its returned issue object instead. Decisions apply only to the local snapshot. No publication or merge is enabled. See [trial evidence](reports/phase29/validation.json).
+
+## Phase 30 — Optional Actions webhook
+
+The standalone receiver requires `webhook_ollama: true` and an absolute `ci_checkout` directory in its JSON config. For the Windows session helper, set `AM_CI_CHECKOUT` before launch. Keep the event database outside that checkout. Enable [Workflow job events and Actions read permission](https://docs.github.com/en/webhooks/webhook-events-and-payloads#workflow_job) on the Sandbox App and approve the installation change. The helper adds those settings to new registrations only when opted in. Existing Apps require manual configuration. Configure the HTTPS endpoint as for issue events.
+
+Only signed completed failures for the owner and the phase 28 arithmetic job qualify. The checkout must already match the event SHA. A mismatch cancels the delivery without updating the checkout. The worker verifies the exact job and push using the public API before inference. No webhook logs are passed to Qwen. The feature starts disabled and never publishes. Anonymous quota limits apply.
+
+Run `automaintainer sandbox-inbox --db PATH` against the event database (sandbox.db for the helper) to list the last 20 processing results and proposal IDs. Use the same database as AM_DB for local decisions as described in phase 29. The inbox records dispatch outcomes, not later human decisions. Delivery ID, payload digest and installation/job identity suppress repeats. Queued work resumes on restart. Interrupted analysis is marked INTERRUPTED to avoid regenerating a potentially saved proposal. Inspect failed or interrupted runs before using sandbox-repair manually.
+
+[Trial evidence](reports/phase30/validation.json) uses a locally signed envelope, public job data and real Ollama. External delivery from the installed App remains unverified.

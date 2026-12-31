@@ -92,6 +92,13 @@ def process(
         sender = envelope.sender
         if sender.type != "User" or sender.login.lower().endswith("[bot]"):
             return {"status": "IGNORED"}
+        if event == "workflow_job":
+            from .ci_webhook import enqueue
+
+            response = enqueue(config, data, sender.id, sender.login, delivery, raw)
+            if response["status"] == "QUEUED":
+                tasks.add_task(drain, api)
+            return response
         selected = target(event, data, config)
         if (
             selected
@@ -200,7 +207,9 @@ def create_app(config: Settings, transport: httpx.BaseTransport | None = None) -
         ):
             raise HTTPException(401, "Invalid signature")
         event = request.headers.get("x-github-event", "")
-        if event not in {"issues", "issue_comment", "pull_request"}:
+        if event == "workflow_job" and not (config.webhook_ollama and config.ci_checkout):
+            return {"status": "IGNORED"}
+        if event not in {"issues", "issue_comment", "pull_request", "workflow_job"}:
             return {"status": "IGNORED"}
         try:
             delivery = str(UUID(request.headers.get("x-github-delivery", "")))

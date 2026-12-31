@@ -32,6 +32,7 @@ ROUTE = "/webhooks/github"
 class Session:
     def __init__(self, folder: Path, url: str, transport: httpx.BaseTransport | None = None):
         self.folder = folder
+        self.ci_checkout = os.getenv("AM_CI_CHECKOUT") or None
         self.url = url
         self.transport = transport
         self.info = folder / "registration.json"
@@ -80,10 +81,20 @@ class Session:
                 "public": False,
                 "hook_attributes": {"url": self.url, "active": True},
                 "redirect_url": LOCAL + "/callback",
-                "default_permissions": {"issues": "read", "pull_requests": "read"},
-                "default_events": ["issues", "issue_comment", "pull_request"],
+                "default_permissions": {
+                    "issues": "read",
+                    "pull_requests": "read",
+                    **({"actions": "read"} if self.ci_checkout else {}),
+                },
+                "default_events": ["issues", "issue_comment", "pull_request"]
+                + (["workflow_job"] if self.ci_checkout else []),
             }
-            body = f"""<p>Entra en GitHub como SrCastaman. La App privada solo solicita lectura de incidencias, PR y metadatos.</p>
+            extra = (
+                " También solicita lectura de Actions para recibir avisos de CI."
+                if self.ci_checkout
+                else ""
+            )
+            body = f"""<p>Entra en GitHub como SrCastaman. La App privada solicita lectura de incidencias, PR y metadatos.{extra}</p>
             <form method="post" action="https://github.com/settings/apps/new?state={self.state}"><input type="hidden" name="manifest" value="{html.escape(json.dumps(manifest))}"><button>Registrar App privada en GitHub</button></form>"""
         results = "".join(
             f"<li>#{int(n)} · {html.escape(state)} · {html.escape(kind)} · {html.escape(decision)} · {int(tokens)} tokens</li>"
@@ -161,7 +172,7 @@ class Session:
             if (
                 i["app_id"] != d["id"]
                 or i["repository_selection"] != "selected"
-                or i["permissions"] != READ
+                or i["permissions"] != (dict(READ, actions="read") if self.ci_checkout else READ)
                 or i.get("suspended_at")
             ):
                 return self.page("Revisa los permisos y la selección de repositorios.")
@@ -175,6 +186,7 @@ class Session:
                     "webhook_secret": d["webhook_secret"],
                     "database": self.folder / "sandbox.db",
                     "webhook_ollama": True,
+                    "ci_checkout": self.ci_checkout,
                     "auto_analyze": True,
                 }
             )
@@ -216,7 +228,15 @@ class Session:
             if (
                 msg["type"] == "http.response.start"
                 and msg["status"] == 200
-                and event in {"ping", "installation", "issues", "issue_comment", "pull_request"}
+                and event
+                in {
+                    "ping",
+                    "installation",
+                    "issues",
+                    "issue_comment",
+                    "pull_request",
+                    "workflow_job",
+                }
             ):
                 self.last = "Firma válida · " + event + " · " + time.strftime("%H:%M:%S")
             await send(msg)

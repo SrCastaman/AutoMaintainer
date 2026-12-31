@@ -19,6 +19,9 @@ HEAD = "a" * 40
     "mode",
     [
         "normal",
+        "webhook",
+        "mismatch",
+        "wrong_actor",
         "green",
         "queued",
         "unrelated",
@@ -63,11 +66,24 @@ def test_repair(mode, tmp_path, monkeypatch):
             return httpx.Response(200, json={"total_count": 1, "check_runs": [run]})
         if path == f"/commits/{HEAD}/status":
             return httpx.Response(200, json={"total_count": 0, "statuses": [], "sha": HEAD})
+        if path == "/actions/runs/42":
+            return httpx.Response(
+                200,
+                json={
+                    "id": 42,
+                    "head_sha": HEAD,
+                    "event": "push",
+                    "path": ".github/workflows/calculator.yml",
+                    "actor": {"id": 1 if mode == "wrong_actor" else 58089737},
+                    "head_repository": {"id": REPO_ID},
+                },
+            )
         if path == "/actions/jobs/1":
             return httpx.Response(
                 200,
                 json={
                     "id": 1,
+                    "run_id": 42,
                     "head_sha": "b" * 40 if mode == "wrong_job" else HEAD,
                     "head_branch": "main" if mode == "branch" else "automaintainer/phase28-ci",
                     "workflow_name": "Sandbox arithmetic",
@@ -106,9 +122,17 @@ def test_repair(mode, tmp_path, monkeypatch):
     with closing(Store(tmp_path / "trial.sqlite")) as store:
 
         def run():
-            return repair(root, store, httpx.MockTransport(github), httpx.MockTransport(model))
+            return repair(
+                root,
+                store,
+                httpx.MockTransport(github),
+                httpx.MockTransport(model),
+                expected_job=(HEAD, 2 if mode == "mismatch" else 1)
+                if mode in ("webhook", "mismatch", "wrong_actor")
+                else None,
+            )
 
-        if mode == "normal":
+        if mode in ("normal", "webhook"):
             result = run()
             assert result["status"] == "WAITING_FOR_APPROVAL" and not result["publication_allowed"]
             assert result["tests"] == ["FAIL", "PASS"] and reads == 2
@@ -119,5 +143,5 @@ def test_repair(mode, tmp_path, monkeypatch):
         else:
             with pytest.raises(ValueError):
                 run()
-        assert calls == int(mode in ("normal", "rerun", "changed"))
+        assert calls == int(mode in ("normal", "webhook", "rerun", "changed"))
         assert source.read_text() == (FIX if mode == "local" else BASE)

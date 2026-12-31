@@ -449,3 +449,7 @@ Observe a failing and passing arithmetic job on two separate revisions of a dedi
 ## Phase 29 — Local CI failure diagnosis and proposed repair
 
 Inspect a specific Sandbox revision on demand. Verify the phase 28 arithmetic failure, generate a bounded Qwen edit, recheck CI and local QA, and stop for human review. Keep publication disabled.
+
+## Phase 30 — Signed Actions job dispatch
+
+Queue a signed Sandbox workflow_job failure once, verify the GitHub job and push against the configured checkout, and invoke local CI repair in the background. Stop at human review. Track actual App delivery separately from signed local replay.

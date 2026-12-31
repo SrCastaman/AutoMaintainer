@@ -142,6 +142,9 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("hook30");
+  assert.match(await p.locator("#hook30").innerText(), /DUPLICATE/);
+  assert.match(await p.locator("#hook30").innerText(), /WAITING_FOR_APPROVAL/);
   await openTopic("repair29");
   assert.match(await p.locator("#repair29").innerText(), /NO_PROPOSAL/);
   await openTopic("actions28");

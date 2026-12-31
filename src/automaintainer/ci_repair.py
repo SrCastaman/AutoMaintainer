@@ -25,6 +25,8 @@ def repair(
     store: Store,
     github: httpx.BaseTransport | None = None,
     model: httpx.BaseTransport | None = None,
+    *,
+    expected_job: tuple[str, int] | None = None,
 ) -> dict[str, Any]:
     head = oid(revision(root) or "")
     with httpx.Client(
@@ -32,6 +34,8 @@ def repair(
     ) as client:
         require(fetch(client, "")["id"] == REPO_ID)
         summary = ci_summary(client, head, arithmetic=True)
+        if expected_job:
+            require((head, summary.get("job_id")) == expected_job)
         if summary["arithmetic"] != "FAILED":
             return {**summary, "head": head, "status": "NO_PROPOSAL", "publication_allowed": False}
         job_id = summary["job_id"]
@@ -47,6 +51,18 @@ def repair(
         require(
             [step["name"] for step in job["steps"] if step["conclusion"] == "failure"] == [STEP]
         )
+        if expected_job:
+            run_id = job["run_id"]
+            require(type(run_id) is int and run_id > 0)
+            run = fetch(client, f"/actions/runs/{run_id}")
+            require(
+                run["id"] == run_id
+                and run["head_sha"] == head
+                and run["event"] == "push"
+                and run["path"] == ".github/workflows/calculator.yml"
+                and run["actor"]["id"] == 58089737
+                and run["head_repository"]["id"] == REPO_ID
+            )
         workflow = fetch(client, f"/contents/.github/workflows/calculator.yml?ref={head}", True)
         require(hashlib.sha256(workflow.encode()).hexdigest() == WORKFLOW)
         require(fetch(client, f"/contents/calculator.py?ref={head}", True) == BASE)

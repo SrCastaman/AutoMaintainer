@@ -97,6 +97,10 @@ def drain(api: GitHub, fresh: str | None = None, issue: Issue | None = None) -> 
             guard.execute("BEGIN IMMEDIATE")
         except sqlite3.OperationalError:
             return
+        if api.config.ci_checkout and api.config.webhook_ollama and has_table(db, "ci_jobs"):
+            from .ci_webhook import consume
+
+            consume(db, api)
         if not has_table(db, "webhook_jobs"):
             return
         db.row_factory = sqlite3.Row

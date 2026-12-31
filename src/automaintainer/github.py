@@ -24,6 +24,7 @@ class Settings(Model):
     label: str = Field(default="ai-analyze", min_length=1, max_length=50)
     auto_analyze: bool = False
     webhook_ollama: bool = False
+    ci_checkout: Path | None = None
 
 
 class Unavailable(Exception):
