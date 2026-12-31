@@ -63,3 +63,4 @@ COMPLETED AM-064 Phase 35 bounded nested Python decision trees and two-line prop
 COMPLETED AM-065 Phase 36 static proposals for filtered integer sums and counts
 COMPLETED AM-066 Phase 37 workflow audit and reproducible scope probes
 COMPLETED AM-067 Phase 38 opt-in local expression generation and static verification
+COMPLETED AM-068 Phase 39 opt-in isolated Docker pytest replay of validated expressions

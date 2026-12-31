@@ -55,15 +55,15 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <header><a href="#resumen" class="brand"><span>AM</span>AutoMaintainer</a>
 <nav aria-label="Guía principal"><a href="#resumen">Resumen</a><a href="#demo">Demo y ayuda</a><a href="#panel">Panel</a><a href="#fases">20 fases</a></nav>
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
-<optgroup label="Uso"><option value="expr38">Expresiones con Qwen</option><option value="audit37">Auditoría del proyecto</option><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
+<optgroup label="Uso"><option value="qa39">Pytest en Docker</option><option value="expr38">Expresiones con Qwen</option><option value="audit37">Auditoría del proyecto</option><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
 <optgroup label="Python local"><option value="loops36">Bucles y filtros</option><option value="branches35">Tarifas por tramos</option><option value="rules34">Reglas de negocio</option><option value="data33">Datos de catálogo</option><option value="pytest32">Pruebas de Python</option></optgroup><optgroup label="GitHub"><option value="review31">Decisiones en el panel</option><option value="hook30">Avisos de CI</option><option value="repair29">Diagnóstico de CI</option><option value="actions28">Prueba de Actions</option><option value="ci27">Pruebas de GitHub</option><option value="audit26">Verificar el borrador</option><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
-<small>ESTADO ACTUAL · FASES 0–38 · VERSIÓN PRELIMINAR</small>
+<small>ESTADO ACTUAL · FASES 0–39 · VERSIÓN PRELIMINAR</small>
 <h1>Del fallo a la revisión humana</h1>
-<p class="intro">AutoMaintainer analiza incidencias y avisos de GitHub Actions. En un flujo separado, puede proponer cambios para patrones de Python compatibles y comprobar ejemplos sin ejecutar el proyecto. <strong>La aprobación local no publica cambios.</strong></p>
+<p class="intro">AutoMaintainer analiza incidencias y avisos de GitHub Actions. Para las propuestas locales de Python, comprueba los ejemplos de forma estática. Con autorización, también ejecuta una tabla de pytest en Docker para comparar el original y la propuesta. <strong>La aprobación local no publica cambios.</strong></p>
 <div class="map"><small>01 / QUÉ OCURRE AL PEDIR UN PLAN</small>
 <div class="flow">
 <a href="#flujo"><strong>1 · Entrada</strong>Una incidencia describe el fallo. Por ejemplo, 5 − 2 devuelve 7.</a>
@@ -82,7 +82,20 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Python local.</strong> El agente lee <a href="#pytest32">ejemplos de pytest</a> y comprueba cambios de <a href="#data33">texto y listas</a> o <a href="#rules34">reglas de negocio</a> sin ejecutar el proyecto. La demo de <a href="#loops36">bucles y filtros</a> enseña a sumar y contar pedidos paso a paso. Las dos propuestas pasaron de 4 a 14 aciertos en 14 ejemplos.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. En la <a href="#draft25">fase 25</a> la CLI creó el <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/3">borrador #3</a> con autorización expresa y evitó duplicarlo. Nada se fusionó.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#expr38">Fase 38 · Expresiones</a><a href="#audit37">Ver auditoría y límites</a><a href="#loops36">Probar bucles y filtros</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#qa39">Fase 39 · Pruebas aisladas</a><a href="#expr38">Fase 38 · Expresiones</a><a href="#audit37">Ver auditoría y límites</a><a href="#loops36">Probar bucles y filtros</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+</section>
+<section id="qa39"><small>FASE 39 · PRUEBAS AISLADAS</small>
+<h2>Del ejemplo al ensayo con pytest</h2>
+<p class="intro"><strong>13 de 25 → 25 de 25 pruebas superadas.</strong> Esta vez pytest importó el módulo y ejecutó las pruebas de la fase 38. Los cinco ensayos usaron ejemplos preparados, con dos contenedores nuevos por ensayo.</p>
+<div class="grid"><div class="box"><h2>1 · Original</h2>El primer contenedor recibe una copia del módulo y una tabla de pruebas. Cada fallo debe coincidir con la predicción estática.</div>
+<div class="box"><h2>2 · Propuesta</h2>El segundo recibe la misma tabla y el módulo con la expresión de Qwen. Todas las filas deben pasar, incluidas las que ya funcionaban.</div>
+<div class="box"><h2>3 · Decisión</h2>Si Docker falla, falta una fila o se agota el tiempo, se bloquea la propuesta. Si todo encaja, se solicita revisión humana.</div></div>
+<h2>Resultados registrados con pytest 9.2.0</h2>
+<label for="case39">Ensayo</label> <select id="case39"><option>Comparación directa</option><option>Importación de anotaciones</option><option>Alias en la prueba</option><option>Variable intermedia</option><option>Fórmula compuesta</option></select>
+<div class="box" aria-live="polite"><p>Propuesta · <code id="fix39"></code></p><p>Original · <strong id="before39"></strong></p><p>Con el cambio · <strong id="after39"></strong></p><p id="example39"></p></div>
+<p>Este selector muestra el registro guardado. No inicia Docker. Las propuestas temporales se descartaron al cerrar el ensayo.</p>
+<details><summary>Qué se autoriza y qué queda fuera</summary><p>Al añadir <code>--run-isolated</code> a <code>propose --expression</code> autorizas ejecutar solo la pareja de archivos compatible. El contenedor funciona sin acceso a la red externa, sin carpetas del equipo montadas y con 30 segundos de límite. El proyecto completo, los complementos y los archivos de configuración quedan fuera.</p><p>Estos ejemplos no prueban el comportamiento con otras entradas. La aprobación local no publica nada.</p></details>
+<p><a href="reports/phase39/validation.json">Ver informe de los cinco ensayos</a> · <a href="#expr38">Cómo se generaron las propuestas</a></p>
 </section>
 <section id="expr38"><small>FASE 38 · PROPUESTAS LOCALES</small>
 <h2>Qwen escribe la expresión</h2>
@@ -586,6 +599,17 @@ caso18.onchange();
 (()=>{
 const cases=[[[], 10], [[9, 10, 12, 10], 10], [[10], 10], [[3, 5], 7], [[20, 20], 15], [[-2, 0, 3], 0], [[8, 1, 7], 7]];
 const el=id=>document.getElementById(id);
+const runs39=[["days >= minimum", ["Falla", "Pasa", "Pasa", "Falla", "Pasa"], ["Pasa", "Pasa", "Pasa", "Pasa", "Pasa"]], ["days >= minimum", ["Falla", "Pasa", "Pasa", "Falla", "Pasa"], ["Pasa", "Pasa", "Pasa", "Pasa", "Pasa"]], ["days >= minimum", ["Falla", "Pasa", "Pasa", "Falla", "Pasa"], ["Pasa", "Pasa", "Pasa", "Pasa", "Pasa"]], ["days >= minimum", ["Falla", "Pasa", "Pasa", "Falla", "Pasa"], ["Pasa", "Pasa", "Pasa", "Pasa", "Pasa"]], ["days * 2 + minimum", ["Falla", "Falla", "Falla", "Pasa", "Falla"], ["Pasa", "Pasa", "Pasa", "Pasa", "Pasa"]]];
+function show39(){
+ const index=el("case39").selectedIndex;
+ const [fix,before,after]=runs39[index];
+ el("fix39").textContent=fix;
+ el("before39").textContent=before.join(" · ");
+ el("after39").textContent=after.join(" · ");
+ el("example39").textContent=index===4?"Primera fila. Con 30 días y mínimo 30 se esperaban 90. Antes se obtenían 60.":"Primera fila. Con 30 días y mínimo 30 se cumple el requisito. Antes se rechazaba.";
+}
+el("case39").addEventListener("change",show39);
+show39();
 const selector38=el("case38");
 function show38(){
  const i=selector38.selectedIndex;
@@ -1032,8 +1056,8 @@ $env:AM_DB = "$PWD\.sandbox\live.sqlite"
 </details>
 <p><a href="reports/phase19/validation.json">Evidencias de la validación</a> · <a href="#github">Cómo funciona la GitHub App</a> · <a href="#estado">Estado del proyecto</a></p>
 </section>
-<section id="fases"><small>17 / DESARROLLO INCREMENTAL</small><h2>Fases 0–38</h2><p>Abre la fase que te interese. Las pruebas locales, las simulaciones y las integraciones reales se identifican por separado.</p>
-<h3>20–38 · Integraciones y propuestas</h3><div class="links"><a href="#ollama20">20 · Ollama</a><a href="#queue21">21 · Cola</a><a href="#propose22">22 · Propuestas</a><a href="#python23">23 · Operadores</a><a href="#batch24">24 · Cambios coordinados</a><a href="#draft25">25 · Borrador</a><a href="#audit26">26 · Verificación</a><a href="#ci27">27 · Estado de CI</a><a href="#actions28">28 · Actions</a><a href="#repair29">29 · Diagnóstico</a><a href="#hook30">30 · Avisos de CI</a><a href="#review31">31 · Decisión local</a><a href="#pytest32">32 · Pytest</a><a href="#data33">33 · Catálogo</a><a href="#rules34">34 · Reglas de negocio</a><a href="#branches35">35 · Tarifas</a><a href="#loops36">36 · Bucles</a><a href="#audit37">37 · Auditoría</a><a href="#expr38">38 · Expresiones</a></div><h3>0–19 · Fundamentos y primera integración</h3>
+<section id="fases"><small>17 / DESARROLLO INCREMENTAL</small><h2>Fases 0–39</h2><p>Abre la fase que te interese. Las pruebas locales, las simulaciones y las integraciones reales se identifican por separado.</p>
+<h3>20–39 · Integraciones y propuestas</h3><div class="links"><a href="#ollama20">20 · Ollama</a><a href="#queue21">21 · Cola</a><a href="#propose22">22 · Propuestas</a><a href="#python23">23 · Operadores</a><a href="#batch24">24 · Cambios coordinados</a><a href="#draft25">25 · Borrador</a><a href="#audit26">26 · Verificación</a><a href="#ci27">27 · Estado de CI</a><a href="#actions28">28 · Actions</a><a href="#repair29">29 · Diagnóstico</a><a href="#hook30">30 · Avisos de CI</a><a href="#review31">31 · Decisión local</a><a href="#pytest32">32 · Pytest</a><a href="#data33">33 · Catálogo</a><a href="#rules34">34 · Reglas de negocio</a><a href="#branches35">35 · Tarifas</a><a href="#loops36">36 · Bucles</a><a href="#audit37">37 · Auditoría</a><a href="#expr38">38 · Expresiones</a><a href="#qa39">39 · Docker</a></div><h3>0–19 · Fundamentos y primera integración</h3>
 <details ><summary><b>00</b>Base del proyecto <i>Verificada</i></summary><p>Preparamos Python, Git y pruebas aisladas. El paquete se instala sin Orca y expone una interfaz de terminal.</p></details>
 <details ><summary><b>01</b>Análisis de incidencias <i>Verificada</i></summary><p>Pydantic comprueba el JSON. El analista identifica el objetivo, los criterios de aceptación y la información ausente. El proveedor simulado permite repetir las pruebas.</p></details>
 <details ><summary><b>02</b>Investigación local <i>Verificada</i></summary><p>La búsqueda compara palabras del informe con archivos y símbolos reales. Descarta enlaces y limita los bytes leídos. Sin evidencia suficiente, el flujo se bloquea.</p></details>

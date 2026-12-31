@@ -488,3 +488,18 @@ automaintainer decide ID --approve --repo repo --issue issue.json --pytest-file 
 The optional mode accepts one unannotated Python function with two integer arguments, a direct return or one returned assignment, and an optional future annotations import. The literal pytest table can use a direct import alias. Qwen receives the requirement, parameter names, current expression and examples. The verifier interprets a bounded AST using both parameters, small nonnegative integer literals, addition, subtraction, multiplication and single comparisons. It rejects calls, unknown names, unsupported syntax, wrong result types and candidates that fail any example.
 
 STATIC_EXAMPLES means the original failed at least one row and the proposal matched all supplied rows. The target suite never runs. Several formulas can fit the same examples. Review the diff for unseen inputs. Approval rechecks the local inputs and exact expression against the recorded digest. This mode cannot publish or write target files. Default proposal behavior and initial triage remain unchanged.
+
+## Phase 39 — Opt-in Docker pytest replay
+
+Use the locked development environment, a local Linux Docker engine and the Python image in the calculator QA instructions. Pull the digest once before going offline. The runner never pulls images. To repeat the [recorded five trials](reports/phase39/validation.json) with local Qwen, run the first command. The second illustrates a separate checkout you have permission to execute.
+
+```text
+python scripts/trial_expressions.py --run-isolated
+automaintainer propose --repo repo --issue issue.json --pytest-file test_eligibility.py --expression --run-isolated
+```
+
+Adding `--run-isolated` authorizes execution of the selected module and test table inside two disposable containers. Static verification remains mandatory. Only a single standalone module at the root or directly under src and one supported pytest table are eligible. Dependencies, fixtures, plugins and configuration from the target are excluded. Test paths are normalized inside the container. This is a focused reproduction, not the repository's full suite.
+
+Look for `validation=DOCKER_PYTEST` and compare the ordered baseline and candidate rows in `pytest_report`. The original must reproduce the predicted failures in the same positions and the proposal must pass every row. Skips, collection errors, Docker failures and timeouts block the proposal. There is no host fallback. Omit the flag for STATIC_EXAMPLES. Setting AM_QA_RUNTIME to disabled blocks the Docker replay. Review and approve with the phase 38 command only after inspecting the actual diff. Approval rechecks inputs without executing the tests again.
+
+The five synthetic trials used pytest 9.2.0 and ten containers. Passing rows increased from 13/25 to 25/25. These are the same examples used to generate the proposals. No independent coverage of other inputs is implied.

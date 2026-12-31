@@ -74,6 +74,32 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "qa39") {
+        const rows = JSON.parse(
+          readFileSync("../reports/phase39/validation.json", "utf8"),
+        );
+        assert.equal(rows.length, 5);
+        for (const [index, row] of rows.entries()) {
+          await p.locator("#case39").selectOption({ index });
+          assert.equal(
+            await p.locator("#fix39").textContent(),
+            row.replacement,
+          );
+          assert.equal(row.validation, "DOCKER_PYTEST");
+          for (const [id, phase] of [
+            ["before39", "baseline"],
+            ["after39", "candidate"],
+          ]) {
+            const outcomes = row.pytest_report[phase].map((x) =>
+              x === "passed" ? "Pasa" : "Falla",
+            );
+            assert.equal(
+              await p.locator("#" + id).textContent(),
+              outcomes.join(" · "),
+            );
+          }
+        }
+      }
       if (id === "expr38") {
         const trials = JSON.parse(
           readFileSync("../reports/phase38/validation.json", "utf8"),

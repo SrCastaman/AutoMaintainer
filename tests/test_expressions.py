@@ -128,3 +128,121 @@ def test_shadowed_alias(workspace):
 def test_forbidden_source(prefix):
     with pytest.raises(ValueError):
         shape(prefix + "def f(a,b):\n    return a + b\n", "f")
+
+
+def test_isolated_cli(workspace, monkeypatch):
+    import io
+    import zipfile
+
+    from automaintainer import isolated
+
+    root, setup = workspace
+    args = setup("alias", "days >= minimum")
+    monkeypatch.delenv("AM_QA_RUNTIME", raising=False)
+    (root / "unrelated.txt").write_text("private")
+    snapshots = []
+
+    def run(data, root):
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            assert all(x.startswith("tools/") or x == "payload.json" for x in archive.namelist())
+            name, source, table = json.loads(archive.read("payload.json"))
+            assert name == "eligibility" and "as allowed" in table
+            snapshots.append(source)
+        rows = ["passed"] * 5
+        if len(snapshots) == 1:
+            rows[0] = rows[3] = "failed"
+        return json.dumps({"pytest": "9.2.0", "rows": rows}).encode()
+
+    monkeypatch.setattr(isolated, "docker", run)
+    runner = CliRunner()
+    assert runner.invoke(app, ["propose", "--run-isolated", *args]).exit_code == 2
+    assert not snapshots
+    result = runner.invoke(app, ["propose", "--expression", "--run-isolated", *args])
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert report["validation"] == "DOCKER_PYTEST" and not report["publication_allowed"]
+    assert report["pytest_report"]["baseline"].count("failed") == 2
+    assert len(snapshots) == 2 and snapshots[0].replace(" > ", " >= ") == snapshots[1]
+    assert (root / "eligibility.py").read_text() == snapshots[0]
+
+
+@pytest.mark.parametrize(
+    "failure", ["disabled", "wrong_rows", "skipped", "candidate", "timeout", "missing", "invalid"]
+)
+def test_isolated_closed(workspace, monkeypatch, failure):
+    import subprocess
+
+    from automaintainer import isolated
+
+    root, setup = workspace
+    args = setup("threshold", "days >= minimum")
+    monkeypatch.setenv("AM_QA_RUNTIME", "disabled" if failure == "disabled" else "docker")
+    calls = []
+
+    def run(data, root):
+        calls.append(data)
+        if failure == "missing":
+            raise OSError("no daemon")
+        if failure == "timeout":
+            raise subprocess.TimeoutExpired("docker", 30)
+        if failure == "invalid":
+            return b"{}"
+        rows = ["failed", "passed", "passed", "failed", "passed"]
+        if failure == "wrong_rows":
+            rows.reverse()
+        if failure == "skipped":
+            rows[1] = "skipped"
+        return json.dumps({"pytest": "9.2.0", "rows": rows}).encode()
+
+    monkeypatch.setattr(isolated, "payload", lambda *a: b"pair")
+    monkeypatch.setattr(isolated, "docker", run)
+    result = CliRunner().invoke(app, ["propose", "--expression", "--run-isolated", *args])
+    assert result.exit_code == 2, result.output
+    assert len(calls) == {"disabled": 0, "candidate": 2}.get(failure, 1)
+
+
+def test_docker_limits_and_timeout(tmp_path, monkeypatch):
+    import subprocess
+
+    from automaintainer import isolated
+
+    calls = []
+    monkeypatch.setenv("AM_SANDBOX_TOKEN", "never-forward")
+    monkeypatch.setattr(isolated.shutil, "which", lambda _: str(tmp_path / "docker.exe"))
+
+    def run(cmd, **kwargs):
+        calls.append(cmd)
+        assert "AM_SANDBOX_TOKEN" not in kwargs["env"]
+        if len(calls) == 1:
+            assert kwargs["timeout"] == 30 and kwargs["input"] == b"data"
+            raise subprocess.TimeoutExpired("docker", 30)
+
+    monkeypatch.setattr(subprocess, "run", run)
+    with pytest.raises(subprocess.TimeoutExpired):
+        isolated.docker(b"data", tmp_path / "repo")
+    cmd, cleanup = calls
+    assert {
+        "--network=none",
+        "--pull=never",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--user=65534:65534",
+        "--security-opt=no-new-privileges",
+        "--pids-limit=16",
+        "--memory=256m",
+        "--cpus=0.5",
+        isolated.IMAGE,
+    } <= set(cmd)
+    assert not any(x.startswith(("-v", "--volume", "--mount")) for x in cmd)
+    assert cleanup[-3:] == ["rm", "-f", cmd[cmd.index("--name") + 1]]
+
+
+def test_reject_docker_inside_target(tmp_path, monkeypatch):
+    from automaintainer import isolated
+
+    monkeypatch.setattr(isolated.shutil, "which", lambda _: str(tmp_path / "docker.exe"))
+    monkeypatch.setattr(
+        isolated.subprocess, "run", lambda *a, **kw: pytest.fail("Unexpected launch")
+    )
+    with pytest.raises(OSError):
+        isolated.docker(b"data", tmp_path)

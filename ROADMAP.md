@@ -485,3 +485,7 @@ Trace the boundaries between analysis, proposals, QA and publication. Reproduce 
 ## Phase 38 — Local expression generation
 
 Allow Qwen to compose a replacement without enumerating solutions. Verify a bounded expression against static examples, bind the decision to the exact change, and replay the four phase 37 variants plus a compound formula. Isolated target execution remains a separate milestone.
+
+## Phase 39 — Isolated pytest execution
+
+Require explicit opt-in for real pytest replay of a validated expression pair. Compare the original with the proposed source in separate restricted Docker containers. Reject missing or inconsistent results before local review. See [trial evidence](reports/phase39/validation.json).

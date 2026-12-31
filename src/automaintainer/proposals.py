@@ -572,7 +572,10 @@ def propose(
     checks: Checks | Batch | TransformChecks | RuleChecks | LoopChecks | None = None,
     confirm: Callable[[], None] | None = None,
     expression: bool = False,
+    run_isolated: bool = False,
 ) -> dict[str, Any]:
+    require(not run_isolated or expression)
+    replay_result: dict[str, Any] = {}
     require(not (checks and live))
     require(
         not sensitive(issue)
@@ -636,6 +639,17 @@ def propose(
         if items:
             state.trace.tests = ["FAIL", "FAIL"]
             diff = verified_diff(state, items, changes)
+            if run_isolated:
+                from .isolated import replay
+
+                if not isinstance(items[0], Expression):
+                    raise ValueError("Expected a validated expression")
+                stage = "PYTEST_DOCKER"
+                require(
+                    collect(root, issue, checks, True) == initial
+                    and stamp(root, issue, live, initial) == before
+                )
+                replay_result = replay(root, items[0], lambda: store.cancelled(state.id))
             state.trace.tests = ["FAIL", "PASS"]
             record(state, stage, start, "VERIFIED")
             stage = "REVIEW"
@@ -700,10 +714,14 @@ def propose(
         raise
     return {
         **(
-            {"replacement": items[0].solution, "validation": "STATIC_EXAMPLES"}
+            {
+                "replacement": items[0].solution,
+                "validation": "DOCKER_PYTEST" if run_isolated else "STATIC_EXAMPLES",
+            }
             if expression
             else {}
         ),
+        **({"pytest_report": replay_result} if run_isolated else {}),
         "id": state.id,
         "status": state.status,
         "model": MODEL,

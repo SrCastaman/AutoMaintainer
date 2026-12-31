@@ -217,6 +217,11 @@ def propose(
     expression: bool = typer.Option(
         False, "--expression", help="Generate a local expression from binary pytest examples."
     ),
+    run_isolated: bool = typer.Option(
+        False,
+        "--run-isolated",
+        help="Authorize Docker execution of the selected pytest table on original and proposed expressions.",
+    ),
     sandbox_issue: int | None = typer.Option(None, min=1),
 ) -> None:
     """Ask local Qwen for a tested Python proposal. No target writes."""
@@ -224,6 +229,8 @@ def propose(
     from .operators import InvalidExamples, load_checks
     from .pytest_cases import extract
 
+    if run_isolated and not expression:
+        raise typer.BadParameter("--run-isolated requires --expression")
     if expression and not pytest_file:
         raise typer.BadParameter("--expression requires --pytest-file")
     if pytest_file is not None and (not pytest_file or checks or not issue):
@@ -244,6 +251,7 @@ def propose(
                 store,
                 sandbox_issue is not None,
                 expression=expression,
+                run_isolated=run_isolated,
                 checks=extract(repo, pytest_file, aliases=expression)
                 if pytest_file
                 else load_checks(checks)
@@ -263,7 +271,9 @@ def propose(
         AttributeError,
     ):
         raise typer.BadParameter(
-            "No verified proposal. Check the issue, file, examples, policy and local Qwen."
+            "Isolated proposal not verified. Check the examples, local Qwen, Docker, the pinned image and pytest dependencies."
+            if run_isolated
+            else "No verified proposal. Check the issue, file, examples, policy and local Qwen."
         ) from None
     typer.echo(json.dumps(result, indent=2))
     if expression:
