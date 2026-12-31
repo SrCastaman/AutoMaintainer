@@ -9,6 +9,7 @@ from .operators import Checks, Example, InvalidExamples, require
 from .patches import parse
 from .policy import load_policy, security_review
 from .research import safe, sources
+from .transforms import Pair, TransformChecks
 
 
 class PytestChecks(Checks):
@@ -29,7 +30,31 @@ def literal(node: ast.expr) -> int:
     raise InvalidExamples("Expected literal integers and boolean or integer results.")
 
 
-def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
+def data_literal(node: ast.expr) -> str | int | list[int]:
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.List):
+        require(len(node.elts) <= 16)
+        return [literal(item) for item in node.elts]
+    return literal(node)
+
+
+def annotation_supported(node: ast.expr | None, unary: bool) -> bool:
+    if node is None:
+        return True
+    if isinstance(node, ast.Name):
+        return node.id in (("str", "bool") if unary else ("int", "bool"))
+    return (
+        unary
+        and isinstance(node, ast.Subscript)
+        and isinstance(node.value, ast.Name)
+        and node.value.id == "list"
+        and isinstance(node.slice, ast.Name)
+        and node.slice.id == "int"
+    )
+
+
+def table(tree: ast.Module) -> tuple[str, str, list[Example] | list[Pair]]:
     body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
     if (
         len(body) != 3
@@ -58,14 +83,9 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
     args = test.args
     params = [p.arg for p in args.args]
     require(
-        len(params) == 3
+        len(params) in (2, 3)
         and not test.type_params
-        and all(
-            arg.annotation is None
-            or isinstance(arg.annotation, ast.Name)
-            and arg.annotation.id in ("int", "bool")
-            for arg in args.args
-        )
+        and all(annotation_supported(arg.annotation, len(params) == 2) for arg in args.args)
         and (
             test.returns is None
             or isinstance(test.returns, ast.Constant)
@@ -94,7 +114,9 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
         or not isinstance(names.value, str)
         or not isinstance(rows, (ast.List, ast.Tuple))
     ):
-        raise InvalidExamples("Use a comma-separated parameter string and a list of triples.")
+        raise InvalidExamples(
+            "Use a comma-separated parameter string and a list of pairs or triples."
+        )
     require([part.strip() for part in names.value.split(",")] == params)
     if len(test.body) != 1 or not isinstance(test.body[0], ast.Assert) or test.body[0].msg:
         raise InvalidExamples("Expected one direct assertion.")
@@ -111,7 +133,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
         isinstance(call.func, ast.Name)
         and call.func.id == name
         and not call.keywords
-        and len(call.args) == 2
+        and len(call.args) == len(params) - 1
     )
     require(
         all(
@@ -119,6 +141,17 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
             for node, param in zip([*call.args, assertion.comparators[0]], params, strict=True)
         )
     )
+    if len(params) == 2:
+        pairs = []
+        for row in rows.elts:
+            if not isinstance(row, ast.Tuple) or len(row.elts) != 2:
+                raise InvalidExamples("Expected literal input and result pairs.")
+            pairs.append(
+                Pair.model_validate(
+                    {"value": data_literal(row.elts[0]), "expected": data_literal(row.elts[1])}
+                )
+            )
+        return target.module.replace(".", "/") + ".py", name, pairs
     cases = []
     for row in rows.elts:
         if not isinstance(row, ast.Tuple) or len(row.elts) != 3:
@@ -131,7 +164,7 @@ def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
     return target.module.replace(".", "/") + ".py", name, cases
 
 
-def extract(root: Path, test_file: str) -> PytestChecks:
+def extract(root: Path, test_file: str) -> PytestChecks | TransformChecks:
     require(
         safe(root)
         and len(test_file) <= 180
@@ -143,18 +176,24 @@ def extract(root: Path, test_file: str) -> PytestChecks:
     source = files.get(test_file, "")
     require(
         bool(source)
-        and source.isascii()
+        and "\ufffd" not in source
+        and (source.isascii() or not re.search(r"coding[:=]", "\n".join(source.splitlines()[:2])))
+        and all(ch.isprintable() or ch in "\n\r\t" for ch in source)
         and len(source) <= 32768
         and security_review(policy, test_file, source).status == "APPROVED"
     )
     module, function, cases = table(parse(source))
+    require(source.isascii() or bool(cases and isinstance(cases[0], Pair)))
     matches = [p for p in (module, "src/" + module) if p in files]
     if len(matches) != 1:
         raise InvalidExamples("Expected one source module at the project root or under src/.")
-    return PytestChecks(
-        path=matches[0],
-        function=function,
-        cases=cases,
-        test_file=test_file,
-        test_digest=hashlib.sha256(source.encode()).hexdigest(),
+    model = TransformChecks if cases and isinstance(cases[0], Pair) else PytestChecks
+    return model.model_validate(
+        {
+            "path": matches[0],
+            "function": function,
+            "cases": cases,
+            "test_file": test_file,
+            "test_digest": hashlib.sha256(source.encode()).hexdigest(),
+        }
     )

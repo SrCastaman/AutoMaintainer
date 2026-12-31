@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect quantities in catalog",
+  "body": "In src/catalog/quantities.py the function sort_quantities should return all quantities in ascending order including duplicates."
+}

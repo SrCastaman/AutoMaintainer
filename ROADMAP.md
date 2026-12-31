@@ -461,3 +461,7 @@ Present verified Sandbox arithmetic proposals, the failing examples and the loca
 ## Phase 32 — Python proposals from pytest examples
 
 Read a bounded literal parameter table from a local Python project, resolve the imported source, verify an operator change without executing repository code and bind approval to the test file.
+
+## Phase 33 — Text, list and validation proposals
+
+Support literal pytest input/output pairs for bounded single-argument Python transformations. Independently validate the selected operation, reject ambiguous tables and preserve local human review.

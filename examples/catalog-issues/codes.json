@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect codes in catalog",
+  "body": "In src/catalog/codes.py the function valid_code should accept only nonempty codes made of digits, including leading zeroes."
+}

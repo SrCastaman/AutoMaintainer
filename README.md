@@ -419,3 +419,17 @@ For a local decision, use `automaintainer decide ID --approve` with the same thr
 The test path is repository-relative with forward slashes. The ASCII test module (up to 32 KiB) must contain import pytest, a direct unaliased function import and one pytest.mark.parametrize table with 4–24 literal triples, using a comma-separated parameter string. The sole assertion must compare the function on the first two arguments with the third. Inputs are bounded integers, results are integers or booleans. The source must resolve uniquely at the root or under src within the existing scan budget. The issue must name its path and function. Existing operator restrictions apply. Module and function docstrings are supported. Use --checks for separate example files.
 
 The [inventory demonstration](reports/phase32/validation.json) evaluates the operators against static examples. No collection, imports, fixtures or target tests run. This does not establish package-wide correctness.
+
+## Phase 33 — Text, lists and validation
+
+With local Qwen and the environment from phase 32, run:
+
+```powershell
+automaintainer propose --repo examples/catalog --issue examples/catalog-issues/labels.json --pytest-file tests/test_labels.py
+```
+
+Replace labels in both paths with quantities or codes for the other trials. Use the same options with decide ID --approve to recheck the inputs before a local decision. These examples are independent of GitHub and its CI panel.
+
+For one-input transformations use 4–24 distinct literal pairs and a single assertion such as `assert clean_label(value) == expected`. Use a source module containing one plain function and a single return expression. Allowed families include strip/lstrip/rstrip/lower/upper, isalpha/isdigit/isalnum, and integer lists sorted ascending or descending, reversed by slicing, or deduplicated in first-occurrence order. Text uses Python semantics, including Unicode digits. Examples accept printable strings up to 64 characters or up to 16 integers in the existing range. The serialized example budget is 3000 characters. Use synthetic data. Screened examples and the issue requirement go to local Ollama.
+
+[Catalog evidence](reports/phase33/validation.json) records initial rejections and the final three proposals. Verification compares fixed operations against examples without importing target code. It does not cover arbitrary functions or the full target test suite.

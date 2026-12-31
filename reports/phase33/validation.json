@@ -1,0 +1,239 @@
+{
+  "initial_rejections": {
+    "labels": "lower",
+    "codes": "isalpha"
+  },
+  "final_trials": [
+    {
+      "status": "WAITING_FOR_APPROVAL",
+      "model": "qwen2.5:7b",
+      "usage": {
+        "input_tokens": 209,
+        "output_tokens": 7,
+        "tokens": 216
+      },
+      "diff": "diff --git a/src/catalog/labels.py b/src/catalog/labels.py\nindex 4620182..957623b 100644\n--- a/src/catalog/labels.py\n+++ b/src/catalog/labels.py\n@@ -1,2 +1,2 @@\n def clean_label(label: str) -> str:\n-    return label.lstrip()\n+    return label.strip()\n",
+      "files": [
+        "src/catalog/labels.py"
+      ],
+      "functions": [
+        {
+          "path": "src/catalog/labels.py",
+          "function": "clean_label",
+          "cases": 5,
+          "before_failures": 2,
+          "after_failures": 0
+        }
+      ],
+      "cases": 5,
+      "baseline_failures": 2,
+      "tests": [
+        "FAIL",
+        "PASS"
+      ],
+      "review": "APPROVED",
+      "publication_allowed": false,
+      "operation": "strip",
+      "original": "lstrip",
+      "examples": [
+        {
+          "input": "  Tea  ",
+          "before": "Tea  ",
+          "after": "Tea"
+        },
+        {
+          "input": "Rice ",
+          "before": "Rice ",
+          "after": "Rice"
+        },
+        {
+          "input": "  Ice cream",
+          "before": "Ice cream",
+          "after": "Ice cream"
+        },
+        {
+          "input": "  ",
+          "before": "",
+          "after": ""
+        },
+        {
+          "input": "Milk",
+          "before": "Milk",
+          "after": "Milk"
+        }
+      ]
+    },
+    {
+      "status": "WAITING_FOR_APPROVAL",
+      "model": "qwen2.5:7b",
+      "usage": {
+        "input_tokens": 228,
+        "output_tokens": 7,
+        "tokens": 235
+      },
+      "diff": "diff --git a/src/catalog/quantities.py b/src/catalog/quantities.py\nindex 24954b1..f9945e4 100644\n--- a/src/catalog/quantities.py\n+++ b/src/catalog/quantities.py\n@@ -1,2 +1,2 @@\n def sort_quantities(values: list[int]) -> list[int]:\n-    return values[::-1]\n+    return sorted(values)\n",
+      "files": [
+        "src/catalog/quantities.py"
+      ],
+      "functions": [
+        {
+          "path": "src/catalog/quantities.py",
+          "function": "sort_quantities",
+          "cases": 5,
+          "before_failures": 3,
+          "after_failures": 0
+        }
+      ],
+      "cases": 5,
+      "baseline_failures": 3,
+      "tests": [
+        "FAIL",
+        "PASS"
+      ],
+      "review": "APPROVED",
+      "publication_allowed": false,
+      "operation": "ascending",
+      "original": "reverse",
+      "examples": [
+        {
+          "input": [
+            4,
+            1,
+            3
+          ],
+          "before": [
+            3,
+            1,
+            4
+          ],
+          "after": [
+            1,
+            3,
+            4
+          ]
+        },
+        {
+          "input": [
+            2,
+            2,
+            1
+          ],
+          "before": [
+            1,
+            2,
+            2
+          ],
+          "after": [
+            1,
+            2,
+            2
+          ]
+        },
+        {
+          "input": [],
+          "before": [],
+          "after": []
+        },
+        {
+          "input": [
+            0,
+            -3,
+            2
+          ],
+          "before": [
+            2,
+            -3,
+            0
+          ],
+          "after": [
+            -3,
+            0,
+            2
+          ]
+        },
+        {
+          "input": [
+            1,
+            2
+          ],
+          "before": [
+            2,
+            1
+          ],
+          "after": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    {
+      "status": "WAITING_FOR_APPROVAL",
+      "model": "qwen2.5:7b",
+      "usage": {
+        "input_tokens": 195,
+        "output_tokens": 7,
+        "tokens": 202
+      },
+      "diff": "diff --git a/src/catalog/codes.py b/src/catalog/codes.py\nindex 94d1b56..a77c434 100644\n--- a/src/catalog/codes.py\n+++ b/src/catalog/codes.py\n@@ -1,2 +1,2 @@\n def valid_code(code: str) -> bool:\n-    return code.isalnum()\n+    return code.isdigit()\n",
+      "files": [
+        "src/catalog/codes.py"
+      ],
+      "functions": [
+        {
+          "path": "src/catalog/codes.py",
+          "function": "valid_code",
+          "cases": 6,
+          "before_failures": 2,
+          "after_failures": 0
+        }
+      ],
+      "cases": 6,
+      "baseline_failures": 2,
+      "tests": [
+        "FAIL",
+        "PASS"
+      ],
+      "review": "APPROVED",
+      "publication_allowed": false,
+      "operation": "isdigit",
+      "original": "isalnum",
+      "examples": [
+        {
+          "input": "A12",
+          "before": true,
+          "after": false
+        },
+        {
+          "input": "007",
+          "before": true,
+          "after": true
+        },
+        {
+          "input": "",
+          "before": false,
+          "after": false
+        },
+        {
+          "input": "12-3",
+          "before": false,
+          "after": false
+        },
+        {
+          "input": "ABC",
+          "before": true,
+          "after": false
+        },
+        {
+          "input": "42",
+          "before": true,
+          "after": true
+        }
+      ]
+    }
+  ],
+  "cases": 16,
+  "baseline_failures": 7,
+  "final_failures": 0,
+  "target_execution": false
+}

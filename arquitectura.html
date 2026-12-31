@@ -57,7 +57,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="pytest32">Pruebas de Python</option><option value="review31">Decisiones en el panel</option><option value="hook30">Avisos de CI</option><option value="repair29">Diagnóstico de CI</option><option value="actions28">Prueba de Actions</option><option value="ci27">Pruebas de GitHub</option><option value="audit26">Verificar el borrador</option><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="data33">Texto, listas y validación</option><option value="pytest32">Pruebas de Python</option><option value="review31">Decisiones en el panel</option><option value="hook30">Avisos de CI</option><option value="repair29">Diagnóstico de CI</option><option value="actions28">Prueba de Actions</option><option value="ci27">Pruebas de GitHub</option><option value="audit26">Verificar el borrador</option><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -82,7 +82,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas ejecutables</a> usan variantes conocidas de la calculadora. Los <a href="#batch24">cambios coordinados</a> se comprueban con ejemplos sin ejecutar el proyecto.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. En la <a href="#draft25">fase 25</a> la CLI creó el <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/3">borrador #3</a> con autorización expresa y evitó duplicarlo. Nada se fusionó.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#pytest32">Probar un proyecto Python</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#data33">Probar texto y listas</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -521,6 +521,34 @@ caso18.onchange();
 <p><a href="reports/phase18/python.json" download>Python · 70 paquetes</a> · <a href="reports/phase18/npm.json" download>Panel · 104 paquetes</a></p>
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
+</section>
+<section id="data33"><small>FASE 33 · DATOS EN PYTHON</small>
+<h2>¿Qué operación necesita cada dato?</h2>
+<p>Leer la tabla de <a href="#pytest32">pytest</a> → Comparar operaciones → Verificar la elección de Qwen → Revisión local.</p>
+<div class="box"><h3>Catálogo de productos · 9/16 → 16/16</h3>
+<p>Elige uno de los 16 ejemplos. Los puntos medios representan espacios para que puedas ver qué cambia.</p>
+<label for="case33">Entrada</label> <select id="case33"></select>
+<p><output id="result33" for="case33" aria-live="polite"></output></p>
+<p id="reason33"></p></div>
+<p>Qwen acertó al ordenar las cantidades en el primer intento. El verificador rechazó dos propuestas que cambiaban las etiquetas a minúsculas o aceptaban solo letras. Al recibir la incidencia y el significado de cada opción, Qwen eligió los tres cambios correctos. <a href="reports/phase33/validation.json">Ver las propuestas y los resultados</a>.</p>
+<details><summary>Cómo repetir la prueba en tu equipo</summary>
+<p>Desde la raíz del proyecto con Ollama y Qwen 2.5 7B disponibles, ejecuta en PowerShell la orden para etiquetas. Sustituye <code>labels</code> en ambas rutas por <code>quantities</code> o <code>codes</code> para los otros ejemplos.</p>
+<pre>.venv\Scripts\automaintainer propose --repo examples/catalog --issue examples/catalog-issues/labels.json --pytest-file tests/test_labels.py</pre>
+<p>El agente lee de 4 a 24 pares de entrada y resultado. Comprueba operaciones conocidas sobre texto o listas de enteros. Si varias opciones encajan, pide ejemplos más precisos. La verificación es local y no ejecuta el paquete. Las tres propuestas requieren una decisión humana.</p></details>
+<script>
+(()=>{
+const cases=[["Etiquetas", "  Tea  ", "Tea  ", "Tea"], ["Etiquetas", "Rice ", "Rice ", "Rice"], ["Etiquetas", "  Ice cream", "Ice cream", "Ice cream"], ["Etiquetas", "  ", "", ""], ["Etiquetas", "Milk", "Milk", "Milk"], ["Cantidades", [4, 1, 3], [3, 1, 4], [1, 3, 4]], ["Cantidades", [2, 2, 1], [1, 2, 2], [1, 2, 2]], ["Cantidades", [], [], []], ["Cantidades", [0, -3, 2], [2, -3, 0], [-3, 0, 2]], ["Cantidades", [1, 2], [2, 1], [1, 2]], ["Códigos", "A12", true, false], ["Códigos", "007", true, true], ["Códigos", "", false, false], ["Códigos", "12-3", false, false], ["Códigos", "ABC", true, false], ["Códigos", "42", true, true]];
+const pick=document.getElementById("case33");
+const show=v=>typeof v==="boolean"?(v?"válido":"no válido"):JSON.stringify(v).replaceAll(" ","·");
+cases.forEach(([kind,input],index)=>pick.add(new Option(kind+" · "+show(input),String(index))));
+function update(){
+ const [kind,input,before,after]=cases[pick.selectedIndex];
+ document.getElementById("result33").textContent="Antes: "+show(before)+" → Propuesta: "+show(after);
+ document.getElementById("reason33").textContent=kind==="Etiquetas"?"Se quitan los espacios de ambos extremos y se conservan los interiores.":kind==="Cantidades"?"Se ordena de menor a mayor sin perder duplicados. Invertir el orden no siempre funciona.":"Se exigen uno o más dígitos. Los ceros iniciales son válidos.";
+}
+pick.addEventListener("change",update);update();
+})();
+</script>
 </section>
 <section id="pytest32"><small>FASE 32 · PYTHON Y PYTEST</small>
 <h2>¿Se puede reservar la última unidad?</h2>

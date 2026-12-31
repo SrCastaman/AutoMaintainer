@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect labels in catalog",
+  "body": "In src/catalog/labels.py the function clean_label should remove spaces from both ends of a product label and preserve inner spaces."
+}

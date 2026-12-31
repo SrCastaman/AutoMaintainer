@@ -74,6 +74,17 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "data33") {
+        assert.equal(await p.locator("#case33 option").count(), 16);
+        for (const [index, expected] of [
+          [0, 'Antes: "Tea··" → Propuesta: "Tea"'],
+          [5, "Antes: [3,1,4] → Propuesta: [1,3,4]"],
+          [10, "Antes: válido → Propuesta: no válido"],
+        ]) {
+          await p.locator("#case33").selectOption({ index });
+          assert.equal(await p.locator("#result33").textContent(), expected);
+        }
+      }
       if (id === "pytest32") {
         for (const [index, before, after] of [
           [0, "rechazado", "aceptado"],

@@ -45,9 +45,12 @@ class Example(Model):
     expected: Integer | StrictBool | Literal["ValueError"]
 
 
-class Checks(Model):
+class FunctionSpec(Model):
     path: str = Field(max_length=180, pattern=r"^(?:[a-zA-Z0-9_-]+/)*[a-zA-Z0-9_-]+\.py$")
     function: str = Field(max_length=80, pattern=r"^[a-zA-Z_][a-zA-Z_0-9]*$")
+
+
+class Checks(FunctionSpec):
     cases: list[Example] = Field(min_length=4, max_length=24)
 
 
@@ -207,7 +210,7 @@ def expression(source: str, name: str) -> tuple[str, str, str]:
     return left, right, symbol
 
 
-def inspect(root: Path, issue: Issue, checks: Checks) -> Target:
+def checked_source(root: Path, issue: Issue, checks: FunctionSpec) -> str:
     require(len(issue.body) <= 1200)
     path = checks.path
     policy = load_policy(root)
@@ -225,13 +228,20 @@ def inspect(root: Path, issue: Issue, checks: Checks) -> Target:
         bool(re.search(r"(?<![\w./-])" + re.escape(path) + r"(?![\w/-])", issue.body))
         and bool(re.search(r"\b" + re.escape(checks.function) + r"\b", issue.body))
     )
-    require(len({(c.a, c.b) for c in checks.cases}) == len(checks.cases))
     source = next(
         (s for p, s in sources(root, 250000, python_only=True) if p.as_posix() == path), ""
     ).replace("\r\n", "\n")
     require(
         bool(source) and source.isascii() and all(ch.isprintable() or ch in "\n\t" for ch in source)
     )
+    return source
+
+
+def inspect(root: Path, issue: Issue, checks: Checks) -> Target:
+    require(len({(c.a, c.b) for c in checks.cases}) == len(checks.cases))
+    source = checked_source(root, issue, checks)
+    path = checks.path
+    policy = load_policy(root)
     left, right, original, branch = structure(source, checks.function)
     examples = branch.transform(checks, left, right) if branch else checks.cases
     options = [
