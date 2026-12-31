@@ -74,6 +74,29 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "retry40") {
+        const trial = JSON.parse(
+          readFileSync("../reports/phase40/validation.json", "utf8"),
+        );
+        const first = trial.failed_attempt;
+        const rows = [
+          first.baseline,
+          first.candidate,
+          trial.pytest_report.candidate,
+        ];
+        for (let index = 0; index < trial.cases; index++) {
+          await p.locator("#case40").selectOption({ index });
+          const lines = await p.locator("#rows40 p").allTextContents();
+          assert.equal(lines.length, 3);
+          rows.forEach((row, i) =>
+            assert.ok(
+              lines[i].endsWith(row[index] === "passed" ? "Pasa" : "Falla"),
+            ),
+          );
+          assert.ok(lines[1].includes(first.expression));
+          assert.ok(lines[2].includes(trial.replacement));
+        }
+      }
       if (id === "qa39") {
         const rows = JSON.parse(
           readFileSync("../reports/phase39/validation.json", "utf8"),

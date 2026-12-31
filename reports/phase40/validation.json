@@ -1,0 +1,83 @@
+{
+  "first_response": "seeded incorrect expression",
+  "second_response": "live local Ollama",
+  "replacement": "days >= minimum",
+  "validation": "DOCKER_PYTEST",
+  "pytest_report": {
+    "image": "docker.io/library/python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",
+    "pytest": "9.2.0",
+    "baseline": [
+      "failed",
+      "passed",
+      "passed",
+      "failed",
+      "passed"
+    ],
+    "candidate": [
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed"
+    ]
+  },
+  "attempts": 2,
+  "failed_attempt": {
+    "image": "docker.io/library/python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0",
+    "pytest": "9.2.0",
+    "baseline": [
+      "failed",
+      "passed",
+      "passed",
+      "failed",
+      "passed"
+    ],
+    "candidate": [
+      "passed",
+      "passed",
+      "failed",
+      "passed",
+      "failed"
+    ],
+    "expression": "days == minimum",
+    "failed_rows": [
+      [
+        31,
+        30,
+        true
+      ],
+      [
+        7,
+        5,
+        true
+      ]
+    ],
+    "regressions": [
+      3,
+      5
+    ]
+  },
+  "status": "WAITING_FOR_APPROVAL",
+  "model": "qwen2.5:7b",
+  "diff": "diff --git a/eligibility.py b/eligibility.py\nindex b8b9fc5..327f107 100644\n--- a/eligibility.py\n+++ b/eligibility.py\n@@ -1,2 +1,2 @@\n def eligible(days, minimum):\n-    return days > minimum\n+    return days >= minimum\n",
+  "files": [
+    "eligibility.py"
+  ],
+  "functions": [
+    {
+      "path": "eligibility.py",
+      "function": "eligible",
+      "cases": 5,
+      "before_failures": 2,
+      "after_failures": 0
+    }
+  ],
+  "cases": 5,
+  "baseline_failures": 2,
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "review": "APPROVED",
+  "publication_allowed": false
+}

@@ -246,3 +246,99 @@ def test_reject_docker_inside_target(tmp_path, monkeypatch):
     )
     with pytest.raises(OSError):
         isolated.docker(b"data", tmp_path)
+
+
+@pytest.mark.parametrize(
+    "scenario,models,runs",
+    [
+        ("corrected", 2, 4),
+        ("first_pass", 1, 2),
+        ("exhausted", 2, 2),
+        ("unchanged", 2, 4),
+        ("unsafe", 1, 0),
+        ("drift", 1, 2),
+        ("infra", 1, 1),
+        ("mismatch", 1, 2),
+        ("version", 2, 4),
+        ("static_only", 0, 0),
+        ("no_optin", 1, 0),
+        ("final_failure", 2, 4),
+    ],
+)
+def test_retry(workspace, monkeypatch, scenario, models, runs):
+    from automaintainer import isolated
+
+    root, setup = workspace
+    args = setup("threshold", "")
+    monkeypatch.delenv("AM_QA_RUNTIME", raising=False)
+    first = {
+        "first_pass": "days >= minimum",
+        "unchanged": "days > minimum",
+        "unsafe": "abs(days) >= minimum",
+    }.get(scenario, "days == minimum")
+    second = first if scenario == "exhausted" else "days >= minimum"
+    prompts = []
+
+    def send(client, request, **kwargs):
+        prompts.append(json.loads(json.loads(request.content)["messages"][1]["content"]))
+        reply = [first, second][len(prompts) - 1]
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "done": True,
+                "prompt_eval_count": 5,
+                "eval_count": 2,
+                "message": {"content": json.dumps({"expression": reply})},
+            },
+        )
+
+    monkeypatch.setattr(httpx.Client, "send", send)
+    snapshots = []
+    monkeypatch.setattr(isolated, "payload", lambda name, source, test: source.encode())
+
+    def run(data, root):
+        snapshots.append(data)
+        if scenario == "infra":
+            raise OSError()
+        if scenario == "drift" and len(snapshots) == 2:
+            (root / "eligibility.py").write_bytes(data)
+        failures = (
+            [0, 3] if b"days > minimum" in data else [2, 4] if b"days == minimum" in data else []
+        )
+        if scenario == "mismatch" and len(snapshots) == 2:
+            failures = [1, 4]
+        if scenario == "final_failure" and len(snapshots) == 4:
+            failures = [4]
+        version = "9.1.0" if scenario == "version" and len(snapshots) > 2 else "9.2.0"
+        return json.dumps(
+            {"pytest": version, "rows": ["failed" if i in failures else "passed" for i in range(5)]}
+        ).encode()
+
+    monkeypatch.setattr(isolated, "docker", run)
+    flags = ["--expression"]
+    if scenario != "static_only":
+        flags.append("--run-isolated")
+    if scenario != "no_optin":
+        flags.append("--retry")
+    runner = CliRunner()
+    result = runner.invoke(app, ["propose", *flags, *args])
+    assert (len(prompts), len(snapshots)) == (models, runs), result.output
+    if scenario not in ("corrected", "first_pass", "unchanged"):
+        assert result.exit_code == 2, result.output
+        return
+    assert result.exit_code == 0, result.output
+    report = json.loads(result.stdout)
+    assert report["attempts"] == models and report["publication_allowed"] is False
+    assert report["replacement"] == second
+    if scenario == "corrected":
+        assert prompts[1]["failed_attempt"] == {
+            "expression": first,
+            "failed_rows": [[31, 30, True], [7, 5, True]],
+            "regressions": [3, 5],
+        }
+        assert snapshots[0] == snapshots[2]
+        decision = ["decide", report["id"], "--approve", *args, "--replacement"]
+        assert runner.invoke(app, [*decision, first]).exit_code == 2
+        assert runner.invoke(app, [*decision, second]).exit_code == 0
+        assert len(snapshots) == 4

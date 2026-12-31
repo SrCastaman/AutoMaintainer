@@ -503,3 +503,17 @@ Adding `--run-isolated` authorizes execution of the selected module and test tab
 Look for `validation=DOCKER_PYTEST` and compare the ordered baseline and candidate rows in `pytest_report`. The original must reproduce the predicted failures in the same positions and the proposal must pass every row. Skips, collection errors, Docker failures and timeouts block the proposal. There is no host fallback. Omit the flag for STATIC_EXAMPLES. Setting AM_QA_RUNTIME to disabled blocks the Docker replay. Review and approve with the phase 38 command only after inspecting the actual diff. Approval rechecks inputs without executing the tests again.
 
 The five synthetic trials used pytest 9.2.0 and ten containers. Passing rows increased from 13/25 to 25/25. These are the same examples used to generate the proposals. No independent coverage of other inputs is implied.
+
+## Phase 40 — One optional correction from pytest feedback
+
+Use the phase 39 prerequisites. Only enable the retry if you authorize isolated execution of a structurally valid first expression that is predicted to fail some examples.
+
+```text
+automaintainer propose --repo repo --issue issue.json --pytest-file test_eligibility.py --expression --run-isolated --retry
+```
+
+A passing first proposal follows the normal two-container path. For a failing expression the verifier first enforces the restricted grammar, types and bounds. Changed code must pass the diff and policy checks. Docker runs the original and the failed proposal separately. All row outcomes must match static predictions before the agent asks the local model for one revision. Feedback includes the attempted expression, failed inputs with expected values and one-based indices of previously passing rows that failed. It excludes raw container output.
+
+The revised expression must pass static checks and a fresh pair of Docker runs. Original outcomes, image and pytest version must match across both pairs. Unsupported expressions, repository drift, infrastructure failures, inconsistent reports and exhausted retries stop the operation. Only the final verified replacement is eligible for the phase 38 local decision. The CLI reports attempts and failed_attempt on success. No retry is requested by default.
+
+Run `python scripts/trial_retry.py` to reproduce the [controlled regression trial](reports/phase40/validation.json) with Docker and Ollama. The script supplies an intentionally wrong first response, then requests the correction from local Qwen. Both the original and the seeded attempt passed three rows but the latter broke rows 3 and 5. The corrected expression passed all five. This demonstrates feedback handling on the supplied examples, not general model accuracy.

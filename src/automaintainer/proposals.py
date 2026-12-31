@@ -371,11 +371,14 @@ def ask(
 
 
 def generate_expression(
-    state: ExecutionState, transport: httpx.BaseTransport | None, target: Expression
+    state: ExecutionState,
+    transport: httpx.BaseTransport | None,
+    target: Expression,
+    feedback: dict[str, Any] | None = None,
 ) -> Expression:
     if not state.plan:
         raise ValueError("Missing plan")
-    request = {
+    request: dict[str, Any] = {
         "model": MODEL,
         "stream": False,
         "format": {
@@ -397,12 +400,17 @@ def generate_expression(
                         "requirement": state.plan.steps[0],
                         "parameters": target.params,
                         "current": target.original,
+                        **({"failed_attempt": feedback} if feedback else {}),
                         "examples": [[c.a, c.b, c.expected] for c in target.examples],
                     }
                 ),
             },
         ],
     }
+    if feedback:
+        request["messages"][0]["content"] += (
+            " Revise the failed attempt. Each failed row lists the two inputs and expected output. Fix all failures and preserve passing rows."
+        )
     data = json.loads(ask(state, transport, request))
     require(
         isinstance(data, dict)
@@ -462,6 +470,8 @@ def verified_diff(
     state: ExecutionState,
     items: tuple[Target | Transform | Rule | BranchTarget | LoopTarget | Expression, ...],
     changes: list[Change],
+    *,
+    diagnostic: bool = False,
 ) -> str:
     if not state.plan or not state.repository:
         raise ValueError("Missing plan")
@@ -476,7 +486,7 @@ def verified_diff(
             updated = rewrite(updated, change)
         for t, change in pairs:
             if isinstance(t, Expression):
-                require(change == t.change())
+                require(change == t.change(diagnostic=diagnostic))
                 continue
             if isinstance(t, LoopTarget):
                 require(change == t.change(t.solution) and t.failures(t.original) > 0)
@@ -573,7 +583,10 @@ def propose(
     confirm: Callable[[], None] | None = None,
     expression: bool = False,
     run_isolated: bool = False,
+    retry: bool = False,
 ) -> dict[str, Any]:
+    require(not retry or run_isolated)
+    diagnostic_report: dict[str, Any] = {}
     require(not run_isolated or expression)
     replay_result: dict[str, Any] = {}
     require(not (checks and live))
@@ -616,7 +629,57 @@ def propose(
         require(not store.cancelled(state.id))
         changes = []
         if expression and isinstance(items[0], Expression):
-            items = (generate_expression(state, transport, items[0]),)
+            original = items[0]
+            attempt = generate_expression(state, transport, original)
+            if retry and attempt.failures(attempt.solution):
+                from .isolated import replay
+
+                record(state, stage, start, "GENERATED")
+                stage = "PYTEST_DIAGNOSTIC"
+                start = time_ns()
+                if attempt.solution != attempt.original:
+                    verified_diff(
+                        state, (attempt,), [attempt.change(diagnostic=True)], diagnostic=True
+                    )
+
+                def ensure_current() -> None:
+                    require(
+                        not store.cancelled(state.id)
+                        and collect(root, issue, checks, True) == initial
+                        and stamp(root, issue, live, initial) == before
+                    )
+
+                ensure_current()
+                diagnostic_report = replay(
+                    root, attempt, lambda: store.cancelled(state.id), diagnostic=True
+                )
+                failed = diagnostic_report["candidate"]
+                feedback = {
+                    "expression": attempt.solution,
+                    "failed_rows": [
+                        [c.a, c.b, c.expected]
+                        for c, row in zip(attempt.examples, failed, strict=True)
+                        if row == "failed"
+                    ],
+                    "regressions": [
+                        i
+                        for i, (a, b) in enumerate(
+                            zip(diagnostic_report["baseline"], failed, strict=True), 1
+                        )
+                        if a == "passed" and b == "failed"
+                    ],
+                }
+                diagnostic_report.update(feedback)
+                record(state, stage, start, "FAILED_ROWS")
+                stage = "RETRY"
+                start = time_ns()
+                ensure_current()
+                attempt = generate_expression(state, transport, original, feedback)
+                if attempt.failures(attempt.solution):
+                    raise InvalidExamples(
+                        "Retry exhausted. The second expression still fails examples."
+                    )
+            items = (attempt,)
         for target in items:
             require(not store.cancelled(state.id))
             if isinstance(target, Expression):
@@ -650,6 +713,13 @@ def propose(
                     and stamp(root, issue, live, initial) == before
                 )
                 replay_result = replay(root, items[0], lambda: store.cancelled(state.id))
+                if diagnostic_report:
+                    require(
+                        all(
+                            replay_result[k] == diagnostic_report[k]
+                            for k in ("baseline", "image", "pytest")
+                        )
+                    )
             state.trace.tests = ["FAIL", "PASS"]
             record(state, stage, start, "VERIFIED")
             stage = "REVIEW"
@@ -722,6 +792,11 @@ def propose(
             else {}
         ),
         **({"pytest_report": replay_result} if run_isolated else {}),
+        **(
+            {"attempts": 2 if diagnostic_report else 1, "failed_attempt": diagnostic_report or None}
+            if retry
+            else {}
+        ),
         "id": state.id,
         "status": state.status,
         "model": MODEL,

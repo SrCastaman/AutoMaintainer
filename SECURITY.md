@@ -56,3 +56,7 @@ The phase 39 runner is separate from the calculator fixture runner. Only pass --
 After static checks, the runner streams the selected source, test and pure Python test tooling from the development environment through stdin. It uses no host mounts, network access, repository configuration, inherited application tokens or plugin auto-loading. The pinned image runs Python in isolated mode as UID/GID 65534 with a read-only root, a 48 MiB temporary filesystem, dropped capabilities, no new privileges, 16 PIDs, 256 MiB memory and half a CPU. Each Docker call has a 30-second execution timeout. Forced cleanup is best effort when the client fails. Inspect leftover containers with `docker ps -a --filter name=am-qa-` after a daemon outage. Cancellation is cooperative between runs.
 
 The output contains the proposed diff and row outcomes. Protect it as repository data. The runner does not grant write or publication rights. Docker replay does not validate the rest of the checkout, its deployment environment or behavior beyond the supplied examples.
+
+## Diagnostic execution and retries
+
+Adding --retry to --expression --run-isolated authorizes at most two model calls and four Docker runs. It permits a failing but structurally validated first expression inside the same isolation boundary for diagnosis. Untrusted logs are never forwarded to the model. The successful CLI response can include the failed expression and example data. Protect it like the diff. This option grants no additional host or publication privileges.

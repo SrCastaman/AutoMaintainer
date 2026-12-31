@@ -1,6 +1,5 @@
 """Opt-in pytest replay for validated expression pairs, never a host fallback."""
 
-import ast
 import hashlib
 import io
 import json
@@ -18,7 +17,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory, gettempdir
 from typing import Any
 
-from .expressions import Expression, evaluate
+from .expressions import Expression
 from .operators import require
 from .patches import rewrite
 from .qa import IMAGE
@@ -138,7 +137,9 @@ def docker(data: bytes, root: Path) -> bytes:
             raise
 
 
-def replay(root: Path, target: Expression, cancelled: Callable[[], bool]) -> dict[str, Any]:
+def replay(
+    root: Path, target: Expression, cancelled: Callable[[], bool], *, diagnostic: bool = False
+) -> dict[str, Any]:
     require(os.getenv("AM_QA_RUNTIME", "local") in ("local", "docker"))
     checks = target.checks
     require(not Path(gettempdir()).resolve().is_relative_to(root.resolve()))
@@ -150,19 +151,19 @@ def replay(root: Path, target: Expression, cancelled: Callable[[], bool]) -> dic
     )
     require(bool(test) and hashlib.sha256(test.encode()).hexdigest() == checks.test_digest)
     require(not re.search(r"coding[:=]", "\n".join(test.splitlines()[:2])))
-    updated = rewrite(target.source, target.change())
-    node = ast.parse(target.original, mode="eval").body
-    expected = [
-        "passed"
-        if evaluate(node, dict(zip(target.params, (c.a, c.b), strict=True))) == c.expected
-        else "failed"
-        for c in target.examples
-    ]
+    expected = target.outcomes(target.original)
+    candidate = target.outcomes(target.solution)
+    require(("failed" in candidate) == diagnostic)
+    updated = (
+        target.source
+        if diagnostic and target.original == target.solution
+        else rewrite(target.source, target.change(diagnostic=diagnostic))
+    )
     require("failed" in expected)
     result: dict[str, Any] = {"image": IMAGE}
     for stage, source, rows in (
         ("baseline", target.source, expected),
-        ("candidate", updated, ["passed"] * len(expected)),
+        ("candidate", updated, candidate),
     ):
         require(not cancelled())
         report = json.loads(docker(payload(name, source, test), root))

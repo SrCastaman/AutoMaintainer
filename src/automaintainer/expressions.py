@@ -55,6 +55,9 @@ class Expression:
         return self.checks.cases
 
     def failures(self, text: str) -> int:
+        return self.outcomes(text).count("failed")
+
+    def outcomes(self, text: str) -> list[str]:
         require(bool(re.fullmatch(r"[a-zA-Z0-9_ ()+*!=<>-]{1,160}", text)))
         try:
             node = ast.parse(text, mode="eval").body
@@ -62,15 +65,15 @@ class Expression:
             raise ValueError("Invalid expression") from exc
         require(sum(1 for _ in ast.walk(node)) <= 32)
         require({n.id for n in ast.walk(node) if isinstance(n, ast.Name)} == set(self.params))
-        failed = 0
+        rows = []
         for c in self.examples:
             value = evaluate(node, {self.params[0]: c.a, self.params[1]: c.b})
             require(type(value) is type(c.expected))
-            failed += value != c.expected
-        return failed
+            rows.append("passed" if value == c.expected else "failed")
+        return rows
 
-    def change(self) -> Change:
-        require(self.failures(self.solution) == 0)
+    def change(self, *, diagnostic: bool = False) -> Change:
+        require((self.failures(self.solution) > 0) == diagnostic)
         edit = Change(path=self.checks.path, before=self.original, after=self.solution)
         updated = rewrite(self.source, edit)
         require(shape(updated, self.checks.function) == (self.params, self.solution))

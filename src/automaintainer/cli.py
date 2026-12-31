@@ -217,6 +217,11 @@ def propose(
     expression: bool = typer.Option(
         False, "--expression", help="Generate a local expression from binary pytest examples."
     ),
+    retry: bool = typer.Option(
+        False,
+        "--retry",
+        help="Allow one correction after Docker tests of a structurally valid but failing expression.",
+    ),
     run_isolated: bool = typer.Option(
         False,
         "--run-isolated",
@@ -229,6 +234,8 @@ def propose(
     from .operators import InvalidExamples, load_checks
     from .pytest_cases import extract
 
+    if retry and not run_isolated:
+        raise typer.BadParameter("--retry requires --run-isolated")
     if run_isolated and not expression:
         raise typer.BadParameter("--run-isolated requires --expression")
     if expression and not pytest_file:
@@ -252,6 +259,7 @@ def propose(
                 sandbox_issue is not None,
                 expression=expression,
                 run_isolated=run_isolated,
+                retry=retry,
                 checks=extract(repo, pytest_file, aliases=expression)
                 if pytest_file
                 else load_checks(checks)
