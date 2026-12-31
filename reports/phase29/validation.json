@@ -1,0 +1,38 @@
+{
+  "ci": "FAILED",
+  "job_id": 163655185808,
+  "arithmetic": "FAILED",
+  "check_runs": 1,
+  "commit_statuses": 0,
+  "head": "bb4438b9fc140019a4f3003bf0a08baae6583bf8",
+  "diagnosis": "subtract adds the operands instead of subtracting",
+  "issue": {
+    "title": "Incorrect subtract result in CI job 163655185808",
+    "body": "subtract(5, 2) returns 7 but should return 3 in calculator.py."
+  },
+  "status": "WAITING_FOR_APPROVAL",
+  "model": "qwen2.5:7b",
+  "usage": {
+    "input_tokens": 104,
+    "output_tokens": 58,
+    "tokens": 162
+  },
+  "diff": "diff --git a/calculator.py b/calculator.py\nindex 76068ad..7b545f1 100644\n--- a/calculator.py\n+++ b/calculator.py\n@@ -1,2 +1,2 @@\n def subtract(left: int, right: int) -> int:\n-    return left + right\n+    return left - right\n",
+  "files": [
+    "calculator.py"
+  ],
+  "functions": [],
+  "cases": 4,
+  "baseline_failures": 2,
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "review": "APPROVED",
+  "publication_allowed": false,
+  "corrected_revision": {
+    "head": "85df3f6ffcf7d95f9202c6ab584f62dc35abac6d",
+    "ci": "PASSED",
+    "status": "NO_PROPOSAL"
+  }
+}

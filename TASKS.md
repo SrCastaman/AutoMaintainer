@@ -53,3 +53,4 @@ COMPLETED AM-054 Phase 25 Sandbox draft CLI and live publication
 COMPLETED AM-055 Phase 26 read-only Sandbox draft verification
 COMPLETED AM-056 Phase 27 public Sandbox CI and conflict checks
 COMPLETED AM-057 Phase 28 isolated Sandbox GitHub Actions failure and recovery
+COMPLETED AM-058 Phase 29 on-demand Sandbox CI diagnosis and local proposal

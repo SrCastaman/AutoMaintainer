@@ -35,6 +35,7 @@ def ci_summary(client: httpx.Client, head: str, *, arithmetic: bool = False) -> 
             and response["total_count"] == len(entries) <= 100
         )
     signals = set()
+    job_id = None
     job = "MISSING"
     if arithmetic:
         matches = [
@@ -45,6 +46,7 @@ def ci_summary(client: httpx.Client, head: str, *, arithmetic: bool = False) -> 
         require(len(matches) <= 1)
         if matches:
             run = matches[0]
+            job_id = run.get("id")
             job = (
                 "PENDING"
                 if run["status"] != "completed"
@@ -70,6 +72,7 @@ def ci_summary(client: httpx.Client, head: str, *, arithmetic: bool = False) -> 
     priority = ("FAILED", "PENDING", "INCONCLUSIVE", "PASSED")
     return {
         "ci": next((item for item in priority if item in signals), "NO_CHECKS"),
+        **({"job_id": job_id} if arithmetic and type(job_id) is int else {}),
         **({"arithmetic": job} if arithmetic else {}),
         "check_runs": len(runs),
         "commit_statuses": len(statuses),

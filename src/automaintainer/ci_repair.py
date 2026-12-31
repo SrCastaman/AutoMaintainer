@@ -1,0 +1,70 @@
+"""Reproduce the known Sandbox arithmetic failure at an immutable revision."""
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from .audit_draft import ci_summary
+from .domain import Issue
+from .drafts import oid
+from .patches import BENCHMARK
+from .proposals import guard, propose
+from .qa import BASE
+from .research import revision
+from .sandbox import REPO_ID, fetch, require
+from .workflow import Store
+
+WORKFLOW = "57e50c64f35993e52e8614b239e4d56d53f0cc65351de902777eb32623cd0163"
+STEP = "Check four cases without importing repository code"
+
+
+def repair(
+    root: Path,
+    store: Store,
+    github: httpx.BaseTransport | None = None,
+    model: httpx.BaseTransport | None = None,
+) -> dict[str, Any]:
+    head = oid(revision(root) or "")
+    with httpx.Client(
+        base_url="https://api.github.com", trust_env=False, timeout=12, transport=github
+    ) as client:
+        require(fetch(client, "")["id"] == REPO_ID)
+        summary = ci_summary(client, head, arithmetic=True)
+        if summary["arithmetic"] != "FAILED":
+            return {**summary, "head": head, "status": "NO_PROPOSAL", "publication_allowed": False}
+        job_id = summary["job_id"]
+        require(type(job_id) is int and job_id > 0)
+        job = fetch(client, f"/actions/jobs/{job_id}")
+        require(
+            job["id"] == job_id
+            and job["head_sha"] == head
+            and job["head_branch"] == "automaintainer/phase28-ci"
+            and job["workflow_name"] == "Sandbox arithmetic"
+            and job["conclusion"] == "failure"
+        )
+        require(
+            [step["name"] for step in job["steps"] if step["conclusion"] == "failure"] == [STEP]
+        )
+        workflow = fetch(client, f"/contents/.github/workflows/calculator.yml?ref={head}", True)
+        require(hashlib.sha256(workflow.encode()).hexdigest() == WORKFLOW)
+        require(fetch(client, f"/contents/calculator.py?ref={head}", True) == BASE)
+        guard(root)
+        require(revision(root) == head)
+        issue = Issue(
+            title=f"Incorrect subtract result in CI job {job_id}",
+            body=BENCHMARK.removeprefix("Reproduce: "),
+        )
+
+        def confirm() -> None:
+            require(ci_summary(client, head, arithmetic=True) == summary and revision(root) == head)
+
+        proposal = propose(root, issue, store, transport=model, confirm=confirm)
+        return {
+            **summary,
+            "head": head,
+            "diagnosis": "subtract adds the operands instead of subtracting",
+            "issue": issue.model_dump(exclude_defaults=True),
+            **proposal,
+        }

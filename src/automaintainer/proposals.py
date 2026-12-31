@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+from collections.abc import Callable
 from pathlib import Path
 from time import time_ns
 from typing import Any
@@ -239,6 +240,7 @@ def propose(
     live: bool = False,
     transport: httpx.BaseTransport | None = None,
     checks: Checks | Batch | None = None,
+    confirm: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
     require(not (checks and live))
     require(
@@ -312,6 +314,8 @@ def propose(
         if live:
             require(issue.issue_number is not None)
             require(sandbox_issue(root, issue.issue_number or 0) == issue)
+        if confirm:
+            confirm()
         require(collect(root, issue, checks) == items)
         require(stamp(root, issue, live, items) == before)
         if os.getenv("AM_STORE_DIFFS") == "1":

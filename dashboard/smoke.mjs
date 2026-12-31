@@ -142,6 +142,8 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("repair29");
+  assert.match(await p.locator("#repair29").innerText(), /NO_PROPOSAL/);
   await openTopic("actions28");
   assert.match(await p.locator("#actions28").innerText(), /FAILED[\s\S]*PASSED/);
   await openTopic("ci27");

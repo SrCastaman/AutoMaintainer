@@ -300,6 +300,37 @@ def decide(
 
 
 @app.command()
+def sandbox_repair(repo: Path = typer.Option(...)) -> None:
+    """Inspect one checked-out Sandbox revision and propose a local fix for a verified CI failure."""
+    from .ci_repair import repair
+
+    try:
+        with closing(database(repo)) as store:
+            result = repair(repo, store)
+    except (
+        ValueError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        OSError,
+        IndexError,
+        httpx.HTTPError,
+        subprocess.SubprocessError,
+    ):
+        raise typer.BadParameter(
+            "No verified CI repair. Check the revision, GitHub job and quota, policy and local Qwen."
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
+    if result["status"] == "WAITING_FOR_APPROVAL":
+        typer.echo(
+            "Human decision required. Save the issue object as JSON for local decide --issue. Publication disabled.",
+            err=True,
+        )
+    elif result["ci"] != "PASSED":
+        raise typer.Exit(1)
+
+
+@app.command()
 def sandbox_ci(head: str) -> None:
     """Check the Sandbox arithmetic job at a full commit SHA without credentials."""
     from .audit_draft import sandbox_ci

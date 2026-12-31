@@ -379,3 +379,11 @@ automaintainer sandbox-ci 85df3f6ffcf7d95f9202c6ab584f62dc35abac6d
 The [first job](https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061) failed (exit 1). The [second](https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864915468) passed (exit 0). Exit 2 means unavailable or ambiguous evidence, including public quota exhaustion. The CLI requires a unique GitHub Actions job named Signed subtraction and successful aggregate results. Names do not authenticate workflow contents.
 
 The [workflow](reports/phase28/calculator.yml) runs only on pushes to automaintainer/phase28-ci. It maps two exact source fixtures to trusted operators and checks four cases without importing target code. These results do not cover PR #3 or main. The passing result was collected through the same Python checker using an authorized in-memory Sandbox transport after the anonymous quota ran out. No credentials are required by the CLI.
+
+## Phase 29 — From a failed job to local review
+
+Use a separate detached checkout of the Sandbox at bb4438b9fc140019a4f3003bf0a08baae6583bf8 for the historical failure or 85df3f6ffcf7d95f9202c6ab584f62dc35abac6d for the passing control. From the activated project environment, run `automaintainer sandbox-repair --repo PATH` with local Ollama qwen2.5:7b, autonomy level 2 and a writable AM_DB outside the checkout. The command inspects one revision per invocation. It does not subscribe to webhooks or deduplicate repeated runs.
+
+The command checks the public job, failing step, workflow digest and exact calculator source. It uses a fixed issue for this known failure, without feeding logs to Qwen. It checks CI again before saving a local proposal. Exit 0 means WAITING_FOR_APPROVAL or successful CI with NO_PROPOSAL. Exit 1 means no eligible repair and unsuccessful or incomplete checks. Exit 2 means verification or generation was unavailable.
+
+For the recorded job, use `automaintainer decide ID --repo PATH --issue reports/phase29/issue.json --approve` or `automaintainer decide ID --repo PATH --reject` with the same database. For another job, save its returned issue object instead. Decisions apply only to the local snapshot. No publication or merge is enabled. See [trial evidence](reports/phase29/validation.json).

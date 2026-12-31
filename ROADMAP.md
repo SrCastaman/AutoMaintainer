@@ -445,3 +445,7 @@ Extend the Sandbox draft audit with opt-in read-only checks for the pinned commi
 ## Phase 28 — Isolated Sandbox Actions trial
 
 Observe a failing and passing arithmetic job on two separate revisions of a dedicated branch. Preserve main and the phase 25 draft.
+
+## Phase 29 — Local CI failure diagnosis and proposed repair
+
+Inspect a specific Sandbox revision on demand. Verify the phase 28 arithmetic failure, generate a bounded Qwen edit, recheck CI and local QA, and stop for human review. Keep publication disabled.
