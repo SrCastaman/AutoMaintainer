@@ -74,6 +74,21 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "release42") {
+        const evidence = JSON.parse(
+          readFileSync("../reports/phase42/validation.json", "utf8"),
+        );
+        assert.equal(
+          await p.locator("#count42").textContent(),
+          evidence.tests.passed + " pruebas superadas",
+        );
+        assert.equal(await p.locator("#checks42 .box").count(), 3);
+        assert.equal(evidence.published, false);
+        assert.equal(
+          await p.locator("#release42 .cta").getAttribute("href"),
+          "#demo",
+        );
+      }
       if (id === "repos41") {
         const { rows } = JSON.parse(
           readFileSync("../reports/phase41/validation.json", "utf8"),

@@ -4,6 +4,10 @@ Licensed under the [Apache License 2.0](LICENSE). Third-party components retain 
 
 Local issue triage, planning and isolated patch previews for trusted samples. This is an unreleased preview. Publication is off by default. Phase 25 permits explicitly requested drafts for the fixed Sandbox calculator only.
 
+## 0.1.0 preview status
+
+The [release rehearsal](docs/release-notes.md) covers a non-editable Python installation and the separate source dashboard. See the [local evidence and remaining checks](reports/phase42/validation.json). This preview keeps public release and automatic merging disabled.
+
 ## Continuous security
 
 See the [audit thresholds, CycloneDX inventories and response guide](SECURITY.md#continuous-security). The weekly schedule and Dependabot take effect on the default branch.

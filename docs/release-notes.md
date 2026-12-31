@@ -10,9 +10,29 @@ The [controlled experiment](../reports/phase13-repeat/report.html) scored 10/20 
 
 Restart earlier dashboard instances to enable authentication. The CLI supplies the temporary password for user am. Git child processes use a restricted environment. Suspected credential exposure and selected instruction overrides trigger local controls. QA adds an opt-in Docker runtime with no automatic fallback. See [security boundaries](../SECURITY.md).
 
-## Before distribution
+## Phase 42 release rehearsal
 
-- [Windows CI passed for b77e504](https://github.com/SrCastaman/AutoMaintainer/actions/runs/52729648537). Recheck the intended release commit before distribution.
-- Review [dependency declarations](dependencies.md) and [dependency remediation](../SECURITY.md). Exclude obsolete environments and caches.
-- Obtain explicit owner approval before publication. No release, tag or merge has been created.
-- Keep live App and Langfuse support marked unverified. Remote publication remains disabled. No hostile-repository execution is supported.
+The 0.1.0 wheel contains the Python CLI, 39 package modules, metadata and Apache license. The guide, example data, helper scripts, lock files and React dashboard are checkout resources. For the dashboard use the editable installation and frontend build in the [README](../README.md). Run the following in a fresh Windows checkout with Git and Python 3.14 to check a normal installation before switching to development mode.
+
+```powershell
+py -3.14 -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-core.lock
+.\.venv\Scripts\python -m pip install --no-deps .
+.\.venv\Scripts\python -m pip check
+.\.venv\Scripts\python -I scripts/check_install.py
+.\.venv\Scripts\python -I scripts/demo.py
+```
+
+The check compares metadata, license bytes, console entry points, installed modules and dependency versions with the checkout. The five-issue demo uses a temporary database. The [rehearsal record](../reports/phase42/validation.json) identifies the local wheel by its checksum. Rebuilds can differ in archive metadata.
+
+### Scope
+
+- Local Qwen can propose restricted Python expressions. Opt-in Docker pytest compares the selected example table before and after the edit. One optional retry uses verified failures. Passing those rows does not establish accuracy on unseen inputs.
+- Signed Sandbox deliveries and an explicitly authorized draft PR were demonstrated previously. The Sandbox draft still has no CI results for its head. Other branch runs cannot certify that draft.
+- Multi-repository analysis uses separate SQLite files and read scopes. The local rehearsal simulated GitHub. Live multi-repository onboarding and live Langfuse are unverified. Keep these limitations visible in release communications.
+
+### Before distribution
+
+1. Review the final diff and run hosted verification and security workflows, including Linux Docker and CodeQL, on the exact candidate commit. The new Windows job checks the installed package before editable development tests.
+2. Repeat [security checks](../SECURITY.md) on the candidate and review [third-party declarations](dependencies.md). Verify the intended archive excludes local databases, credentials and development environments.
+3. Confirm scope and obtain owner authorization for a tag and publication. This rehearsal does not merge, publish or enable remote writes.

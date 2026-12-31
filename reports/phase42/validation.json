@@ -1,0 +1,59 @@
+{
+  "version": "0.1.0",
+  "status": "LOCAL_PREVIEW",
+  "published": false,
+  "source": "06cce29 plus phase 42 working changes",
+  "package": {
+    "file": "automaintainer-0.1.0-py3-none-any.whl",
+    "sha256": "091b566c051814b159733cddc5f623397a58c7da071a9e6bbb762f8b60ec6117",
+    "python": "3.14.10",
+    "platform": "Windows",
+    "modules": 39,
+    "pins": 70,
+    "license": "Apache-2.0",
+    "pip_check": "PASS",
+    "demo_cases_passed": 5,
+    "dashboard_in_wheel": false
+  },
+  "tests": {
+    "passed": 524,
+    "failed": 0,
+    "skipped": 0,
+    "ollama_enabled": true,
+    "docker_calculator_subset_passed": 3,
+    "ruff": "PASS",
+    "format": "PASS",
+    "mypy": "PASS"
+  },
+  "security": {
+    "python_known_advisories": 0,
+    "npm_known_advisories": 0,
+    "python_inventory": 70,
+    "npm_inventory": 104,
+    "bandit_medium_or_higher": 0,
+    "gitleaks_history_commits": 101,
+    "gitleaks_findings": 0
+  },
+  "dashboard": {
+    "clean_build": true,
+    "viewports": [
+      1280,
+      375
+    ]
+  },
+  "sandbox": {
+    "draft": 3,
+    "ci": "NO_CHECKS",
+    "writes": 0
+  },
+  "pending": [
+    "Hosted checks and CodeQL on final commit",
+    "Final distribution review",
+    "Owner approval"
+  ],
+  "unverified": [
+    "Live multi-repository GitHub App",
+    "Live Langfuse",
+    "General repository repair"
+  ]
+}

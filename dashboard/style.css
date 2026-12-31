@@ -1,4 +1,6 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+@source "./main.tsx";
+@source "./index.html";
 body {
   background: #f1f5f6;
   color: #122d39;

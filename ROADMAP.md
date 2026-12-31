@@ -497,3 +497,7 @@ Compare individual pytest rows, identify regressions and allow one opt-in model 
 ## Phase 41 — Repository isolation and revocation
 
 Support one GitHub App with a reloadable project and actor allowlist, per-event read permissions, separate delivery histories and revocation checks. Rehearse overlapping IDs and in-flight denial through signed local webhooks. [Evidence](reports/phase41/validation.json) uses simulated GitHub responses. Live onboarding of another repository and broader write permissions are outside this trial.
+
+## Phase 42 — Release rehearsal
+
+Check a fresh CLI installation, dependency inventories, local audits, the five-case demo and the dashboard. Record remaining hosted checks and distribution limits in the [release notes](docs/release-notes.md). No tag or publication.

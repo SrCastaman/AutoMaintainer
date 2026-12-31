@@ -179,14 +179,16 @@ def dashboard_rows(path: Path | None) -> list[dict[str, Any]]:
         if not has_table(db, "webhook_analysis"):
             return []
         db.row_factory = sqlite3.Row
-        extra = "NULL AS conclusion,0 AS attempts,NULL AS kind"
-        join = ""
         if has_table(db, "webhook_jobs"):
-            extra = """j.conclusion,j.attempts,CASE WHEN j.delivery IS NULL THEN NULL
-                WHEN j.head IS NULL THEN 'Issue' ELSE 'PR' END AS kind"""
-            join = "LEFT JOIN webhook_jobs j USING(delivery)"
-        rows = db.execute(f"""SELECT a.rowid AS id,number,state,model,classification,decision,tokens,created,{extra}
-            FROM webhook_analysis a {join} ORDER BY a.rowid DESC LIMIT 100""")
+            rows = db.execute("""SELECT a.rowid AS id, a.number, a.state, a.model,
+                a.classification, a.decision, a.tokens, a.created, j.conclusion, j.attempts,
+                CASE WHEN j.delivery IS NULL THEN NULL WHEN j.head IS NULL THEN 'Issue'
+                ELSE 'PR' END AS kind FROM webhook_analysis a
+                LEFT JOIN webhook_jobs j USING(delivery) ORDER BY a.rowid DESC LIMIT 100""")
+        else:
+            rows = db.execute("""SELECT rowid AS id, number, state, model, classification,
+                decision, tokens, created, NULL AS conclusion, 0 AS attempts, NULL AS kind
+                FROM webhook_analysis ORDER BY rowid DESC LIMIT 100""")
         results = []
         for row in rows:
             item = dict(row)
