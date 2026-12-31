@@ -56,3 +56,4 @@ COMPLETED AM-057 Phase 28 isolated Sandbox GitHub Actions failure and recovery
 COMPLETED AM-058 Phase 29 on-demand Sandbox CI diagnosis and local proposal
 COMPLETED AM-059 Phase 30 Actions receiver, local replay and live GitHub App delivery
 COMPLETED AM-060 Phase 31 authenticated dashboard decisions for verified Sandbox CI proposals
+COMPLETED AM-061 Phase 32 local Python operator proposals from static pytest parameter tables

@@ -74,6 +74,21 @@ try {
       .locator("#topic option")
       .evaluateAll((opts) => opts.map((o) => o.value))) {
       await openTopic(id);
+      if (id === "pytest32") {
+        for (const [index, before, after] of [
+          [0, "rechazado", "aceptado"],
+          [1, "rechazado", "aceptado"],
+          [2, "rechazado", "rechazado"],
+          [3, "rechazado", "rechazado"],
+          [4, "aceptado", "aceptado"],
+        ]) {
+          await p.locator("#case32").selectOption({ index });
+          assert.equal(
+            await p.locator("#result32").textContent(),
+            `Antes: ${before} · Propuesta: ${after} · Esperado: ${after}`,
+          );
+        }
+      }
       if (id === "batch24") {
         await p.locator("#batch24 details").evaluateAll((items) => {
           for (const item of items) item.open = true;

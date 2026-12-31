@@ -211,13 +211,19 @@ def propose(
     repo: Path = typer.Option(...),
     issue: Path | None = None,
     checks: Path | None = None,
+    pytest_file: str | None = typer.Option(
+        None, help="Repository-relative pytest file with one literal parameter table."
+    ),
     sandbox_issue: int | None = typer.Option(None, min=1),
 ) -> None:
     """Ask local Qwen for a tested Python proposal. No target writes."""
     from . import proposals
     from .operators import InvalidExamples, load_checks
+    from .pytest_cases import extract
 
-    authorize(repo, 2, None if checks else "calculator.py")
+    if pytest_file is not None and (not pytest_file or checks or not issue):
+        raise typer.BadParameter("--pytest-file requires --issue and excludes --checks")
+    authorize(repo, 2, None if checks or pytest_file else "calculator.py")
     if checks and not issue:
         raise typer.BadParameter("--checks requires a local --issue")
     if (issue is None) == (sandbox_issue is None):
@@ -232,7 +238,11 @@ def propose(
                 request,
                 store,
                 sandbox_issue is not None,
-                checks=load_checks(checks) if checks else None,
+                checks=extract(repo, pytest_file)
+                if pytest_file
+                else load_checks(checks)
+                if checks
+                else None,
             )
     except InvalidExamples as error:
         raise typer.BadParameter(str(error)) from None
@@ -251,7 +261,7 @@ def propose(
         ) from None
     typer.echo(json.dumps(result, indent=2))
     typer.echo(
-        "Human decision required. Use decide with this ID, --repo and --approve or --reject. Repeat --issue and any --checks for local approval.",
+        "Human decision required. Use decide with this ID, --repo and --approve or --reject. Repeat --issue and any --checks or --pytest-file for local approval.",
         err=True,
     )
 
@@ -267,11 +277,19 @@ def decide(
     ),
     issue: Path | None = None,
     checks: Path | None = None,
+    pytest_file: str | None = typer.Option(
+        None, help="Repository-relative pytest file with one literal parameter table."
+    ),
 ) -> None:
     """Record one local decision. Publication requires a separate explicit flag."""
     from . import proposals
     from .operators import load_checks
+    from .pytest_cases import extract
 
+    if pytest_file is not None and (not pytest_file or checks or not issue or publish):
+        raise typer.BadParameter(
+            "--pytest-file requires a local issue and excludes --checks and publication"
+        )
     if publish and (not approve or reject or issue or checks):
         raise typer.BadParameter("--publish requires --approve on a live Sandbox proposal")
     if approve == reject:
@@ -284,7 +302,11 @@ def decide(
                 store,
                 approve,
                 proposal_input(issue) if issue else None,
-                load_checks(checks) if checks else None,
+                extract(repo, pytest_file)
+                if pytest_file
+                else load_checks(checks)
+                if checks
+                else None,
             )
     except (
         subprocess.SubprocessError,

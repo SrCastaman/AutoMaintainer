@@ -1,0 +1,60 @@
+{
+  "status": "WAITING_FOR_APPROVAL",
+  "model": "qwen2.5:7b",
+  "usage": {
+    "input_tokens": 180,
+    "output_tokens": 11,
+    "tokens": 191
+  },
+  "diff": "diff --git a/src/warehouse/stock.py b/src/warehouse/stock.py\nindex 940d870..ba12fab 100644\n--- a/src/warehouse/stock.py\n+++ b/src/warehouse/stock.py\n@@ -3,4 +3,4 @@\n \n def can_reserve(available: int, requested: int) -> bool:\n     \"\"\"Allow a reservation up to and including the last unit.\"\"\"\n-    return available > requested\n+    return available >= requested\n",
+  "files": [
+    "src/warehouse/stock.py"
+  ],
+  "functions": [
+    {
+      "path": "src/warehouse/stock.py",
+      "function": "can_reserve",
+      "cases": 5,
+      "before_failures": 2,
+      "after_failures": 0
+    }
+  ],
+  "cases": 5,
+  "baseline_failures": 2,
+  "tests": [
+    "FAIL",
+    "PASS"
+  ],
+  "review": "APPROVED",
+  "publication_allowed": false,
+  "test_file": "tests/test_stock.py",
+  "examples": [
+    {
+      "a": 1,
+      "b": 1,
+      "expected": true
+    },
+    {
+      "a": 12,
+      "b": 12,
+      "expected": true
+    },
+    {
+      "a": 2,
+      "b": 3,
+      "expected": false
+    },
+    {
+      "a": 0,
+      "b": 1,
+      "expected": false
+    },
+    {
+      "a": 8,
+      "b": 2,
+      "expected": true
+    }
+  ],
+  "target_executed": false,
+  "validation": "Static operator evaluation against literal pytest cases"
+}

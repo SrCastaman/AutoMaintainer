@@ -149,11 +149,15 @@ def branch_value(node: ast.stmt, params: tuple[str, str]) -> int | str:
 
 def structure(source: str, name: str) -> tuple[str, str, str, Branch | None]:
     tree = parse(source)
+    if ast.get_docstring(tree) is not None:
+        tree.body.pop(0)
     if not all(isinstance(n, ast.FunctionDef) for n in tree.body):
         raise ValueError("Only function modules are supported")
     functions = [f for f in tree.body if isinstance(f, ast.FunctionDef) and f.name == name]
     require(len(functions) == 1)
     f = functions[0]
+    if ast.get_docstring(f) is not None:
+        f.body.pop(0)
     args = f.args
     require(
         not f.decorator_list

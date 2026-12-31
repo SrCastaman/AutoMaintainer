@@ -405,3 +405,17 @@ Build the dashboard, then double-click ReviewCI.cmd in the original Windows work
 CI proposals shows the 20 most recent proposal records independently of the general run filters. The default monitor does not enable CI decisions. With an explicit checkout, the panel verifies the job-bound digest, local policy, source, revision and technical review before displaying the known calculator example and again before recording the choice. The example uses the fixed four cases, without disclosing stored diffs or logs. A confirmed decision is final and local. The inbox retains the original processing outcome. The dashboard reads current decision status from the proposal record.
 
 The [illustration](reports/phase31/panel.png) contains synthetic jobs. The historical phase 30 job was inspected without deciding it.
+
+## Phase 32 — Use pytest examples directly
+
+From the activated project environment, with local Ollama qwen2.5:7b and autonomy level 2, run:
+
+```powershell
+automaintainer propose --repo examples/inventory --issue examples/inventory-issue.json --pytest-file tests/test_stock.py
+```
+
+For a local decision, use `automaintainer decide ID --approve` with the same three options and database, or `automaintainer decide ID --repo examples/inventory --reject`. Approval rechecks the source, policy, issue and test file digest. Publication is disabled. The phase 31 CI panel is separate.
+
+The test path is repository-relative with forward slashes. The ASCII test module (up to 32 KiB) must contain import pytest, a direct unaliased function import and one pytest.mark.parametrize table with 4–24 literal triples, using a comma-separated parameter string. The sole assertion must compare the function on the first two arguments with the third. Inputs are bounded integers, results are integers or booleans. The source must resolve uniquely at the root or under src within the existing scan budget. The issue must name its path and function. Existing operator restrictions apply. Module and function docstrings are supported. Use --checks for separate example files.
+
+The [inventory demonstration](reports/phase32/validation.json) evaluates the operators against static examples. No collection, imports, fixtures or target tests run. This does not establish package-wide correctness.

@@ -457,3 +457,7 @@ Queue a signed Sandbox workflow_job failure once, verify the GitHub job and push
 ## Phase 31 — Local CI decisions in the dashboard
 
 Present verified Sandbox arithmetic proposals, the failing examples and the local correction. Require confirmation and a fresh checkout check before a single local approval or rejection. Keep GitHub writes disabled.
+
+## Phase 32 — Python proposals from pytest examples
+
+Read a bounded literal parameter table from a local Python project, resolve the imported source, verify an operator change without executing repository code and bind approval to the test file.

@@ -1,0 +1,160 @@
+"""Read a narrow pytest data table as examples without collection or execution."""
+
+import ast
+import hashlib
+import re
+from pathlib import Path
+
+from .operators import Checks, Example, InvalidExamples, require
+from .patches import parse
+from .policy import load_policy, security_review
+from .research import safe, sources
+
+
+class PytestChecks(Checks):
+    test_file: str
+    test_digest: str
+
+
+def literal(node: ast.expr) -> int:
+    if isinstance(node, ast.Constant) and isinstance(node.value, int):
+        return node.value
+    if (
+        isinstance(node, ast.UnaryOp)
+        and isinstance(node.op, ast.USub)
+        and isinstance(node.operand, ast.Constant)
+        and type(node.operand.value) is int
+    ):
+        return -int(node.operand.value)
+    raise InvalidExamples("Expected literal integers and boolean or integer results.")
+
+
+def table(tree: ast.Module) -> tuple[str, str, list[Example]]:
+    body = tree.body[1:] if ast.get_docstring(tree) is not None else tree.body
+    if (
+        len(body) != 3
+        or not isinstance(body[0], ast.Import)
+        or ast.unparse(body[0]) != "import pytest"
+    ):
+        raise InvalidExamples(
+            "Expected import pytest, one direct function import and one parametrized test."
+        )
+    target, test = body[1:]
+    if (
+        not isinstance(target, ast.ImportFrom)
+        or not target.module
+        or target.level
+        or len(target.names) != 1
+        or target.names[0].asname
+    ):
+        raise InvalidExamples("Use from package.module import function.")
+    name = target.names[0].name
+    if (
+        not isinstance(test, ast.FunctionDef)
+        or not test.name.startswith("test_")
+        or len(test.decorator_list) != 1
+    ):
+        raise InvalidExamples("Expected one parametrized test function.")
+    args = test.args
+    params = [p.arg for p in args.args]
+    require(
+        len(params) == 3
+        and not test.type_params
+        and all(
+            arg.annotation is None
+            or isinstance(arg.annotation, ast.Name)
+            and arg.annotation.id in ("int", "bool")
+            for arg in args.args
+        )
+        and (
+            test.returns is None
+            or isinstance(test.returns, ast.Constant)
+            and test.returns.value is None
+        )
+        and name not in params
+        and name not in ("pytest", test.name)
+        and not (args.vararg or args.kwarg or args.kwonlyargs or args.posonlyargs or args.defaults)
+    )
+    decorator = test.decorator_list[0]
+    if (
+        not isinstance(decorator, ast.Call)
+        or not isinstance(decorator.func, ast.Attribute)
+        or decorator.func.attr != "parametrize"
+        or not isinstance(decorator.func.value, ast.Attribute)
+        or decorator.func.value.attr != "mark"
+        or not isinstance(decorator.func.value.value, ast.Name)
+        or decorator.func.value.value.id != "pytest"
+        or decorator.keywords
+        or len(decorator.args) != 2
+    ):
+        raise InvalidExamples("Use @pytest.mark.parametrize with literal names and rows.")
+    names, rows = decorator.args
+    if (
+        not isinstance(names, ast.Constant)
+        or not isinstance(names.value, str)
+        or not isinstance(rows, (ast.List, ast.Tuple))
+    ):
+        raise InvalidExamples("Use a comma-separated parameter string and a list of triples.")
+    require([part.strip() for part in names.value.split(",")] == params)
+    if len(test.body) != 1 or not isinstance(test.body[0], ast.Assert) or test.body[0].msg:
+        raise InvalidExamples("Expected one direct assertion.")
+    assertion = test.body[0].test
+    if (
+        not isinstance(assertion, ast.Compare)
+        or len(assertion.ops) != 1
+        or not isinstance(assertion.ops[0], ast.Eq)
+        or not isinstance(assertion.left, ast.Call)
+    ):
+        raise InvalidExamples("Use assert function(a, b) == expected.")
+    call = assertion.left
+    require(
+        isinstance(call.func, ast.Name)
+        and call.func.id == name
+        and not call.keywords
+        and len(call.args) == 2
+    )
+    require(
+        all(
+            isinstance(node, ast.Name) and node.id == param
+            for node, param in zip([*call.args, assertion.comparators[0]], params, strict=True)
+        )
+    )
+    cases = []
+    for row in rows.elts:
+        if not isinstance(row, ast.Tuple) or len(row.elts) != 3:
+            raise InvalidExamples("Each test row must be an input, input, expected tuple.")
+        cases.append(
+            Example.model_validate(
+                dict(zip(("a", "b", "expected"), map(literal, row.elts), strict=True))
+            )
+        )
+    return target.module.replace(".", "/") + ".py", name, cases
+
+
+def extract(root: Path, test_file: str) -> PytestChecks:
+    require(
+        safe(root)
+        and len(test_file) <= 180
+        and bool(re.fullmatch(r"(?:[a-zA-Z0-9_-]+/)*test_[a-zA-Z0-9_]+\.py", test_file))
+    )
+    policy = load_policy(root)
+    require(policy.autonomy_level == 2 and security_review(policy, test_file).status == "APPROVED")
+    files = {p.as_posix(): s for p, s in sources(root, 250000, python_only=True)}
+    source = files.get(test_file, "")
+    require(
+        bool(source)
+        and source.isascii()
+        and len(source) <= 32768
+        and security_review(policy, test_file, source).status == "APPROVED"
+    )
+    module, function, cases = table(parse(source))
+    matches = [p for p in (module, "src/" + module) if p in files]
+    if len(matches) != 1:
+        raise InvalidExamples("Expected one source module at the project root or under src/.")
+    return PytestChecks(
+        path=matches[0],
+        function=function,
+        cases=cases,
+        test_file=test_file,
+        test_digest=hashlib.sha256(source.encode()).hexdigest(),
+    )

@@ -168,6 +168,10 @@ def collect(root: Path, issue: Issue, checks: Checks | Batch | None) -> tuple[Ta
     if not checks:
         guard(root)
         return ()
+    from .pytest_cases import PytestChecks, extract
+
+    if isinstance(checks, PytestChecks):
+        require(extract(root, checks.test_file) == checks)
     tasks = checks.targets if isinstance(checks, Batch) else [checks]
     if len({(t.path.casefold(), t.function) for t in tasks}) != len(tasks) or len(
         {t.path.casefold() for t in tasks}

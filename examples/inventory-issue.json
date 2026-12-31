@@ -1,0 +1,4 @@
+{
+  "title": "Incorrect reservation at the stock limit",
+  "body": "In src/warehouse/stock.py can_reserve fails when requested equals available. It should return true when available is greater than or equal to requested."
+}
