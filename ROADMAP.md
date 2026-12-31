@@ -453,3 +453,7 @@ Inspect a specific Sandbox revision on demand. Verify the phase 28 arithmetic fa
 ## Phase 30 — Signed Actions job dispatch
 
 Queue a signed Sandbox workflow_job failure once, verify the GitHub job and push against the configured checkout, and invoke local CI repair in the background. Stop at human review. Track actual App delivery separately from signed local replay.
+
+## Phase 31 — Local CI decisions in the dashboard
+
+Present verified Sandbox arithmetic proposals, the failing examples and the local correction. Require confirmation and a fresh checkout check before a single local approval or rejection. Keep GitHub writes disabled.

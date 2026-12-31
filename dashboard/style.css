@@ -131,3 +131,53 @@ pre {
   border-left: 3px solid #126355;
   padding-left: 12px;
 }
+
+.ci-review {
+  border-top: 1px solid #dfe9eb;
+  margin-top: 12px;
+  padding: 14px 3px;
+}
+.ci-review h3 {
+  margin: 0;
+}
+.ci-status {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  background: #edf3f7;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.ci-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+.ci-grid pre {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.ci-grid pre span {
+  color: #ffbcb5;
+}
+.ci-cases {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: #eff7f5;
+  border-radius: 8px;
+  margin-top: 4px;
+  padding: 11px 2px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ci-cases b {
+  color: #126355;
+}
+.ci-approve {
+  background: #126355;
+  color: white;
+}
+.ci-review button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

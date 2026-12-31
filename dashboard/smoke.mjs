@@ -18,6 +18,29 @@ try {
       await p.waitForTimeout(500);
     }
   }
+  const card = (job) => p.locator(".ci-review").filter({ hasText: "#" + job });
+  await card(71).getByText("4/4 passed").waitFor();
+  if (process.env.AM_CAPTURE_CI === "1") {
+    await card(71).evaluate((node) => (node.hidden = true));
+    await p
+      .getByRole("region", { name: "CI proposals" })
+      .screenshot({ path: "../reports/phase31/panel.png" });
+    await card(71).evaluate((node) => (node.hidden = false));
+  }
+  p.once("dialog", (d) => d.dismiss());
+  await card(71).getByText("Approve locally").click();
+  await card(71).getByText("WAITING FOR APPROVAL").waitFor();
+  for (const [job, button, status] of [
+    [71, "Approve locally", "APPROVED"],
+    [72, "Reject proposal", "REJECTED"],
+  ]) {
+    p.once("dialog", (d) => d.accept());
+    await card(job).getByText(button).click();
+    await card(job).getByText(status, { exact: true }).waitFor();
+  }
+  await p.reload();
+  await card(71).getByText("APPROVED", { exact: true }).waitFor();
+  await card(72).getByText("REJECTED", { exact: true }).waitFor();
   await p.getByText("Issue #42").click();
   await p.getByText("Inspect the subtraction operator.").waitFor();
   await p.getByText("Pending · 1").click();
@@ -142,6 +165,11 @@ try {
     );
   }
   await openTopic("panel");
+  await openTopic("review31");
+  await p.locator("#review31 details summary").first().click();
+  assert(
+    await p.locator("#review31 img").evaluate((img) => img.naturalWidth > 0),
+  );
   await openTopic("hook30");
   assert.match(await p.locator("#hook30").innerText(), /HTTP 200/);
   await p.locator("#hook30 details summary").first().click();
@@ -150,7 +178,10 @@ try {
   await openTopic("repair29");
   assert.match(await p.locator("#repair29").innerText(), /NO_PROPOSAL/);
   await openTopic("actions28");
-  assert.match(await p.locator("#actions28").innerText(), /FAILED[\s\S]*PASSED/);
+  assert.match(
+    await p.locator("#actions28").innerText(),
+    /FAILED[\s\S]*PASSED/,
+  );
   await openTopic("ci27");
   assert.match(await p.locator("#ci27").innerText(), /NO_CHECKS/);
   await openTopic("audit26");

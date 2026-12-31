@@ -397,3 +397,11 @@ Only signed completed failures for the owner and the phase 28 arithmetic job qua
 Run `automaintainer sandbox-inbox --db PATH` against the event database (sandbox.db for the helper) to list the last 20 processing results and proposal IDs. Use the same database as AM_DB for local decisions as described in phase 29. The inbox records dispatch outcomes, not later human decisions. Delivery ID, payload digest and installation/job identity suppress repeats. Queued work resumes on restart. Interrupted analysis is marked INTERRUPTED to avoid regenerating a potentially saved proposal. Inspect failed or interrupted runs before using sandbox-repair manually.
 
 [Trial evidence](reports/phase30/validation.json) uses a locally signed envelope, public job data and real Ollama. The subsequent [live trial](reports/phase30/live.json) verified the installed App via ngrok. Attempt 2 of run 52864810061 failed at the expected step. The three workflow_job events returned HTTP 200 and created one local proposal. Use reports/phase30/live-issue.json for this job only. The temporary tunnel was closed after validation.
+
+## Phase 31 — Review CI proposals in the dashboard
+
+Build the dashboard, then double-click ReviewCI.cmd in the original Windows workspace or run `automaintainer dashboard --ci-checkout PATH` against the checkout used by the webhook receiver. Use the URL and temporary credentials shown at startup. The launcher assumes .sandbox/phase29 and the default Windows webhook database. Set AM_WEBHOOK_DB for another event database. Keep both databases outside the checkout.
+
+CI proposals shows the 20 most recent proposal records independently of the general run filters. The default monitor does not enable CI decisions. With an explicit checkout, the panel verifies the job-bound digest, local policy, source, revision and technical review before displaying the known calculator example and again before recording the choice. The example uses the fixed four cases, without disclosing stored diffs or logs. A confirmed decision is final and local. The inbox retains the original processing outcome. The dashboard reads current decision status from the proposal record.
+
+The [illustration](reports/phase31/panel.png) contains synthetic jobs. The historical phase 30 job was inspected without deciding it.

@@ -24,6 +24,13 @@ app = typer.Typer(pretty_exceptions_enable=False)
 
 @app.command()
 def dashboard(
+    ci_checkout: Path | None = typer.Option(
+        None,
+        exists=True,
+        file_okay=False,
+        resolve_path=True,
+        help="Enable local decisions for verified Sandbox CI proposals.",
+    ),
     port: int = typer.Option(8765, min=1024, max=65535),
     report: Path | None = typer.Option(None, exists=True, dir_okay=False),
 ) -> None:
@@ -52,9 +59,9 @@ def dashboard(
                 else None
             )
         )
-        monitor = create_app(db, assets, report, port, password, hooks)
+        monitor = create_app(db, assets, report, port, password, hooks, ci_checkout)
     except (ValueError, TypeError, KeyError, AttributeError, OSError, OverflowError):
-        raise typer.BadParameter("Invalid benchmark results file") from None
+        raise typer.BadParameter("Invalid dashboard report or CI checkout") from None
     typer.echo(f"Dashboard user am | Password {password}", err=True)
     uvicorn.run(monitor, host="127.0.0.1", port=port, proxy_headers=False, access_log=False)
 

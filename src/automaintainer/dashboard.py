@@ -1,4 +1,4 @@
-"""Local-only monitor. Never open target files or execute target code."""
+"""Local-only monitor. Optional checkout verification never executes target code."""
 
 import base64
 import json
@@ -25,7 +25,12 @@ def create_app(
     port: int,
     password: str,
     webhook_db: Path | None = None,
+    ci_checkout: Path | None = None,
 ) -> FastAPI:
+    if ci_checkout and any(
+        p and p.resolve().is_relative_to(ci_checkout.resolve()) for p in (db, webhook_db)
+    ):
+        raise ValueError("Keep databases outside the checkout")
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     host = f"127.0.0.1:{port}"
     if not password.isascii() or not password.isalnum() or len(password) < 32:
@@ -73,7 +78,8 @@ def create_app(
                     "Cache-Control": "no-store",
                 },
             )
-        if request.method == "POST" and request.headers.get("x-am-action") != "cancel":
+        action = "ci-decision" if request.url.path.startswith("/api/ci/") else "cancel"
+        if request.method == "POST" and request.headers.get("x-am-action") != action:
             return Response(status_code=403)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-store"
@@ -82,6 +88,20 @@ def create_app(
         )
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+    @app.post("/api/ci/{job}/{key}/{choice}")
+    def ci_decision(job: int, key: str, choice: str) -> dict[str, Any]:
+        from .ci_panel import decide_job
+
+        if not ci_checkout or not webhook_db or not webhook_db.is_file():
+            raise HTTPException(403)
+        if choice not in {"approve", "reject"} or not 0 < job < 2**63:
+            raise HTTPException(400)
+        try:
+            status = decide_job(webhook_db, ci_checkout, job, key, choice == "approve")
+        except (ValueError, TypeError, KeyError, OSError, sqlite3.Error):
+            raise HTTPException(409, "Proposal unavailable or changed") from None
+        return {"status": status, "publication_allowed": False}
 
     @app.get("/api/runs")
     def runs() -> dict[str, Any]:
@@ -106,7 +126,13 @@ def create_app(
                 hooks = dashboard_rows(webhook_db)
             except sqlite3.Error:
                 hooks = None
-            return {"runs": items, "scores": scores, "webhooks": hooks}
+            from .ci_panel import reviews
+
+            try:
+                ci = reviews(webhook_db, ci_checkout)
+            except (sqlite3.Error, OSError, ValueError, TypeError):
+                ci = None
+            return {"runs": items, "scores": scores, "webhooks": hooks, "ci": ci}
 
     @app.post("/api/cancel/{key}", status_code=202)
     def cancel(key: str) -> dict[str, bool]:

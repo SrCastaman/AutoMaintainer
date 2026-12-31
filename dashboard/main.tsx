@@ -107,7 +107,128 @@ function Webhooks({ rows }: { rows: Hook[] | null }) {
     </section>
   );
 }
+type Review = {
+  job: number;
+  head: string;
+  key: string;
+  status: string;
+  verified: boolean;
+  configured: boolean;
+};
+function CIReview({ row, online }: { row: Review; online: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [saved, setSaved] = useState("");
+  const status = saved || row.status;
+  const pending = status === "WAITING_FOR_APPROVAL";
+  async function choose(choice: "approve" | "reject") {
+    const label = choice === "approve" ? "Approve" : "Reject";
+    if (
+      !confirm(
+        label +
+          " proposal " +
+          row.key.slice(0, 8) +
+          " for job " +
+          row.job +
+          " locally? This decision is final. No files or GitHub branches will change.",
+      )
+    )
+      return;
+    setBusy(true);
+    try {
+      const response = await fetch(
+        "/api/ci/" + row.job + "/" + row.key + "/" + choice,
+        { method: "POST", headers: { "X-AM-Action": "ci-decision" } },
+      );
+      if (!response.ok) throw Error();
+      setSaved((await response.json()).status);
+      setMessage("Decision recorded locally.");
+    } catch {
+      setMessage(
+        "Decision not confirmed. Check the latest status and checkout before retrying.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="ci-review">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
+        <h3>Signed subtraction · #{row.job}</h3>
+        <b className="ci-status">{status.replaceAll("_", " ")}</b>
+      </div>
+      <small>
+        Commit {row.head.slice(0, 12)} · Proposal {row.key.slice(0, 8)}
+      </small>
+      {row.verified ? (
+        <>
+          <p className="mt-3">
+            The original function added the inputs. For 2 − 5 it returned 7
+            instead of −3.
+          </p>
+          <div className="ci-grid">
+            <div>
+              <small>calculator.py · subtract</small>
+              <pre>
+                <span>− return left + right</span>
+                {"\n"}+ return left - right
+              </pre>
+            </div>
+            <div>
+              <small>Verified cases · original → proposed</small>
+              <div className="ci-cases">
+                {[
+                  [5, 2, 7, 3],
+                  [5, 0, 5, 5],
+                  [2, 5, 7, -3],
+                  [0, 0, 0, 0],
+                ].map(([a, b, old, next]) => (
+                  <div key={a + "-" + b}>
+                    <small>
+                      {a} − {b}
+                    </small>
+                    <br />
+                    {old} → <b>{next}</b>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <p className="mt-2">
+            <strong>4/4 passed</strong> · Technical review passed. A decision
+            only updates local records.
+          </p>
+          {pending && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              <button
+                className="ci-approve"
+                disabled={!online || busy}
+                onClick={() => choose("approve")}
+              >
+                Approve locally
+              </button>
+              <button
+                disabled={!online || busy}
+                onClick={() => choose("reject")}
+              >
+                Reject proposal
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <p>
+          {row.configured
+            ? "Review unavailable. Check the revision, source and local policy."
+            : "Read only. Start the dashboard with --ci-checkout to review this change."}
+        </p>
+      )}
+      <p role="status">{message}</p>
+    </article>
+  );
+}
 type Data = {
+  ci: Review[] | null;
   webhooks: Hook[] | null;
   runs: Run[];
   scores: Record<
@@ -132,6 +253,7 @@ function App() {
       runs: [],
       scores: {},
       webhooks: [],
+      ci: [],
     }),
     [filter, setFilter] = useState("All runs"),
     [scope, setScope] = useState(""),
@@ -229,6 +351,24 @@ function App() {
             </select>
           </label>
         </div>
+        {data.ci === null ? (
+          <p role="alert">Cannot read CI proposals.</p>
+        ) : (
+          data.ci?.length > 0 && (
+            <section aria-label="CI proposals" className="mb-6">
+              <small>GITHUB ACTIONS / SANDBOX</small>
+              <h2>CI proposals</h2>
+              <small>
+                Latest 20 proposals · Independent of repository filters
+              </small>
+              <div className="max-h-[36rem] overflow-auto">
+                {data.ci.map((row) => (
+                  <CIReview key={row.key} row={row} online={online === true} />
+                ))}
+              </div>
+            </section>
+          )
+        )}
         <Webhooks rows={data.webhooks} />
         <nav className="flex gap-2 flex-wrap mb-4">
           {Object.entries(groups).map(([k, v]) => (

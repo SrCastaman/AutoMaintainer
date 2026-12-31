@@ -7,7 +7,11 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
+from automaintainer.ci_repair import job_issue
 from automaintainer.domain import ExecutionState
+from automaintainer.observability import repo_id
+from automaintainer.proposals import stamp
+from automaintainer.qa import BASE
 from automaintainer.workflow import Store
 
 with tempfile.TemporaryDirectory() as d:
@@ -22,6 +26,22 @@ with tempfile.TemporaryDirectory() as d:
         INSERT INTO webhook_analysis VALUES('b',43,'QUEUED',NULL,NULL,NULL,0,2);
         INSERT INTO webhook_jobs VALUES('b','abc',0,NULL);
         """)
+    checkout = Path(d) / "checkout"
+    (checkout / ".git").mkdir(parents=True)
+    (checkout / ".git/HEAD").write_text("a" * 40)
+    (checkout / "calculator.py").write_text(BASE)
+    with closing(Store(hooks)) as store, store.db:
+        store.db.execute("CREATE TABLE ci_jobs(job,head,state,proposal)")
+        for job in (71, 72):
+            proposal = ExecutionState(status="WAITING_FOR_APPROVAL")
+            proposal.trace.repo_id = repo_id(checkout)
+            proposal.trace.review = "APPROVED"
+            proposal.trace.tests = ["FAIL", "PASS"]
+            proposal.proposal_digest = stamp(checkout, job_issue(job), False)
+            store.save(proposal)
+            store.db.execute(
+                "INSERT INTO ci_jobs VALUES(?,?,?,?)", (job, "a" * 40, proposal.status, proposal.id)
+            )
     with closing(Store(db)) as store:
         for i, status in enumerate(["PLANNING", "WAITING_FOR_APPROVAL", "COMPLETED"]):
             r = ExecutionState(status=status)
@@ -41,7 +61,16 @@ with tempfile.TemporaryDirectory() as d:
     if not cli:
         raise RuntimeError("Activate the virtual environment first")
     proc = subprocess.Popen(
-        [cli, "dashboard", "--report", "reports/phase13-repeat/results.json", "--port", port],
+        [
+            cli,
+            "dashboard",
+            "--ci-checkout",
+            str(checkout),
+            "--report",
+            "reports/phase13-repeat/results.json",
+            "--port",
+            port,
+        ],
         env=dict(os.environ, AM_DB=str(db), AM_WEBHOOK_DB=str(hooks)),
         stderr=subprocess.PIPE,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

@@ -20,6 +20,13 @@ WORKFLOW = "57e50c64f35993e52e8614b239e4d56d53f0cc65351de902777eb32623cd0163"
 STEP = "Check four cases without importing repository code"
 
 
+def job_issue(job_id: int) -> Issue:
+    return Issue(
+        title=f"Incorrect subtract result in CI job {job_id}",
+        body=BENCHMARK.removeprefix("Reproduce: "),
+    )
+
+
 def repair(
     root: Path,
     store: Store,
@@ -68,10 +75,7 @@ def repair(
         require(fetch(client, f"/contents/calculator.py?ref={head}", True) == BASE)
         guard(root)
         require(revision(root) == head)
-        issue = Issue(
-            title=f"Incorrect subtract result in CI job {job_id}",
-            body=BENCHMARK.removeprefix("Reproduce: "),
-        )
+        issue = job_issue(job_id)
 
         def confirm() -> None:
             require(ci_summary(client, head, arithmetic=True) == summary and revision(root) == head)
