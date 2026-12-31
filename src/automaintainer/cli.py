@@ -300,6 +300,22 @@ def decide(
 
 
 @app.command()
+def sandbox_ci(head: str) -> None:
+    """Check the Sandbox arithmetic job at a full commit SHA without credentials."""
+    from .audit_draft import sandbox_ci
+
+    try:
+        result = sandbox_ci(head)
+    except (ValueError, KeyError, TypeError, AttributeError, httpx.HTTPError):
+        raise typer.BadParameter(
+            "Cannot verify this Sandbox commit. Check the SHA and public API quota."
+        ) from None
+    typer.echo(json.dumps(result, indent=2))
+    if result["ci"] != "PASSED" or result["arithmetic"] != "PASSED":
+        raise typer.Exit(1)
+
+
+@app.command()
 def sandbox_audit(
     receipt: Path,
     ci: bool = typer.Option(

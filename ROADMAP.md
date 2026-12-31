@@ -441,3 +441,7 @@ Compare a trusted Sandbox creation report with the open draft, pinned revisions,
 ## Phase 27 — Public CI and conflict checks
 
 Extend the Sandbox draft audit with opt-in read-only checks for the pinned commit. Require positive CI evidence and a conflict-free result before signaling a successful check. Never merge.
+
+## Phase 28 — Isolated Sandbox Actions trial
+
+Observe a failing and passing arithmetic job on two separate revisions of a dedicated branch. Preserve main and the phase 25 draft.

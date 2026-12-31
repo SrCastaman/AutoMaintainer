@@ -11,7 +11,17 @@ from .qa import BASE
 from .sandbox import REPO, REPO_ID, fetch, require
 
 
-def ci_summary(client: httpx.Client, head: str) -> dict[str, Any]:
+def sandbox_ci(head: str, transport: httpx.BaseTransport | None = None) -> dict[str, Any]:
+    """Inspect one Sandbox revision, requiring the phase 28 Actions job."""
+    with httpx.Client(
+        base_url="https://api.github.com", trust_env=False, timeout=10, transport=transport
+    ) as client:
+        require(fetch(client, "")["id"] == REPO_ID)
+        summary = ci_summary(client, oid(head), arithmetic=True)
+        return {"head": head, **summary, "writes": 0, "merge_allowed": False}
+
+
+def ci_summary(client: httpx.Client, head: str, *, arithmetic: bool = False) -> dict[str, Any]:
     """Accept only a complete page of successful checks for the pinned commit."""
     path = f"/commits/{oid(head)}"
     checks = fetch(client, path + "/check-runs?filter=latest&per_page=100")
@@ -25,6 +35,23 @@ def ci_summary(client: httpx.Client, head: str) -> dict[str, Any]:
             and response["total_count"] == len(entries) <= 100
         )
     signals = set()
+    job = "MISSING"
+    if arithmetic:
+        matches = [
+            run
+            for run in runs
+            if run["name"] == "Signed subtraction" and run["app"]["slug"] == "github-actions"
+        ]
+        require(len(matches) <= 1)
+        if matches:
+            run = matches[0]
+            job = (
+                "PENDING"
+                if run["status"] != "completed"
+                else {"success": "PASSED", "failure": "FAILED"}.get(
+                    run["conclusion"], "INCONCLUSIVE"
+                )
+            )
     for run in runs:
         require(run["head_sha"] == head)
         if run["status"] != "completed":
@@ -43,6 +70,7 @@ def ci_summary(client: httpx.Client, head: str) -> dict[str, Any]:
     priority = ("FAILED", "PENDING", "INCONCLUSIVE", "PASSED")
     return {
         "ci": next((item for item in priority if item in signals), "NO_CHECKS"),
+        **({"arithmetic": job} if arithmetic else {}),
         "check_runs": len(runs),
         "commit_statuses": len(statuses),
     }

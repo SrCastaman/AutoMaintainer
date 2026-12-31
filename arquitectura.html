@@ -57,7 +57,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <select id="topic" aria-label="Ir a un tema técnico"><option value="resumen">Guía por temas</option>
 <optgroup label="Uso"><option value="estado">Resultados y pendientes</option><option value="demo">Demo y ayuda</option><option value="panel">Panel de control</option><option value="lanzamiento">Instalación y capturas</option><option value="fases">Estado de las fases</option></optgroup>
 <optgroup label="Flujo local"><option value="flujo">Análisis y plan</option><option value="parche">Parche aislado</option><option value="qa-local">Pruebas y corrección</option><option value="politica">Política de permisos</option></optgroup>
-<optgroup label="GitHub"><option value="ci27">Pruebas de GitHub</option><option value="audit26">Verificar el borrador</option><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
+<optgroup label="GitHub"><option value="actions28">Prueba de Actions</option><option value="ci27">Pruebas de GitHub</option><option value="audit26">Verificar el borrador</option><option value="draft25">PR en borrador</option><option value="batch24">Cambios coordinados</option><option value="python23">Errores en Python</option><option value="propose22">Propuestas de código</option><option value="queue21">Cola y conclusiones</option><option value="ollama20">Ollama en webhooks</option><option value="sandbox19">Sandbox real</option><option value="github">Lectura de incidencias</option><option value="revision-pr">Revisión de PR</option><option value="publicacion">Ensayo de publicación</option></optgroup>
 <optgroup label="Datos y calidad"><option value="busqueda">Ejemplos de búsqueda</option><option value="indice16">Índice SQLite</option><option value="trazas">Trazas y memoria</option><option value="experimentos">Experimentos</option><option value="seguridad17">Seguridad local</option><option value="seguridad18">Auditorías automáticas</option></optgroup></select></header>
 <main>
 <section id="resumen">
@@ -82,7 +82,7 @@ footer{padding-top:16px;margin-top:24px;border-top:1px solid #c9d6d3;font-size:1
 <div class="lane"><span>Parche</span><em>→</em><span>Pruebas</span><em>→</em><span>Revisión local</span></div>
 <p><strong>Con una orden aparte</strong> puedes previsualizar un parche en una copia temporal. Las <a href="#qa-local">pruebas ejecutables</a> usan variantes conocidas de la calculadora. Los <a href="#batch24">cambios coordinados</a> se comprueban con ejemplos sin ejecutar el proyecto.</p>
 <p><strong>GitHub.</strong> El <a href="#sandbox19">Sandbox real</a> permitió detectar el error, leer la incidencia #1 y revisar la PR #2 en borrador. La <a href="#ollama20">fase 20</a> conectó el análisis automático con Qwen local. En la <a href="#draft25">fase 25</a> la CLI creó el <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/3">borrador #3</a> con autorización expresa y evitó duplicarlo. Nada se fusionó.</p></div></div>
-<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#ci27">¿Qué falta para revisar la PR?</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
+<div class="links"><a class="cta" href="#demo">Probar los cinco casos →</a><a href="#actions28">Prueba de GitHub Actions</a><a href="#propose22">Propuestas de código</a><a href="#queue21">Cola de GitHub</a><a href="#ollama20">GitHub con Ollama</a><a href="#sandbox19">Prueba del Sandbox</a><a href="#estado">Resultados y pendientes</a><a href="#fases">Consultar las fases</a></div>
 </section>
 <section id="estado"><small>ANTES DEL LANZAMIENTO</small><h1>Qué hemos comprobado</h1>
 <div class="grid"><div class="box"><h2>Funcionamiento local</h2><p>Durante la fase 19 pasaron 151 pruebas con Ollama local, incluida la comprobación de la demo desde otra carpeta. El panel exige contraseña y permite ver el historial y cancelar en el siguiente punto de control. Docker es opcional para la prueba de la calculadora.</p><p><a href="#seguridad17">Revisar las protecciones</a></p></div>
@@ -522,12 +522,25 @@ caso18.onchange();
 <details open><summary>Cuándo se ejecuta</summary><p>Los cambios enviados a esta rama y las solicitudes de incorporación activan las comprobaciones. Tras integrar la configuración en la rama predeterminada, la auditoría se programa los lunes a las 05:23 UTC. Dependabot revisará Python, npm y GitHub Actions los lunes a las 07:00 de Madrid y podrá proponer actualizaciones. No se fusionan automáticamente.</p></details>
 <p><a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704542">Comprobaciones de seguridad</a> · <a href="https://github.com/SrCastaman/AutoMaintainer/actions/runs/52751704498">Pruebas del proyecto</a> · <a href="SECURITY.md">Guía de respuesta</a></p>
 </section>
+<section id="actions28"><small>FASE 28 · SANDBOX</small>
+<h2>¿Detecta GitHub la corrección?</h2>
+<p>Rama de prueba → Comprobar la suma incorrecta → Repetir con la resta → Comparar ambos resultados.</p>
+<div class="box"><h3>GitHub Actions detectó el error y confirmó la corrección</h3>
+<p><strong>1 · FAILED</strong> · <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061">bb4438b</a> sumaba. Por ejemplo, 2 − 5 daba 7. El paso de comprobación falló. <a href="reports/phase28/FAILED.json">Informe del fallo</a>.</p>
+<p><strong>2 · PASSED</strong> · <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864915468">85df3f6</a> cambió únicamente el operador. Ahora 2 − 5 da −3. Pasaron los cuatro casos. <a href="reports/phase28/PASSED.json">Informe de la corrección</a>.</p>
+<p>El flujo solo se activa en <code>automaintainer/phase28-ci</code>. La <a href="#ci27">PR #3</a> y <code>main</code> siguen intactas. El resultado verde corresponde exclusivamente a la rama del ensayo.</p></div>
+<details><summary>Repetir las consultas desde PowerShell</summary>
+<p>Desde la raíz del proyecto, consulta cada commit por separado. La primera orden devuelve 1 por el fallo esperado y la segunda devuelve 0. Si se agota la cuota pública, espera antes de repetir.</p>
+<pre>.venv\Scripts\automaintainer sandbox-ci bb4438b9fc140019a4f3003bf0a08baae6583bf8
+.venv\Scripts\automaintainer sandbox-ci 85df3f6ffcf7d95f9202c6ab584f62dc35abac6d</pre>
+<p>El <a href="reports/phase28/calculator.yml">flujo</a> reconoce dos versiones exactas de la calculadora y evalúa sus operadores con cuatro ejemplos. No ejecuta código del repositorio ni comprueba funciones arbitrarias.</p></details>
+</section>
 <section id="ci27"><small>FASE 27 · GITHUB</small>
 <h2>¿Qué falta para revisar la PR?</h2>
 <p><a href="#audit26">Verificar el cambio</a> → Consultar las pruebas del mismo commit → Revisar los conflictos.</p>
 <div class="box"><h3>PR #3 · Faltan pruebas en GitHub</h3>
 <p>La <a href="https://github.com/SrCastaman/AutoMaintainer-Sandbox/pull/3">propuesta</a> sigue en borrador. El código coincide con el aprobado y GitHub no detecta conflictos. Para el commit <code>18961e7</code> GitHub devuelve <strong>NO_CHECKS</strong> (0 ejecuciones y 0 estados). Las cuatro pruebas locales de la resta se hicieron antes de publicar.</p>
-<p>El siguiente paso es configurar pruebas automáticas en el Sandbox y repetir la consulta desde la raíz del proyecto.</p>
+<p>La <a href="#actions28">fase 28</a> prueba una rama independiente. Para volver a consultar el borrador, ejecuta esta orden desde la raíz del proyecto.</p>
 <pre>.venv\Scripts\automaintainer sandbox-audit reports/phase25/validation.json --ci</pre></div>
 <details><summary>Cómo interpretar el resultado</summary>
 <p>CI significa integración continua. Cada vez que se propone un cambio, el repositorio puede ejecutar pruebas automáticamente. La orden solo lee los resultados públicos del commit.</p>

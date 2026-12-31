@@ -366,3 +366,16 @@ Run `automaintainer sandbox-audit reports/phase25/validation.json --ci` from the
 Exit 0 requires MATCH, at least one reported result, all observed results successful and GitHub reporting no conflict. Exit 1 covers mismatches, conflicts, unknown mergeability, absent, pending, inconclusive or failed checks. Exit 2 covers unavailable data, including incomplete lists or more than 100 results per endpoint. Check names and providers are not allowlisted. This snapshot cannot establish required-check coverage, branch protection, review approval or permission to merge.
 
 The real Sandbox draft returned MATCH and NO_CHECKS (exit 1). See [phase 27 evidence](reports/phase27/validation.json). No workflow was installed or triggered.
+
+## Phase 28 — Isolated Sandbox Actions trial
+
+With the project environment active, run these public, read-only queries separately.
+
+```powershell
+automaintainer sandbox-ci bb4438b9fc140019a4f3003bf0a08baae6583bf8
+automaintainer sandbox-ci 85df3f6ffcf7d95f9202c6ab584f62dc35abac6d
+```
+
+The [first job](https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864810061) failed (exit 1). The [second](https://github.com/SrCastaman/AutoMaintainer-Sandbox/actions/runs/52864915468) passed (exit 0). Exit 2 means unavailable or ambiguous evidence, including public quota exhaustion. The CLI requires a unique GitHub Actions job named Signed subtraction and successful aggregate results. Names do not authenticate workflow contents.
+
+The [workflow](reports/phase28/calculator.yml) runs only on pushes to automaintainer/phase28-ci. It maps two exact source fixtures to trusted operators and checks four cases without importing target code. These results do not cover PR #3 or main. The passing result was collected through the same Python checker using an authorized in-memory Sandbox transport after the anonymous quota ran out. No credentials are required by the CLI.
